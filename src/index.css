@@ -22,3 +22,6 @@ html { color-scheme: dark; background: #141E42; }
 body { margin: 0; }
 /* toast bawaan mf.css masih mengintip ~3px + bayangannya saat tersembunyi */
 .mf-toast:not(.is-on) { transform: translate(-50%, calc(100% + 48px)); }
+
+/* tanpa zoom di layar sentuh (cubit & ketuk dua kali); geser tetap bisa */
+html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }

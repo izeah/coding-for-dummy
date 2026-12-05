@@ -30,12 +30,30 @@ export const SHAKE = { opacity: 1, scale: 1, x: [0, -12, 12, -8, 8, 0], rotate: 
 let ctx, src, token = 0, muted = false, last = Promise.resolve()
 const audio = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)())
 const buffers = {}
-// decode lewat OfflineAudioContext supaya bisa dimuat sebelum ada ketukan tanpa peringatan autoplay
-const decoder = new OfflineAudioContext(1, 1, 44100)
+// Decode satu per satu lewat AudioContext yang sama dengan pemutarnya. Dulu 10 angka didecode serentak di
+// OfflineAudioContext: di Safari iOS hanya yang pertama (angka 1) berhasil, sisanya gagal diam-diam.
+let decoding = Promise.resolve()
+const decode = (data) => {
+  const run = decoding.then(() => new Promise((ok, fail) => audio().decodeAudioData(data, ok, fail)))
+  decoding = run.catch(() => {})
+  return run
+}
 const load = (name) => (buffers[name] ??= fetch(`/suara/${name}.mp3`)
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() })
-  .then((b) => decoder.decodeAudioData(b))
-  .catch(() => { console.warn(`[suara] public/suara/${name}.mp3 belum ada atau rusak, lihat SUARA.md`); return null }))
+  .then(decode)
+  .catch((e) => { delete buffers[name]; console.warn(`[suara] ${name}.mp3 gagal dimuat (${e?.message ?? e}), lihat SUARA.md`); return null }))
+
+// iOS baru mengizinkan suara setelah ada sentuhan: buka kuncinya pada sentuhan pertama di mana pun
+const unlock = () => {
+  const c = audio()
+  c.resume()
+  const s = c.createBufferSource()
+  s.buffer = c.createBuffer(1, 1, 22050)
+  s.connect(c.destination)
+  s.start()
+  for (const ev of ['touchend', 'pointerdown', 'click', 'keydown']) removeEventListener(ev, unlock, true)
+}
+for (const ev of ['touchend', 'pointerdown', 'click', 'keydown']) addEventListener(ev, unlock, true)
 
 export const sound = {
   get muted() { return muted },
@@ -58,11 +76,12 @@ async function play(names) {
   const my = ++token
   try { src?.stop() } catch { /* sudah berhenti */ }
   for (const name of names) {
-    const buf = await load(name)
+    const buf = (await load(name)) ?? (await load(name)) // gagal sekali: coba muat ulang satu kali
     if (my !== token) return
     if (!buf) continue
     const c = audio()
-    c.resume()
+    await Promise.race([c.resume().catch(() => {}), sleep(400)]) // belum ada sentuhan: jangan menunggu selamanya
+    if (my !== token) return
     const s = (src = c.createBufferSource())
     s.buffer = buf
     s.connect(c.destination)

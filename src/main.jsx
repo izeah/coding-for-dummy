@@ -4,6 +4,9 @@ import './index.css'
 import './mf.js'
 import App from './App.jsx'
 
+// Safari iOS mengabaikan user-scalable=no; cubit dua jari ditahan lewat event gesture-nya
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault())
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
