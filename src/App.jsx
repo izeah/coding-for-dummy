@@ -1,0 +1,108 @@
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { Bito, POP, Sky, sound } from './ui.jsx'
+import Home from './pages/Home.jsx'
+import Bayi from './pages/Bayi.jsx'
+import Belajar, { Detail } from './pages/Belajar.jsx'
+import Main from './pages/Main.jsx'
+import UrutanPola from './pages/Pola.jsx'
+import Robot from './pages/Robot.jsx'
+import Kelompok from './pages/Kelompok.jsx'
+import Hub from './pages/Hub.jsx'
+import Kalau from './pages/Kalau.jsx'
+import Ulang from './pages/Ulang.jsx'
+import Perbaiki from './pages/Perbaiki.jsx'
+import Fungsi from './pages/Fungsi.jsx'
+import Kotak from './pages/Kotak.jsx'
+import Urutkan from './pages/Urutkan.jsx'
+
+// ponytail: hash router 5 baris, ganti ke react-router kalau butuh nested route / loader
+function useRoute() {
+  const get = () => location.hash.slice(1) || '/'
+  const [route, setRoute] = useState(get)
+  useEffect(() => {
+    const on = () => { sound.stop(); setRoute(get()); window.scrollTo(0, 0) }
+    addEventListener('hashchange', on)
+    return () => removeEventListener('hashchange', on)
+  }, [])
+  return route
+}
+
+const LINKS = [['/belajar', 'Belajar'], ['/main', 'Main'], ['/bayi', 'Bayi']]
+// semua permainan ada di bawah menu Main, jadi menu atas tetap 3 tautan berapa pun jumlah materinya
+const GAME_ROUTES = ['/main', '/tebak', '/kelompok', '/pola', '/robot', '/kalau', '/ulang', '/perbaiki', '/fungsi', '/kotak', '/urutkan']
+
+function Nav({ route }) {
+  const [muted, setMuted] = useState(sound.muted)
+  return (
+    <div className="mf-nav">
+      <nav className="mf-wrap mf-nav-in gap-2 sm:gap-4" aria-label="Utama">
+        <a className="mf-brand" href="#/">
+          <Bito size={30} />
+          <span className="max-[479px]:hidden">coding for dummy</span>
+        </a>
+        <ul className="mf-nav-links flex">
+          {LINKS.map(([to, label]) => (
+            <li key={to}>
+              <a className="px-2.5 py-2.5 sm:px-3" href={`#${to}`} aria-current={(to === '/main' ? GAME_ROUTES.includes(route) : route.startsWith(to)) ? 'page' : undefined}>{label}</a>
+            </li>
+          ))}
+        </ul>
+        <button
+          className="mf-iconbtn"
+          type="button"
+          onClick={() => setMuted(sound.toggle())}
+          aria-pressed={muted}
+          aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+            {muted ? <path d="m16 9.5 5 5m0-5-5 5" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />}
+          </svg>
+        </button>
+      </nav>
+    </div>
+  )
+}
+
+export default function App() {
+  const route = useRoute()
+  const n = Number(route.match(/^\/belajar\/(\d+)$/)?.[1])
+
+  let page = <Home />
+  if (route === '/bayi') page = <Bayi />
+  else if (n >= 1 && n <= 10) page = <Detail n={n} />
+  else if (route.startsWith('/belajar')) page = <Belajar />
+  else if (route === '/main') page = <Hub />
+  else if (route === '/tebak') page = <Main />
+  else if (route === '/kelompok') page = <Kelompok />
+  else if (route === '/kalau') page = <Kalau />
+  else if (route === '/ulang') page = <Ulang />
+  else if (route === '/perbaiki') page = <Perbaiki />
+  else if (route === '/fungsi') page = <Fungsi />
+  else if (route === '/kotak') page = <Kotak />
+  else if (route === '/urutkan') page = <Urutkan />
+  else if (route === '/pola') page = <UrutanPola />
+  else if (route === '/robot') page = <Robot />
+
+  return (
+    <MotionConfig reducedMotion="user" transition={{ ease: POP, duration: 0.45 }}>
+      <div className="mf relative overflow-x-clip">
+        <Sky fixed />
+        <div className="mf-grain" aria-hidden="true" />
+        {route !== '/bayi' && <Nav route={route} />}
+        <AnimatePresence mode="wait">
+          <motion.main
+            key={route}
+            className="relative z-[1]"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12, transition: { duration: 0.15 } }}
+          >
+            {page}
+          </motion.main>
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
+  )
+}
