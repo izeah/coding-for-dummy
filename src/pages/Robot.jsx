@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Bito, Burst, GameShell, buzz, cheer, ding, pick, say } from '../ui.jsx'
+import { Bito, Burst, GameShell, pick, say, sfx } from '../ui.jsx'
 
 export const N = 4 // papan 4×4
 const MAX = 6 // perintah paling banyak di mode susun
@@ -116,11 +116,11 @@ function Gerak({ round, onWin }) {
   const go = (dir) => {
     if (won) return
     const next = step(level, pos, dir)
-    if (!next) { setBump((b) => b + 1); buzz(); say('robot-nabrak'); return }
+    if (!next) { setBump((b) => b + 1); sfx('salah'); say('robot-nabrak'); return }
     setPos(next)
     setHop((h) => h + 1)
-    ding(hop)
-    if (same(next, level.goal)) { say(`arah-${dir}`, `benar-${pick(3)}`); cheer(); onWin() } else say(`arah-${dir}`)
+    sfx('benar', hop)
+    if (same(next, level.goal)) { say(`arah-${dir}`, `benar-${pick(3)}`); onWin() } else say(`arah-${dir}`)
   }
 
   // panah keyboard untuk yang main di laptop
@@ -170,7 +170,7 @@ function Susun({ round, onWin }) {
     if (busy || prog.length >= MAX) return
     setProg((p) => (p.length >= MAX ? p : [...p, dir]))
     say(`arah-${dir}`)
-    ding(prog.length)
+    sfx('benar', prog.length)
   }
   const hapus = () => setProg((p) => p.slice(0, -1))
 
@@ -184,19 +184,19 @@ function Susun({ round, onWin }) {
       if (!alive.current) return
       const next = step(level, p, prog[i])
       if (!next) {
-        setBump((b) => b + 1); buzz(); say('robot-nabrak'); setMsg('ups, nabrak! perbaiki perintahnya')
+        setBump((b) => b + 1); sfx('salah'); say('robot-nabrak'); setMsg('ups, nabrak! perbaiki perintahnya')
         await sleep(1600)
         if (!alive.current) return
         setPos(level.start); setRun(-1)
         return
       }
       p = next
-      setPos(p); setHop((h) => h + 1); say(`arah-${prog[i]}`); ding(i)
+      setPos(p); setHop((h) => h + 1); say(`arah-${prog[i]}`); sfx('benar', i)
       if (same(p, level.goal)) {
         setWon(true); setRun(-1); setMsg('programnya berhasil!')
         await sleep(700)
         if (!alive.current) return
-        say(`benar-${pick(3)}`); cheer(); onWin()
+        say(`benar-${pick(3)}`); onWin()
         return
       }
       await sleep(800)

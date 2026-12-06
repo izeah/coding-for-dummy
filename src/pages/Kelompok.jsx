@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Burst, GameShell, SHAKE, buzz, cheer, ding, pick, say, shuffle } from '../ui.jsx'
+import { Burst, GameShell, SHAKE, pick, say, sfx, shuffle } from '../ui.jsx'
 
 // Tiap keranjang: kata (diucapkan lewat suara kelompok-<kunci>), ikon penanda, warna bingkai, dan isi bendanya.
 // Ikon 🔴🟡🟢 dipakai sebagai penanda warna yang akurat, karena palet aplikasi tidak punya merah/hijau murni.
@@ -37,14 +37,14 @@ function Pilah({ round, onWin, sets, intro, title }) {
     if (done) return
     if (key !== cur.key) {
       setWrong({ key, t: Math.random() })
-      buzz()
+      sfx('salah')
       say(`salah-${pick(2)}`)
       return
     }
     setWrong(null)
-    ding(idx)
+    sfx('benar', idx)
     setIdx(idx + 1)
-    if (idx + 1 === q.items.length) { say(`kelompok-${key}`, `benar-${pick(3)}`); cheer(); onWin() } else say(`kelompok-${key}`)
+    if (idx + 1 === q.items.length) { say(`kelompok-${key}`, `benar-${pick(3)}`); onWin() } else say(`kelompok-${key}`)
   }
 
   // dilepas di atas keranjang mana? (yang di bawah jari/kursor)

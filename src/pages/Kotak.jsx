@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { GameShell, buzz, cheer, ding, pick, say, shuffle } from '../ui.jsx'
+import { GameShell, pick, say, sfx, shuffle } from '../ui.jsx'
 import { sleep } from './Robot.jsx'
 import { NumBtn } from './Ulang.jsx'
 
@@ -83,7 +83,7 @@ function Tebak({ round, onWin }) {
       for (let i = 0; i < q.ops.length; i++) {
         setAt(i)
         v += OP[q.ops[i]].d
-        setIsi(v); ding(i); say(OP[q.ops[i]].suara)
+        setIsi(v); sfx('benar', i); say(OP[q.ops[i]].suara)
         await sleep(1300)
         if (!alive.current) return
       }
@@ -95,10 +95,10 @@ function Tebak({ round, onWin }) {
   const jawab = (k) => {
     if (fase !== 'tanya' || tried.includes(k)) return
     if (k !== q.akhir) {
-      setTried((t) => [...t, k]); setWrong({ k, n: Math.random() }); buzz(); say(`salah-${pick(2)}`)
+      setTried((t) => [...t, k]); setWrong({ k, n: Math.random() }); sfx('salah'); say(`salah-${pick(2)}`)
       return
     }
-    setFase('menang'); say(`angka-${k}`, `benar-${pick(3)}`); cheer(); onWin()
+    setFase('menang'); say(`angka-${k}`, `benar-${pick(3)}`); onWin()
   }
 
   return (
@@ -164,8 +164,8 @@ function Jadi({ round, onWin }) {
     if (v < 0 || v > MAKS) return
     setIsi(v)
     setProg((p) => [...p, o])
-    ding(Math.max(v - 1, 0))
-    if (v === q.target) { say(`angka-${v}`, `benar-${pick(3)}`); cheer(); onWin() } else say(`angka-${v}`)
+    sfx('benar', Math.max(v - 1, 0))
+    if (v === q.target) { say(`angka-${v}`, `benar-${pick(3)}`); onWin() } else say(`angka-${v}`)
   }
 
   return (

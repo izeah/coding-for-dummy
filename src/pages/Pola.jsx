@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Burst, GameShell, NUMS, SHAKE, TILTS, buzz, cheer, ding, pick, say, shuffle } from '../ui.jsx'
+import { Burst, GameShell, NUMS, SHAKE, TILTS, pick, say, sfx, shuffle } from '../ui.jsx'
 
 /* ---------- 1. Urutkan angka: ketuk 1, 2, 3, … sampai habis ---------- */
 function Urutan({ round, onWin }) {
@@ -17,13 +17,13 @@ function Urutan({ round, onWin }) {
     if (done || n < next) return
     if (n !== next) {
       setWrong({ n, t: Math.random() })
-      buzz()
+      sfx('salah')
       say(`angka-${next}`) // petunjuk: sebutkan angka yang harus dicari
       return
     }
-    ding(n - 1)
+    sfx('benar', n - 1)
     setNext(n + 1)
-    if (n === size) { say(`angka-${n}`, `benar-${pick(3)}`); cheer(); onWin() } else say(`angka-${n}`)
+    if (n === size) { say(`angka-${n}`, `benar-${pick(3)}`); onWin() } else say(`angka-${n}`)
   }
 
   return (
@@ -108,12 +108,12 @@ function Pola({ round, onWin }) {
     if (got !== null) return
     if (q.opts[k] !== q.answer) {
       setWrong({ k, t: Math.random() })
-      buzz()
+      sfx('salah')
       say(`salah-${pick(2)}`)
       return
     }
     setGot(k)
-    cheer()
+    sfx('benar')
     say(`benar-${pick(3)}`)
     onWin()
   }

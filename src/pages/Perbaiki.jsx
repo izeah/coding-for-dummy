@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { GameShell, SHAKE, buzz, cheer, ding, pick, say } from '../ui.jsx'
+import { GameShell, SHAKE, pick, say, sfx } from '../ui.jsx'
 import { Arrow, Board, DIRS, LEVELS, N, Pad, same, sleep, step } from './Robot.jsx'
 
 /* Jalan terpendek dari start ke tujuan (BFS). Karena terpendek, mengganti satu panah saja pasti membuat Bito gagal,
@@ -61,9 +61,9 @@ function Perbaiki({ round, onWin, mode, intro, title }) {
       await sleep(250)
       if (!alive.current) return null
       const next = step(q.level, at, p[i])
-      if (!next) { setBump((b) => b + 1); buzz(); say('robot-nabrak'); return 'nabrak' }
+      if (!next) { setBump((b) => b + 1); sfx('salah'); say('robot-nabrak'); return 'nabrak' }
       at = next
-      setPos(at); setHop((h) => h + 1); ding(i); say(`arah-${p[i]}`)
+      setPos(at); setHop((h) => h + 1); sfx('benar', i); say(`arah-${p[i]}`)
       await sleep(700)
       if (!alive.current) return null
     }
@@ -84,7 +84,7 @@ function Perbaiki({ round, onWin, mode, intro, title }) {
     setRun(-2)
     const hasil = await jalankan(prog)
     if (!hasil) return
-    if (hasil === 'salah') buzz()
+    if (hasil === 'salah') sfx('salah')
     setMsg('panah mana yang salah? ketuk panahnya')
     await balik()
   }
@@ -92,10 +92,10 @@ function Perbaiki({ round, onWin, mode, intro, title }) {
   const cari = (i) => {
     if (busy || stage !== 'cari') return
     if (i !== q.w) {
-      setWrong({ i, n: Math.random() }); buzz(); say('perbaiki-bukan'); setMsg('bukan yang itu, lihat lagi')
+      setWrong({ i, n: Math.random() }); sfx('salah'); say('perbaiki-bukan'); setMsg('bukan yang itu, lihat lagi')
       return
     }
-    setWrong(null); ding(4); say('perbaiki-ketemu')
+    setWrong(null); sfx('benar', 4); say('perbaiki-ketemu')
     setProg((p) => p.map((d, j) => (j === i ? null : d)))
     setStage('isi'); setMsg('pilih panah yang benar')
   }
@@ -112,10 +112,10 @@ function Perbaiki({ round, onWin, mode, intro, title }) {
       setStage('menang'); setRun(-1); setMsg('programnya sudah benar!')
       await sleep(500)
       if (!alive.current) return
-      say(`benar-${pick(3)}`); cheer(); onWin()
+      say(`benar-${pick(3)}`); onWin()
       return
     }
-    if (hasil === 'salah') { buzz(); say('perbaiki-lagi') }
+    if (hasil === 'salah') { sfx('salah'); say('perbaiki-lagi') }
     setMsg('belum benar, coba panah lain')
     if (await balik()) setProg((cur) => cur.map((d, j) => (j === q.w ? null : d)))
   }

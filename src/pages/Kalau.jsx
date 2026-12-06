@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Bito, Burst, GameShell, SHAKE, buzz, cheer, ding, pick, say } from '../ui.jsx'
+import { Bito, Burst, GameShell, SHAKE, pick, say, sfx } from '../ui.jsx'
 
 // Aturan = kondisi → aksi. Suara: kalau-<kunci> ("Kalau merah…") lalu maka-<aksi> ("Berhenti!").
 const LAMPU = {
@@ -127,15 +127,15 @@ function Aturan({ round, onWin, rules, make, intro, title, Scene }) {
     if (got || done) return
     if (k !== cur) {
       setWrong({ k, t: Math.random() })
-      buzz()
+      sfx('salah')
       say(`kalau-${cur}`) // ulangi kondisinya sebagai petunjuk
       return
     }
     setWrong(null)
     setGot(true)
-    ding(i)
+    sfx('benar', i)
     const last = i + 1 === q.seq.length
-    if (last) { say(`maka-${rules[k].aksi}`, `benar-${pick(3)}`); cheer() } else say(`maka-${rules[k].aksi}`, `kalau-${q.seq[i + 1]}`)
+    if (last) { say(`maka-${rules[k].aksi}`, `benar-${pick(3)}`) } else say(`maka-${rules[k].aksi}`, `kalau-${q.seq[i + 1]}`)
     setTimeout(() => {
       setI((v) => v + 1)
       setGot(false)

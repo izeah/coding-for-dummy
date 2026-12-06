@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Bito, Burst, NUMS, Reveal, TILTS, ding, say } from '../ui.jsx'
+import { Bito, Burst, NUMS, Reveal, TILTS, say, sfx } from '../ui.jsx'
 
 export default function Belajar() {
   return (
@@ -61,12 +61,12 @@ export function Detail({ n }) {
 
   useEffect(() => { say(`angka-${n}`) }, [n])
 
-  const hear = () => { say(`angka-${n}`); ding(n - 1); setBounce((b) => b + 1) }
+  const hear = () => { say(`angka-${n}`); sfx('pilih', n - 1); setBounce((b) => b + 1) }
   const count = (k) => {
     if (tapped.includes(k) || done) return
     const c = tapped.length
     setTapped([...tapped, k])
-    ding(c)
+    sfx('pilih', c)
     if (c + 1 === n) {
       say(`angka-${n}`, `selesai-${n}`)
       window.MF?.toast(`Hebat! Ada ${n} ${it.thing}`, '🎉')

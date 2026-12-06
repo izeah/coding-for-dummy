@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Burst, GameShell, NUMS, SHAKE, buzz, cheer, ding, pick, say, shuffle } from '../ui.jsx'
+import { Burst, GameShell, NUMS, SHAKE, pick, say, sfx, shuffle } from '../ui.jsx'
 
 const SIZE = [3, 3, 4, 4, 5] // jumlah menara per ronde
 const urut = (a) => a.every((v, i) => !i || a[i - 1] < v)
@@ -111,11 +111,11 @@ function Tukar({ round, onWin }) {
 
   const ketuk = (i) => {
     if (done) return
-    if (sel === null) { setSel(i); ding(0); say(`angka-${arr[i]}`); return }
+    if (sel === null) { setSel(i); sfx('benar', 0); say(`angka-${arr[i]}`); return }
     if (sel === i) { setSel(null); return }
     const next = tukar(arr, sel, i)
-    setArr(next); setSel(null); setN(n + 1); ding(n + 1)
-    if (urut(next)) { say(`benar-${pick(3)}`); cheer(); onWin() }
+    setArr(next); setSel(null); setN(n + 1); sfx('benar', n + 1)
+    if (urut(next)) { say(`benar-${pick(3)}`); onWin() }
   }
 
   return (
@@ -153,11 +153,11 @@ function Banding({ round, onWin }) {
 
   const jawab = (k) => {
     if (done || busy) return
-    if (k !== perlu) { setWrong({ k, n: Math.random() }); buzz(); say('urut-besar-kanan'); return }
-    setWrong(null); ding(n); setN(n + 1)
+    if (k !== perlu) { setWrong({ k, n: Math.random() }); sfx('salah'); say('urut-besar-kanan'); return }
+    setWrong(null); sfx('benar', n); setN(n + 1)
     const next = k === 'tukar' ? tukar(arr, pos.i, pos.i + 1) : arr
     setArr(next)
-    if (urut(next)) { say(`urut-${k === 'tukar' ? 'tukar-ya' : 'biarkan'}`, `benar-${pick(3)}`); cheer(); onWin(); return }
+    if (urut(next)) { say(`urut-${k === 'tukar' ? 'tukar-ya' : 'biarkan'}`, `benar-${pick(3)}`); onWin(); return }
     say(`urut-${k === 'tukar' ? 'tukar-ya' : 'biarkan'}`)
     setBusy(true)
     setTimeout(() => {

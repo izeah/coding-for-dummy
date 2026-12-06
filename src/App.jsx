@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Bito, POP, Sky, sound } from './ui.jsx'
+import { Bito, MusicButton, POP, Sky, music, sound } from './ui.jsx'
 import Home from './pages/Home.jsx'
 import Bayi from './pages/Bayi.jsx'
 import Belajar, { Detail } from './pages/Belajar.jsx'
@@ -15,6 +15,10 @@ import Perbaiki from './pages/Perbaiki.jsx'
 import Fungsi from './pages/Fungsi.jsx'
 import Kotak from './pages/Kotak.jsx'
 import Urutkan from './pages/Urutkan.jsx'
+import Sortir from './pages/Sortir.jsx'
+import Mandi from './pages/Mandi.jsx'
+import Kue from './pages/Kue.jsx'
+import Tangram from './pages/Tangram.jsx'
 
 // ponytail: hash router 5 baris, ganti ke react-router kalau butuh nested route / loader
 function useRoute() {
@@ -30,7 +34,7 @@ function useRoute() {
 
 const LINKS = [['/belajar', 'Belajar'], ['/main', 'Main'], ['/bayi', 'Bayi']]
 // semua permainan ada di bawah menu Main, jadi menu atas tetap 3 tautan berapa pun jumlah materinya
-const GAME_ROUTES = ['/main', '/tebak', '/kelompok', '/pola', '/robot', '/kalau', '/ulang', '/perbaiki', '/fungsi', '/kotak', '/urutkan']
+const GAME_ROUTES = ['/main', '/tebak', '/kelompok', '/pola', '/robot', '/kalau', '/ulang', '/perbaiki', '/fungsi', '/kotak', '/urutkan', '/sortir', '/mandi', '/kue', '/tangram']
 
 function Nav({ route }) {
   const [muted, setMuted] = useState(sound.muted)
@@ -48,6 +52,7 @@ function Nav({ route }) {
             </li>
           ))}
         </ul>
+        <MusicButton />
         <button
           className="mf-iconbtn"
           type="button"
@@ -65,8 +70,12 @@ function Nav({ route }) {
   )
 }
 
+// Trek musik latar per halaman (file: public/musik/<nama>.mp3). Hub dan halaman tak dikenal memakai trek beranda.
+const trackOf = (r) => (r === '/bayi' ? 'musik-bayi' : r.startsWith('/belajar') ? 'musik-belajar' : GAME_ROUTES.includes(r) && r !== '/main' ? `musik-${r.slice(1)}` : 'musik-beranda')
+
 export default function App() {
   const route = useRoute()
+  useEffect(() => { music.go(trackOf(route)) }, [route])
   const n = Number(route.match(/^\/belajar\/(\d+)$/)?.[1])
 
   let page = <Home />
@@ -82,6 +91,10 @@ export default function App() {
   else if (route === '/fungsi') page = <Fungsi />
   else if (route === '/kotak') page = <Kotak />
   else if (route === '/urutkan') page = <Urutkan />
+  else if (route === '/sortir') page = <Sortir />
+  else if (route === '/mandi') page = <Mandi />
+  else if (route === '/kue') page = <Kue />
+  else if (route === '/tangram') page = <Tangram />
   else if (route === '/pola') page = <UrutanPola />
   else if (route === '/robot') page = <Robot />
 

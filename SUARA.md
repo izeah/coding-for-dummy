@@ -1,10 +1,10 @@
 # Panduan suara
 
-Semua suara di aplikasi diputar dari file MP3 di `public/suara/`. Ada **109 file**. Nama file harus **persis** seperti di tabel (huruf kecil, pakai tanda `-`), karena kode memanggil file berdasarkan namanya.
+Semua suara di aplikasi diputar dari file MP3 di `public/suara/`. Ada **156 file**, semuanya sudah terpasang (termasuk bagian 15–18: Sortir mainan, Mandi Bito, Bikin kue, Tangram). Selain itu ada **17 trek musik latar** (bagian 20, `public/musik/`) dan **23 efek suara** (bagian 21, `public/sfx/`), semuanya sudah terpasang. Semuanya dibuat dengan ElevenLabs (flow `0mnDkRkk3sJ94fA4PwWC`), satu take per klip dan belum diaudisi telinga manusia; kalau ada yang kurang pas, minta generate ulang. Nama file harus **persis** seperti di tabel (huruf kecil, pakai tanda `-`), karena kode memanggil file berdasarkan namanya.
 
 Pakai **satu suara yang sama untuk semua file**, supaya si kecil tidak bingung mendengar "satu" dan "empat" dengan suara berbeda.
 
-**Status sekarang:** ke-109 file sudah dibuat dengan **ElevenLabs** memakai suara anak **Lunetta** (bagian A). Semua hasil generate juga tersimpan di flow [coding for dummy · suara anak (Lunetta)](https://elevenlabs.io/app/flows/TRteCkGFJytlEwVIp5Z1) di akun ElevenLabs-mu. Tiap kalimat dibuat 2 take; yang terpasang di aplikasi adalah take pertama.
+**Status sekarang:** 109 file pertama sudah dibuat dengan **ElevenLabs** memakai suara anak **Lunetta** (bagian A); 47 file bagian 15–18 (Sortir mainan, Mandi Bito, Bikin kue, Tangram) juga sudah dibuat dengan suara yang sama (satu take). Semua hasil generate juga tersimpan di flow [coding for dummy · suara anak (Lunetta)](https://elevenlabs.io/app/flows/TRteCkGFJytlEwVIp5Z1) di akun ElevenLabs-mu. Tiap kalimat dibuat 2 take; yang terpasang di aplikasi adalah take pertama.
 
 ---
 
@@ -273,7 +273,82 @@ Saat menara diketuk, tingginya dibacakan dengan `angka-*`.
 | `urut-biarkan` | Biarkan! | `happy and bright` | `[happy] Biarkan!` | jawaban "Biarkan" benar |
 | `urut-besar-kanan` | Yang besar pindah ke kanan, ya. | `warm and gentle, encouraging` | `[warmly] Yang besar pindah ke kanan, ya.` | jawaban salah di mode Bandingkan |
 
-### 15. Mode bayi: Ketuk (7 file)
+### 15. Sortir mainan (8 file)
+
+Diputar di halaman Sortir mainan (`#/sortir`). Nama warna memakai ulang `kelompok-merah`, `kelompok-kuning`, `kelompok-hijau`; pujian, jawaban salah, dan layar akhir memakai ulang `benar-*`, `salah-*`, dan `hore`. Urutan suara saat benda masuk kotak: nama kotak (warna atau jenis), lalu `sortir-ganti-*` kalau aturan berganti, lalu nama benda berikutnya. Nama benda juga diucapkan saat benda muncul di ban.
+
+| File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
+|---|---|---|---|---|
+| `sortir-warna` | Masukkan mainannya ke kotak yang warnanya sama, ya! | `curious and playful, speaking slowly` | `[curious] [slowly] Masukkan mainannya ke kotak yang warnanya sama, ya!` | ronde "Sortir warna" dimulai (disambung nama benda pertama) |
+| `mainan-masuk-mana` | Mainan ini masuk ke mana? | `curious and playful, speaking slowly` | `[curious] Mainan ini masuk ke mana?` | awal tiap ronde (sesudah penjelasan aturan di ronde pertama), dan diulang kalau anak diam lebih dari 5 detik saat benda baru muncul |
+| `sortir-aturan` | Lihat tanda di kotaknya, lalu masukkan mainannya. Hati-hati, aturannya bisa berganti! | `curious and playful, speaking slowly` | `[curious] [slowly] Lihat tanda di kotaknya, lalu masukkan mainannya. [excited] Hati-hati, aturannya bisa berganti!` | ronde "Aturan berubah" dimulai (disambung nama benda pertama) |
+| `sortir-ganti-warna` | Aturan baru! Sekarang lihat warnanya. | `excited, then speaking slowly` | `[excited] Aturan baru! [slowly] Sekarang lihat warnanya.` | aturan berganti dari jenis ke warna |
+| `sortir-ganti-jenis` | Aturan baru! Sekarang lihat jenis mainannya. | `excited, then speaking slowly` | `[excited] Aturan baru! [slowly] Sekarang lihat jenis mainannya.` | aturan berganti dari warna ke jenis |
+| `sortir-bola` | Bola! | `cheerful and excited, very clear` | `[excited] Bola!` | bola muncul di ban, dan saat masuk kotak bola (aturan jenis) |
+| `sortir-balok` | Balok! | `cheerful and excited, very clear` | `[excited] Balok!` | balok muncul di ban, dan saat masuk kotak balok (aturan jenis) |
+| `sortir-beruang` | Boneka beruang! | `cheerful and excited, very clear` | `[excited] Boneka beruang!` | beruang muncul di ban, dan saat masuk kotak beruang (aturan jenis) |
+
+### 16. Mandi Bito (9 file)
+
+Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jadi giliran berikutnya (mode "Ikuti urutan") atau saat alat dipakai dengan benar (mode "Susun sendiri"). Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara tiap langkah: mode Ikuti, nama alat berikutnya; mode Susun, nama alat yang baru dipakai lalu `benar-*`. Di langkah terakhir: nama alat, `mandi-bersih`, lalu `benar-*`.
+
+| File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
+|---|---|---|---|---|
+| `mandi-ikuti` | Ayo mandikan Bito! Ikuti alat yang menyala, ya. | `excited, then speaking slowly` | `[excited] Ayo mandikan Bito! [slowly] Ikuti alat yang menyala, ya.` | ronde "Ikuti urutan" dimulai (disambung nama alat pertama) |
+| `mandi-susun` | Alat mana yang dipakai duluan? Pilih satu per satu, ya! | `curious and playful, speaking slowly` | `[curious] [slowly] Alat mana yang dipakai duluan? Pilih satu per satu, ya!` | ronde "Susun sendiri" dimulai |
+| `mandi-petunjuk` | Lihat Bito dulu. Apa yang belum? | `warm and gentle, encouraging` | `[warmly] Lihat Bito dulu. Apa yang belum?` | salah pilih alat di mode "Susun sendiri" (sesudah `salah-*`) |
+| `mandi-sikat` | Sikat gigi! | `cheerful and excited, very clear` | `[excited] Sikat gigi!` | alat sikat gigi (giliran berikutnya atau dipakai) |
+| `mandi-kumur` | Berkumur! | `cheerful and excited, very clear` | `[excited] Berkumur!` | alat gelas kumur |
+| `mandi-sabun` | Pakai sabun! | `cheerful and excited, very clear` | `[excited] Pakai sabun!` | alat spons sabun |
+| `mandi-bilas` | Bilas pakai shower! | `cheerful and excited, very clear` | `[excited] Bilas pakai shower!` | alat shower |
+| `mandi-kering` | Keringkan rambut! | `cheerful and excited, very clear` | `[excited] Keringkan rambut!` | alat pengering rambut |
+| `mandi-bersih` | Bito sudah bersih dan wangi! | `happy and proud, warm` | `[happy] Bito sudah bersih dan wangi!` | langkah terakhir selesai, sebelum pujian |
+
+### 17. Bikin kue (17 file)
+
+Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan aduk, dan hitungan hiasan memakai ulang `angka-1` sampai `angka-3`. Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara saat bahan dimasukkan: ketukan pertama untuk satu bahan, nama bahan lalu `angka-1`; ketukan berikutnya, `angka-2`, `angka-3`. Hiasan sama: ketukan pertama nama hiasan lalu `angka-1`. Di akhir resep: `kue-jadi`, lalu `benar-*`.
+
+| File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
+|---|---|---|---|---|
+| `kue-resep` | Ayo bikin kue! Ikuti kartu resepnya, ya. | `excited, then speaking slowly` | `[excited] Ayo bikin kue! [slowly] Ikuti kartu resepnya, ya.` | ronde "Ikuti resep" dimulai |
+| `kue-hias` | Ayo hias kuenya sesuka hatimu! | `excited, then speaking slowly` | `[excited] Ayo hias kuenya [slowly] sesuka hatimu!` | ronde "Hias bebas" dimulai, dan saat tombol "Sudah jadi" diketuk sebelum ada hiasan |
+| `kue-tepung` | Tepung! | `cheerful and excited, very clear` | `[excited] Tepung!` | tepung dimasukkan pertama kali ke mangkuk |
+| `kue-mentega` | Mentega! | `cheerful and excited, very clear` | `[excited] Mentega!` | mentega dimasukkan pertama kali |
+| `kue-susu` | Susu! | `cheerful and excited, very clear` | `[excited] Susu!` | susu dimasukkan pertama kali |
+| `kue-gula` | Gula! | `cheerful and excited, very clear` | `[excited] Gula!` | gula dimasukkan pertama kali |
+| `kue-telur` | Telur! | `cheerful and excited, very clear` | `[excited] Telur!` | telur dimasukkan pertama kali |
+| `kue-cukup` | Sudah cukup! Ambil yang lain, ya. | `warm and gentle, encouraging` | `[warmly] Sudah cukup! Ambil yang lain, ya.` | bahan yang jumlahnya sudah pas diketuk lagi |
+| `kue-bukan` | Yang itu nggak ada di resep. | `warm and gentle, encouraging` | `[warmly] Yang itu nggak ada di resep.` | bahan yang tidak ada di kartu diketuk (sesudah `salah-*`) |
+| `kue-aduk` | Sekarang diaduk! Ketuk pengaduknya. | `excited, then speaking slowly` | `[excited] Sekarang diaduk! [slowly] Ketuk pengaduknya.` | semua bahan sudah masuk, langkah aduk dimulai |
+| `kue-loyang` | Pilih loyang yang sama dengan kartu! | `curious and playful, speaking slowly` | `[curious] [slowly] Pilih loyang yang sama dengan kartu!` | adonan selesai diaduk, dan saat salah pilih loyang (sesudah `salah-*`) |
+| `kue-oven` | Masukkan ke oven! Tunggu sampai matang, ya. | `excited, then speaking slowly` | `[excited] Masukkan ke oven! [slowly] Tunggu sampai matang, ya.` | loyang yang benar sudah dipilih |
+| `kue-hias-resep` | Beri krim, lalu hias kuenya sesuai kartu! | `curious and playful, speaking slowly` | `[curious] [slowly] Beri krim, lalu hias kuenya sesuai kartu!` | kue matang keluar dari oven, dan saat hiasan diketuk sebelum krim |
+| `kue-stroberi` | Stroberi! | `cheerful and excited, very clear` | `[excited] Stroberi!` | stroberi ditaruh pertama kali di kue |
+| `kue-ceri` | Ceri! | `cheerful and excited, very clear` | `[excited] Ceri!` | ceri ditaruh pertama kali |
+| `kue-bintang` | Bintang! | `cheerful and excited, very clear` | `[excited] Bintang!` | bintang ditaruh pertama kali |
+| `kue-jadi` | Kuenya sudah jadi! Selamat makan! | `happy and proud, warm` | `[happy] Kuenya sudah jadi! Selamat makan!` | hiasan terakhir terpasang (atau "Sudah jadi" diketuk), sebelum pujian |
+
+### 18. Tangram (13 file)
+
+Diputar di halaman Tangram (`#/tangram`). Tiap ronde yang selesai: nama hewan/benda (`tangram-kucing`, dst.), lalu `benar-*` (sebelum ronde berikutnya). Ronde pertama tiap mode diawali satu kalimat pembuka (`tangram-hewan` atau `tangram-benda`). Petunjuk `tangram-coba` diputar sekali per ronde bila anak diam sekitar 12 detik (satu potongan berdenyut dan bayangannya menyala). Layar akhir memakai ulang `hore`. Potongan yang menempel hanya berbunyi nada kecil, tanpa rekaman.
+
+| File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
+|---|---|---|---|---|
+| `tangram-hewan` | Hewan apa ini? Geser potongannya ke bayangan! | `excited, then speaking slowly` | `[excited] Hewan apa ini? [slowly] Geser potongannya ke bayangan!` | ronde pertama mode "Hewan" dimulai |
+| `tangram-benda` | Benda apa ini? Geser potongannya ke bayangan! | `excited, then speaking slowly` | `[excited] Benda apa ini? [slowly] Geser potongannya ke bayangan!` | ronde pertama mode "Benda" dimulai |
+| `tangram-coba` | Coba geser yang ini ke bayangannya. | `warm and gentle, encouraging` | `[warmly] Coba geser yang ini ke bayangannya.` | anak diam ±12 detik (sekali per ronde) |
+| `tangram-kucing` | Kucing! | `cheerful and excited, very clear` | `[excited] Kucing!` | semua potongan hewan menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-ikan` | Ikan! | `cheerful and excited, very clear` | `[excited] Ikan!` | semua potongan hewan menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-bebek` | Bebek! | `cheerful and excited, very clear` | `[excited] Bebek!` | semua potongan hewan menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-kelinci` | Kelinci! | `cheerful and excited, very clear` | `[excited] Kelinci!` | semua potongan hewan menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-unta` | Unta! | `cheerful and excited, very clear` | `[excited] Unta!` | semua potongan hewan menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-rumah` | Rumah! | `cheerful and excited, very clear` | `[excited] Rumah!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-perahu` | Perahu! | `cheerful and excited, very clear` | `[excited] Perahu!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-pesawat` | Pesawat! | `cheerful and excited, very clear` | `[excited] Pesawat!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-roket` | Roket! | `cheerful and excited, very clear` | `[excited] Roket!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-istana` | Istana! | `cheerful and excited, very clear` | `[excited] Istana!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
+
+### 19. Mode bayi: Ketuk (7 file)
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
@@ -287,6 +362,70 @@ Saat menara diketuk, tingginya dibacakan dengan `angka-*`.
 
 ---
 
+### 20. Musik latar (17 file)
+
+Satu trek per halaman, diputar berulang lewat Web Audio, dengan crossfade 0,6 detik saat pindah halaman. File ditaruh di **`public/musik/`** (bukan `public/suara/`), format MP3. Volume otomatis rendah (0,25) dan turun jadi 0,1 selama ada suara bicara, jadi trek tidak perlu dibuat pelan sendiri. Musik berhenti saat tab disembunyikan, dan bisa dimatikan dengan tombol 🎵 (terpisah dari tombol suara bicara).
+
+**Cara membuat di ElevenLabs:** buka **Music**, tempel prompt di bawah, atur durasi **45 detik** (boleh 30–60 detik), generate, dengarkan, ambil take yang paling mulus. Awal dan akhir trek akan disambung otomatis oleh pemutar (loop), jadi minta ElevenLabs membuat akhir yang kembali ke suasana awal. Tambahkan di akhir tiap prompt kalimat baku ini supaya hasilnya seragam: `Instrumental only, no vocals, seamless loop, steady volume with no sudden peaks, gentle and cheerful for kids aged 2 to 5.`
+
+Pasang dengan menyamakan volume dan mengubah ke MP3 (ganti `musik-beranda`):
+
+```bash
+ffmpeg -y -i musik-beranda.wav -af "loudnorm=I=-20:TP=-2:LRA=7" -ar 44100 -ac 2 -b:a 96k public/musik/musik-beranda.mp3
+```
+
+| File | Dipakai di | Prompt ElevenLabs Music |
+|---|---|---|
+| `musik-beranda` | Beranda dan menu Permainan | Warm and welcoming children's theme, around 100 BPM, glockenspiel melody over soft ukulele strums and a light bouncy bass, a few shimmering chimes like twinkling stars, friendly and curious mood, major key. |
+| `musik-bayi` | Mode bayi | Very soft lullaby-like music box and celesta, slow around 70 BPM, simple repeating four-note melody, warm pad underneath, dreamy and calm, extremely gentle dynamics, nothing sudden. |
+| `musik-belajar` | Belajar angka | Light playful learning music, around 105 BPM, marimba and pizzicato strings playing a walking counting-style melody that rises step by step, soft hand claps, cheerful and focused, major key. |
+| `musik-tebak` | Tebak angka | Bouncy quiz-show style for toddlers, around 110 BPM, xylophone and plucked bass, question-and-answer phrases, upbeat and curious, a hint of suspense that resolves happily. |
+| `musik-kelompok` | Kelompokkan | Tidy and cheerful sorting-day music, around 100 BPM, acoustic guitar plucks and wood blocks, short matching phrases that repeat in groups, friendly and orderly mood. |
+| `musik-pola` | Urutan dan pola | Rhythmic pattern music, around 95 BPM, alternating marimba and bell notes in clear repeating A-B-A-B patterns, soft shaker, calm playful mood like beads on a string. |
+| `musik-robot` | Robot Bito | Friendly toy-robot music, around 108 BPM, soft analog synth blips and square-wave bass, bright bell accents, mechanical but cute and warm, steady marching feel, never harsh. |
+| `musik-kalau` | Kalau… maka… | Thoughtful "if this then that" music, around 98 BPM, call-and-response between a flute and a pizzicato bass, light finger snaps, curious and cheerful, little questions answered by happy phrases. |
+| `musik-ulang` | Pengulangan | Hypnotic playful loop music, around 112 BPM, a short bright melody that repeats and slowly layers in kalimba, shaker and soft drum, spinning carousel feel, joyful and steady. |
+| `musik-perbaiki` | Perbaiki program | Gentle detective-and-fixer music, around 92 BPM, plucked strings and soft clarinet, a tiptoeing curious melody with a small "aha" lift, calm and encouraging, never tense. |
+| `musik-fungsi` | Gerakan andalan | Dance-move music, around 118 BPM, funky but soft, rubbery bass, light claps and bongos, bright brass stabs played softly, a catchy short phrase that repeats like a signature move, playful. |
+| `musik-kotak` | Kotak ajaib | Magical mystery-box music, around 90 BPM, harp glissandi, celesta and warm pad, soft sparkles when the melody opens up, wonder and gentle surprise, slow and floating. |
+| `musik-urutkan` | Urutkan | Step-by-step climbing music, around 100 BPM, xylophone and vibraphone phrases that go from low to high in small ordered steps, light drums, tidy and satisfying, cheerful. |
+| `musik-sortir` | Sortir mainan | Toy-factory conveyor belt music, around 115 BPM, steady wood-block and brush-drum tick like a moving belt, toy piano and bells on top, busy but friendly, bright major key. |
+| `musik-mandi` | Mandi Bito | Splashy bath-time music, around 96 BPM, bubbly pizzicato, soft ukulele, water-drop plucks and gentle glissando bubbles, relaxed and happy, warm and soapy mood. |
+| `musik-kue` | Bikin kue | Cozy bakery kitchen music, around 104 BPM, upright piano and accordion with brushed snare, warm waltz-like swing, playful whisk-and-stir rhythm, sweet and homey. |
+| `musik-tangram` | Tangram | Calm puzzle-solving music, around 88 BPM, soft piano and clean acoustic guitar, clear simple melody with small pieces fitting into place, soft music-box sparkle, peaceful and focused. |
+
+### 21. Efek suara (23 file)
+
+Efek pendek di **`public/sfx/`** (MP3). Boleh tumpang tindih. Kalau file belum ada, aplikasi memakai nada synth lama. Untuk `pilih` dan `benar`, nadanya otomatis naik-turun mengikuti langkah (playbackRate pentatonik), jadi satu nada dasar saja sudah cukup. Buat di ElevenLabs **Sound Effects**, atur durasi sesuai tabel, **loop mati** (kecuali baris yang tertulis **loop nyala**: dua ujungnya harus menyambung mulus tanpa jeda, tanpa klik, tanpa awal atau akhir yang menonjol), lalu pasang dengan `ffmpeg -y -i x.wav -af "loudnorm=I=-18:TP=-2:LRA=7" -ar 44100 -ac 1 -b:a 128k public/sfx/x.mp3`.
+
+| File | Prompt ElevenLabs Sound Effects | Durasi | Kapan diputar |
+|---|---|---|---|
+| `pilih` | A cheerful soft "pop-bloop" tap sound with a tiny bright bell on top, rounded and friendly, like tapping a bubble toy, single hit, no echo. | 0,3 dtk | ketuk angka atau benda di beranda, Belajar, mode bayi |
+| `benar` | A short happy two-note chime going up (xylophone and glockenspiel), clean and sparkly, rewarding but gentle, single phrase. | 0,5 dtk | jawaban atau langkah benar (nadanya naik tiap langkah) |
+| `salah` | A soft, gentle "boing-wobble" or low marimba "bum-bum" that sounds playful and forgiving, not a buzzer, not harsh, no sharp attack. | 0,5 dtk | jawaban salah |
+| `selesai-level` | A joyful celebration jingle for kids: ascending xylophone run, sparkling chimes, a small crowd cheer and confetti pop at the end, ends on a bright major chord, no vocals, no words. | 2 dtk | ronde selesai, diputar setelah pujian selesai diucapkan |
+| `bintang` | A magical sparkle "ting-a-ling" with a rising twinkle and a soft whoosh, like a star appearing. | 0,8 dtk | bintang baru muncul di atas permainan |
+| `klik-tombol` | A very soft, short wooden "tok" click with a tiny pop, quiet and pleasant, suitable for pressing a button many times. | 0,15 dtk | tombol menu, tab, keluar, Main lagi |
+| `mandi-sikat` | Toothbrush scrubbing teeth: a steady, rhythmic bristly "shh-shh-shh" back and forth, with tiny soft foamy squeaks, close up, cozy bathroom, no voice. | 3 dtk, **loop nyala** | Mandi Bito: sikat gigi sedang digosokkan (±2,8 dtk) |
+| `mandi-kumur` | A person gargling water: bubbly "glug-glug-glug" with watery gurgles and a few small splashes, playful and cartoonish, close up, no voice. | 3 dtk, **loop nyala** | Mandi Bito: Bito berkumur (±2,6 dtk) |
+| `mandi-sabun` | Rubbing a soapy sponge on skin: wet, squishy lather, soft foam crackle and little bubble pops, gentle scrubbing rhythm, cozy and clean. | 3 dtk, **loop nyala** | Mandi Bito: spons sabun menggosok badan (±2,8 dtk) |
+| `mandi-shower` | A shower running: steady stream of water falling and splashing on a tiled floor, soft hiss, full and warm, no music, no voice. | 4 dtk, **loop nyala** | Mandi Bito: shower mengguyur (±2,8 dtk) |
+| `mandi-pengering` | A hair dryer blowing warm air: smooth steady whirring motor hum with a soft airy whoosh, close up, constant volume, no clicks. | 3 dtk, **loop nyala** | Mandi Bito: pengering rambut menghembus (±3 dtk) |
+| `mandi-berkilau` | A cheerful "squeaky clean" sparkle: a bright glissando of tiny chimes with a soft bubble pop and a little shiny "ting", rewarding, single phrase. | 1,2 dtk | Mandi Bito: layar sebelum dan sesudah muncul |
+| `kue-telur-pecah` | An egg tapped and cracked open on the rim of a bowl: a sharp little "tok-crack", then the yolk and white slide out with a wet slippery "sploosh-plop" into the bowl, cartoonish, close up, no voice. | 1,4 dtk | Bikin kue: telur dipecah (bunyi mulai saat cangkang retak, ±0,55 dtk sesudah diketuk) |
+| `kue-tepung` | Flour poured from a paper bag into a bowl: a soft airy "fshhhh" pour with a gentle powdery "poof" puff of dust at the end, cozy kitchen, no voice. | 1,2 dtk | Bikin kue: tepung ditaburkan |
+| `kue-tuang` | Milk poured from a carton into a bowl: a smooth glugging liquid stream "glug-glug-glooosh" with a small rising watery splash at the end, clean and soft, no voice. | 1,4 dtk | Bikin kue: susu dituang |
+| `kue-mentega` | A cold block of butter dropped into a bowl: a soft heavy "plop" with a tiny wet squish, then a quiet warm sizzly "tsss" of melting, short, cartoonish. | 1 dtk | Bikin kue: mentega jatuh dan meleleh |
+| `kue-gula` | Sugar sprinkled into a bowl: a fine crisp granular "shhh-tsss-tsss" with tiny crunchy grains pattering down, light and sparkly, no voice. | 1,2 dtk | Bikin kue: gula ditabur |
+| `kue-aduk` | A wooden spoon stirring thick cake batter in a ceramic bowl: a steady, rhythmic round-and-round "sploosh-squelch-sploosh", soft clinks of the spoon on the bowl, wet and creamy, constant volume. | 2 dtk, **loop nyala** | Bikin kue: selama anak mengaduk (berhenti begitu anak berhenti) |
+| `kue-oven-nyala` | A small kitchen oven switching on: a soft "click-thunk" knob turn, then a warm low steady electric hum with a faint crackle of the heating element, constant volume, no clicks. | 2,5 dtk, **loop nyala** | Bikin kue: oven memanggang (±2,3 dtk) |
+| `kue-oven-ting` | A classic kitchen oven timer bell "ting!": one bright clear metal bell ring with a short natural decay, cheerful, single hit. | 1 dtk | Bikin kue: kue matang |
+| `kue-krim` | Whipped cream squeezed from a piping bag onto a cake: a soft squishy "pfffrt-squelch" with a gentle fluffy finish, short, playful. | 0,8 dtk | Bikin kue: krim diberikan ke kue |
+| `kue-topping` | A small topping dropped onto a cake: a cute light "pop-plip" with a tiny bright sparkle on top, rounded and friendly, single hit. Pitch is raised automatically for each topping. | 0,4 dtk | Bikin kue: hiasan diletakkan |
+| `kue-tarik-loyang` | A metal baking tray slid out of an oven: a smooth metallic "shhhrrk" slide with a soft clank at the end, quick, cozy kitchen. | 0,8 dtk | Bikin kue: kue keluar dari oven |
+
+---
+
 ## Pasang & cek
 
 - **Paling gampang:** kirim file WAV dari AI Studio ke sini, nanti aku yang memasang.
@@ -294,7 +433,7 @@ Saat menara diketuk, tingginya dibacakan dengan `angka-*`.
   ```bash
   ffmpeg -y -i angka-4.wav -af "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.1,areverse,loudnorm=I=-16:TP=-1.5:LRA=11" -ar 44100 -ac 1 -b:a 128k public/suara/angka-4.mp3
   ```
-- Cek jumlah file (harus 109 kalau sudah lengkap):
+- Cek jumlah file (harus 156 kalau sudah lengkap):
   ```bash
   ls public/suara/*.mp3 | wc -l
   ```

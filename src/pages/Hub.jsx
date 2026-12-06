@@ -13,6 +13,10 @@ const GAMES = [
   ['#/fungsi', '⭐', 'mf-ic--ungu', 'Gerakan andalan', 'Kumpulkan gerakan jadi satu nama, lalu panggil berkali-kali.', 'fungsi'],
   ['#/kotak', '📦', 'mf-ic--sun', 'Kotak ajaib', 'Kotak berlabel yang isinya bisa ditambah dan diambil.', 'variabel'],
   ['#/urutkan', '📊', 'mf-ic--mint', 'Urutkan', 'Susun menara dari kecil ke besar, seperti cara komputer.', 'sorting'],
+  ['#/sortir', '🧸', 'mf-ic--coral', 'Sortir mainan', 'Mainan lewat di ban berjalan. Masukkan ke kotak yang cocok, tapi aturannya bisa berganti!', 'kondisi & aturan'],
+  ['#/mandi', '🛁', 'mf-ic--ungu', 'Mandi Bito', 'Sikat gigi, sabun, bilas, keringkan. Pakai alatnya berurutan sampai Bito bersih!', 'urutan langkah'],
+  ['#/kue', '🧁', 'mf-ic--sun', 'Bikin kue', 'Ikuti kartu resep: masukkan bahan, aduk, panggang, lalu hias kuenya!', 'resep & masukan'],
+  ['#/tangram', '🧩', 'mf-ic--mint', 'Tangram', 'Geser potongan bentuk ke bayangannya sampai jadi hewan atau benda yang utuh!', 'dekomposisi & pola'],
 ]
 
 export default function Hub() {

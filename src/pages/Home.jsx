@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useAnimate, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Bito, NUMS, Reveal, Sky, Spark, TILTS, ding, say } from '../ui.jsx'
+import { Bito, NUMS, Reveal, Sky, Spark, TILTS, say, sfx } from '../ui.jsx'
 
 const WAVES = [
   'M0 100V58C240 8 480 8 720 48S1200 92 1440 38V100Z',
@@ -24,7 +24,7 @@ function Hero() {
   const hop = () => {
     animate(bito.current, { y: [0, -40, 0], rotate: [0, -10, 6, 0] }, { duration: 0.6, ease: 'easeOut' })
     say('halo')
-    ding(4)
+    sfx('pilih', 4)
   }
 
   return (
@@ -67,7 +67,7 @@ function Hero() {
               <motion.button
                 key={it.n}
                 type="button"
-                onClick={() => { say(`angka-${it.n}`); ding(i) }}
+                onClick={() => { say(`angka-${it.n}`); sfx('pilih', i) }}
                 aria-label={`Angka ${it.n}, ${it.word}`}
                 style={{ left: `${50 + 43 * Math.cos(a)}%`, top: `${50 + 43 * Math.sin(a)}%`, background: it.color }}
                 className="absolute grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl font-display text-2xl font-bold text-ink shadow-[4px_5px_0_rgba(3,5,18,.4)] sm:size-14 sm:text-3xl"
@@ -267,6 +267,10 @@ const PETA = [
   ['Gerakan andalan', 'Beberapa gerakan diberi satu nama, lalu dipanggil berkali-kali.', '#/fungsi'],
   ['Kotak ajaib', 'Kotak berlabel yang isinya bisa berubah: itulah variabel.', '#/kotak'],
   ['Urutkan', 'Bandingkan dua, tukar kalau salah urut, ulangi.', '#/urutkan'],
+  ['Sortir mainan', 'Mainan lewat di ban berjalan, masuk ke kotak yang cocok. Awas, aturannya bisa berganti di tengah jalan!', '#/sortir'],
+  ['Mandi Bito', 'Sikat gigi, sabun, bilas, keringkan. Urutannya penting, supaya Bito bersih dan wangi!', '#/mandi'],
+  ['Bikin kue', 'Ikuti kartu resep: dua telur, satu gula. Takarannya berubah, langkahnya sama. Itulah resep dan masukan!', '#/kue'],
+  ['Tangram', 'Geser potongan segitiga dan kotak ke bayangannya sampai jadi kucing, rumah, atau unta. Gambar besar dipecah jadi bagian kecil: itu dekomposisi!', '#/tangram'],
 ].map((p, i) => [...p, `/preview/${String(i + 1).padStart(2, '0')}.jpg`])
 
 /* Peta belajar: judul di atas, lalu daftar permainan di kanan dan cuplikan layarnya di kiri.

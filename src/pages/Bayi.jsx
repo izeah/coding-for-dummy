@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Burst, NUMS, ding, say } from '../ui.jsx'
+import { Burst, MusicButton, NUMS, say, sfx } from '../ui.jsx'
 
 const Arrow = ({ dir, onClick }) => (
   <motion.button
@@ -23,9 +23,9 @@ function Angka() {
   const it = NUMS[i]
 
   const go = (d) => { setDir(d); setFire(0); setI((v) => (v + d + 10) % 10) }
-  const tap = () => { say(`angka-${it.n}`); ding(i); setFire((f) => f + 1) }
+  const tap = () => { say(`angka-${it.n}`); sfx('pilih', i); setFire((f) => f + 1) }
 
-  useEffect(() => { say(`angka-${it.n}`); ding(i) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { say(`angka-${it.n}`); sfx('pilih', i) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const key = (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1) }
     addEventListener('keydown', key)
@@ -197,6 +197,7 @@ export default function Bayi() {
             </button>
           ))}
         </div>
+        <MusicButton />
       </header>
       {mode === 'angka' ? <Angka /> : <Ketuk />}
     </div>

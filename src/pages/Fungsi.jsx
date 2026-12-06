@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { GameShell, buzz, cheer, ding, pick, say, shuffle } from '../ui.jsx'
+import { GameShell, pick, say, sfx, shuffle } from '../ui.jsx'
 import { sleep } from './Robot.jsx'
 import { GERAK, Panggung, TombolGerak } from './Ulang.jsx'
 
@@ -82,11 +82,11 @@ function Ikut({ round, onWin }) {
 
   const tap = (k) => {
     if (done) return
-    if (k !== cur.m) { setWrong({ k, n: Math.random() }); buzz(); say(`gerak-${cur.m}`); return }
+    if (k !== cur.m) { setWrong({ k, n: Math.random() }); sfx('salah'); say(`gerak-${cur.m}`); return }
     setWrong(null)
-    ding(t)
+    sfx('benar', t)
     setT(t + 1)
-    if (t + 1 === steps.length) { say(`gerak-${k}`, `benar-${pick(3)}`); cheer(); onWin() } else say(`gerak-${k}`)
+    if (t + 1 === steps.length) { say(`gerak-${k}`, `benar-${pick(3)}`); onWin() } else say(`gerak-${k}`)
   }
 
   return (
@@ -124,7 +124,7 @@ function Buat({ round, onWin }) {
     if (running || full) return
     setDef((d) => (d.length >= slots ? d : [...d, k]))
     setAnim((a) => ({ t: a.t + 1, last: k })) // Bito mencoba gerakannya
-    ding(def.length)
+    sfx('benar', def.length)
     say(`gerak-${k}`)
   }
 
@@ -134,13 +134,13 @@ function Buat({ round, onWin }) {
     for (let i = 0; i < steps.length; i++) {
       setCur(steps[i])
       setAnim((a) => ({ t: a.t + 1, last: steps[i].m }))
-      ding(i)
+      sfx('benar', i)
       say(`gerak-${steps[i].m}`)
       await sleep(750)
       if (!alive.current) return
     }
     setCur(null); setDone(true)
-    say(`benar-${pick(3)}`); cheer(); onWin()
+    say(`benar-${pick(3)}`); onWin()
   }
 
   return (

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Burst, Finish, NUMS, Stars, buzz, cheer, idle, say } from '../ui.jsx'
+import { Burst, Finish, NUMS, Stars, idle, say, sfx } from '../ui.jsx'
 
 const GOAL = 5
 const rand = (max) => 1 + Math.floor(Math.random() * max)
@@ -35,12 +35,12 @@ export default function Main() {
     if (pick?.ok) return
     if (n !== q.a) {
       setPick({ n, ok: false, t: Math.random() })
-      buzz()
+      sfx('salah')
       say(`salah-${rand(2)}`)
       return
     }
     setPick({ n, ok: true })
-    cheer()
+    sfx('benar')
     const s = score + 1
     say(s === GOAL ? 'hore' : `benar-${rand(3)}`)
     // soal berikutnya menunggu pujian selesai diucapkan; di akhir, 'hore' justru diputar bersama layar selesai

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Bito, Burst, GameShell, SHAKE, buzz, cheer, ding, pick, say, shuffle } from '../ui.jsx'
+import { Bito, Burst, GameShell, SHAKE, pick, say, sfx, shuffle } from '../ui.jsx'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -168,15 +168,15 @@ function Joget({ round, onWin }) {
     if (done) return
     if (k !== cur) {
       setWrong({ k, n: Math.random() })
-      buzz()
+      sfx('salah')
       say(`gerak-${cur}`) // sebut gerakan yang benar sebagai petunjuk
       return
     }
     setWrong(null)
     const next = t + 1
     setT(next)
-    ding(t)
-    if (next === total) { say(`angka-${q.count}`, `benar-${pick(3)}`); cheer(); onWin(); return }
+    sfx('benar', t)
+    if (next === total) { say(`angka-${q.count}`, `benar-${pick(3)}`); onWin(); return }
     if (next % q.body.length === 0) say(`gerak-${k}`, `angka-${next / q.body.length}`) // akhir putaran: sebut nomor putarannya
     else say(`gerak-${k}`)
   }
@@ -267,17 +267,17 @@ function Langkah({ round, onWin }) {
     for (let i = 1; i <= k; i++) {
       if (!alive.current) return
       setIter(i)
-      ding(i - 1)
+      sfx('benar', i - 1)
       say(`angka-${i}`)
       await sleep(750)
     }
     if (!alive.current) return
     if (k === q.d) {
       setWon(true); setMsg('sampai! hebat!')
-      say(`benar-${pick(3)}`); cheer(); onWin()
+      say(`benar-${pick(3)}`); onWin()
       return
     }
-    buzz()
+    sfx('salah')
     say(k < q.d ? 'ulang-kurang' : 'ulang-lebih')
     setMsg(k < q.d ? 'belum sampai, coba angka lebih besar' : 'kelewatan! coba angka lebih kecil')
     setTried((t) => [...t, k])
