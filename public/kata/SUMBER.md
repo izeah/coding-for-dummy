@@ -119,4 +119,16 @@ Gambar besar di Kenal kata untuk kategori hewan, kendaraan, dan benda di rumah a
 
 File GLB yang dipakai saja disalin ke `public/model/kenney/<paket>/`, lengkap dengan `License.txt` tiap paket. Kenney tidak mewajibkan atribusi, tapi dicatat di sini.
 
-Paket hewan bergerak dari Quaternius (Ultimate Animated Animals, Farm Animals, Animated Fish, semuanya CC0) **belum bisa dipakai**: unduhannya lewat Google Drive selalu ditolak dengan "Quota exceeded", juga saat dicoba ulang lewat browser headless tanpa cookie. Karena itu semua 100 hewan, dan kendaraan atau benda yang tidak ada di paket Kenney, dibuat langsung dengan kode Three.js (bentuk dasar + animasi berjalan, berlari, terbang, berenang, melompat, dan animasi dipakai seperti lilin menyala dan kaleng buka-tutup). Kalau file paket Quaternius tersedia nanti, taruh GLB/FBX-nya di `public/model/quaternius/` dan ganti resep hewan yang bersangkutan di `src/three/model/hewan.js` dengan `glb`.
+### Hewan dari Quaternius (CC0)
+
+Paket dari [quaternius.com](https://quaternius.com), lisensi CC0 1.0 (domain publik, tanpa kewajiban atribusi). File diterima dari pemilik repo karena unduhan Google Drive dari server ditolak ("Quota exceeded"). Semua di `public/model/quaternius/`, beserta klip gerak aslinya.
+
+| Paket | File | Hewan di Kenal kata | Klip |
+|---|---|---|---|
+| Ultimate Animated Animals (glTF, diubah ke GLB; hanya klip jalan dan lari yang disimpan) | `ShibaInu`, `Wolf`, `Fox`, `Bull`, `Horse`, `Donkey`, `Alpaca`, `Deer`, `Stag` (`.glb`) | anjing, serigala, rubah, banteng, kuda, keledai, llama, rusa, rusa besar | Gallop / Walk |
+| Farm Animals (FBX asli) | `CowFarm` (Cow), `Zebra`, `Pig`, `Sheep` (`.fbx`) | sapi, zebra, babi, domba | Walk / Run / Idle |
+| Animated Fish (FBX asli) | `Dolphin`, `Shark`, `Whale`, `Fish1`, `Fish3` (`.fbx`) | lumba-lumba, hiu, paus, paus biru (paus diwarnai biru), ikan, ikan hias | Swim |
+
+Tidak dipakai: Husky, Horse_White, Pug, Llama (Farm), Horse (Farm), Fish2, Manta ray.
+
+Hewan lain (81 dari 100) dibuat langsung dengan kode Three.js (bentuk dasar + animasi berjalan, berlari, terbang, berenang, melompat), di `src/three/model/hewan.js`. Kendaraan dan benda yang tidak ada di paket Kenney juga dibuat dengan kode. Untuk mengganti hewan kode dengan model paket, taruh filenya di `public/model/quaternius/` lalu tambahkan barisnya di bagian Quaternius di `src/three/model/hewan.js`.

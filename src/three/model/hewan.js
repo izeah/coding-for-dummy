@@ -485,4 +485,33 @@ const RESEP = {
   bever: darat({ c: '#7A5030', c2: '#A87A50', L: 1.0, H: 0.45, W: 0.45, kaki: 0.15, tebalKaki: 0.06, leher: 0.1, sudutLeher: 0.4, kepala: 0.24, moncong: 0.12, telinga: 'kecil', ekor: 'pipih', gerak: 'jalan', extra: ({ kepalaG, t }) => kepalaG.add(kotak(t * 0.2, t * 0.25, t * 0.25, bahan('#F2E4B0'), [t * 1.05, -t * 0.5, 0], null, 0.02)) }),
 }
 
+/* Hewan dari paket Quaternius (CC0): model bertulang dengan klip gerak aslinya (jalan, lari, berenang).
+   Ultimate Animated Animals: GLB di public/model/quaternius/ (diubah dari glTF paketnya, hanya klip jalan dan lari disimpan).
+   Farm Animals dan Animated Fish: file FBX asli paketnya di folder yang sama.
+   Hewan lain tetap memakai resep kode di atas. */
+const Q = (file, animasi, p = {}) => ({ glb: `quaternius/${file}`, animasi, putar: Math.PI / 2, panggung: 'rumput', laju: animasi === 'Gallop' ? 3.2 : 1.1, ...p })
+const F = (file, animasi, p = {}) => { const { glb, ...r } = Q(file, animasi, p); return { ...r, fbx: glb } }
+Object.assign(RESEP, {
+  anjing: Q('ShibaInu', 'Gallop', { laju: 2.6 }),
+  serigala: Q('Wolf', 'Gallop'),
+  rubah: Q('Fox', 'Gallop', { laju: 2.6 }),
+  sapi: F('CowFarm', 'Armature|Walk'),
+  banteng: Q('Bull', 'Gallop'),
+  kuda: Q('Horse', 'Gallop', { laju: 3.6 }),
+  keledai: Q('Donkey', 'Walk'),
+  llama: Q('Alpaca', 'Walk'),
+  rusa: Q('Deer', 'Gallop'),
+  'rusa besar': Q('Stag', 'Walk'),
+  // Farm Animals dan Animated Fish (CC0): file FBX asli paketnya, dimuat dengan FBXLoader
+  zebra: F('Zebra', 'Armature|Run', { laju: 3.6 }),
+  babi: F('Pig', 'Armature|Idle', { laju: 0 }),
+  domba: F('Sheep', 'Armature|Idle', { laju: 0 }),
+  'lumba-lumba': F('Dolphin', 'Armature|Swim', { panggung: 'laut' }),
+  hiu: F('Shark', 'Armature|Swim', { panggung: 'laut' }),
+  paus: F('Whale', 'Armature|Swim', { panggung: 'laut', tempo: 0.8 }),
+  'paus biru': F('Whale', 'Armature|Swim', { panggung: 'laut', tempo: 0.7, warnaBahan: { Top: '#3F6FA8', Bottom: '#B9C8D8' } }),
+  ikan: F('Fish1', 'Armature|Swim', { panggung: 'laut' }),
+  'ikan hias': F('Fish3', 'Armature|Swim', { panggung: 'laut' }),
+})
+
 export function resep(item) { return RESEP[item.nama] ?? null }

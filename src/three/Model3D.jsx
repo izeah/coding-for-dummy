@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { panggung } from './model/panggung.js'
 
 /* Model 3D beranimasi untuk kartu besar Kenal kata (hewan, kendaraan, benda di rumah).
@@ -21,7 +22,22 @@ const loader = new GLTFLoader()
 const glbCache = new Map()
 function muat(url) {
   if (!glbCache.has(url)) glbCache.set(url, loader.loadAsync(url).catch((e) => { glbCache.delete(url); throw e }))
-  return glbCache.get(url).then((g) => g.scene.clone(true))
+  // SkeletonUtils.clone supaya model bertulang (hewan Quaternius) tetap bisa digerakkan; klip animasinya ikut dibawa
+  return glbCache.get(url).then((g) => { const o = cloneSkinned(g.scene); o.userData.animasi = g.animations; return o })
+}
+
+// FBX (paket Quaternius Farm Animals dan Animated Fish): pemuatnya baru diunduh saat dibutuhkan.
+// Bahan Phong dari FBX diganti bahan standar dengan warna yang sama supaya pencahayaannya serasi dengan model lain.
+const fbxCache = new Map()
+function muatFbx(url) {
+  if (!fbxCache.has(url)) fbxCache.set(url, import('three/examples/jsm/loaders/FBXLoader.js').then(({ FBXLoader }) => new FBXLoader().loadAsync(url)).catch((e) => { fbxCache.delete(url); throw e }))
+  return fbxCache.get(url).then((g) => {
+    const o = cloneSkinned(g)
+    const standar = (x) => new THREE.MeshStandardMaterial({ name: x.name, color: x.color, roughness: 0.75 })
+    o.traverse((m) => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(standar) : standar(m.material) })
+    o.userData.animasi = g.animations
+    return o
+  })
 }
 
 // ukuran baku: sisi terpanjang model = 2 satuan, alasnya di y = 0, titik tengahnya di sumbu y
@@ -88,14 +104,22 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
       const r = mod.resep(item)
       if (!r) throw new Error('tanpa resep')
       let obj
-      if (r.glb) {
-        obj = await muat(`/model/${r.glb}.glb`)
-        obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+      if (r.glb || r.fbx) {
+        obj = r.fbx ? await muatFbx(`/model/${r.fbx}.fbx`) : await muat(`/model/${r.glb}.glb`)
+        obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false } })
         if (r.warna) obj.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color = new THREE.Color(r.warna) } })
+        if (r.warnaBahan) { // ganti warna sebagian bahan menurut namanya (mis. punggung paus biru)
+          const ganti = (m) => { const c = r.warnaBahan[m.name]; if (!c) return m; const k = m.clone(); k.color = new THREE.Color(c); return k }
+          obj.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(ganti) : ganti(o.material) })
+        }
         if (r.tambah) r.tambah(obj) // bagian tambahan dari kode (mis. corong es krim di atap mobil)
       } else obj = await r.buat({ muat: (p) => muat(`/model/${p}.glb`) }) // resep kode boleh memuat potongan model paket
       if (!hidup) return
       if (r.putar) obj.rotation.y = r.putar
+      // klip animasi dari model paket (mis. Walk, Gallop pada hewan Quaternius)
+      let mixer = null
+      const klip = r.animasi && THREE.AnimationClip.findByName(obj.userData.animasi ?? [], r.animasi)
+      if (klip) { mixer = new THREE.AnimationMixer(obj); const a = mixer.clipAction(klip); a.timeScale = r.tempo ?? 1; a.play(); mixer.update(0.01) }
       try { obj.userData.tick?.(0, 0) } catch { /* animasi yang butuh panggung baru jalan di loop */ } // posisi awal bagian bergerak, supaya ukuran model benar
       const model = rapikan(obj, r.ukuran ?? 2)
       const pg = panggung(r.panggung ?? 'meja', r)
@@ -129,6 +153,7 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
         pg.apung?.(model, t)
         r.gerak?.(t, ctx, dt)
         obj.userData.tick?.(t, dt)
+        mixer?.update(dt * (diam ? 0.3 : 1))
         renderer.render(scene, cam)
       })
       renderer.domElement.style.opacity = '1'
