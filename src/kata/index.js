@@ -18,6 +18,9 @@ export const KATEGORI = [
   },
 ]
 
+// benda tujuan Bito di Pengulangan > Ulangi langkah (gambarnya ikut disalin scripts/kata-gambar.mjs), diacak tiap ronde
+export const BENDA = ['🍎', '⭐', '🎈', '🍓', '🦋', '🍌', '🧸', '🍪', '🌸', '🚗', '🐣', '🍩']
+
 export const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 // nama file gambar: kode Unicode emoji tanpa variation selector (FE0F), digabung "-", mis. 🐻‍❄️ → 1f43b-200d-2744

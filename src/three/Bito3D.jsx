@@ -16,7 +16,6 @@ const C = { badan: 0xfbeab8, tangan: 0xf3dc9e, kaki: 0xff6b57, mata: 0x3a3350, p
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
 const seg = (p, a, b) => clamp01((p - a) / (b - a)) // bagian 0..1 dari p di antara a..b
 const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2)
-const out = (x) => 1 - (1 - x) ** 3
 const lerp = (a, b, t) => a + (b - a) * t
 const bump = (p, a, b) => Math.sin(Math.PI * seg(p, a, b)) // 0 → 1 → 0 di antara a..b
 
@@ -199,7 +198,9 @@ export function bangun(scene) {
   return { root, tubuh, mata, mulut, antena, L, R, KL, KR }
 }
 
-export default function Bito3D({ cue, senang = false, warna = 0x26356e, className = '', fallback = null }) {
+/* jalur = { n, pos, target, gambar }: mode "Ulangi langkah". Bito berjalan di deretan petak (pos = petak sekarang),
+   benda yang dituju (gambar = url) melayang di petak target, petak yang sudah dilewati berubah warna. */
+export default function Bito3D({ cue, senang = false, warna = 0x26356e, className = '', fallback = null, jalur = null }) {
   const box = useRef(null)
   const api = useRef(null)
   const [gagal, setGagal] = useState(false)
@@ -237,16 +238,44 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
     rim.position.set(-4, 3, -3)
     scene.add(rim)
 
-    // lantai panggung bulat + bayangan
-    const lantai = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.45, 0.22, 64), new THREE.MeshStandardMaterial({ color: warna, roughness: 0.8 }))
-    lantai.position.y = -0.11
-    lantai.receiveShadow = true
-    scene.add(lantai)
-    const tepi = new THREE.Mesh(new THREE.TorusGeometry(2.36, 0.05, 8, 64), new THREE.MeshStandardMaterial({ color: 0xffd45c, emissive: 0xffd45c, emissiveIntensity: 0.35 }))
-    tepi.rotation.x = Math.PI / 2
-    scene.add(tepi)
-
     const b = bangun(scene)
+    const D = 1.7 // jarak antar petak (mode jalur)
+    const petakX = (i) => (i - (jalur.n - 1) / 2) * D
+    const wadah = new THREE.Group() // mode jalur: Bito dikecilkan, menghadap ke kanan, digeser antar petak
+    const petak = []
+    let benda = null
+    if (!jalur) {
+      // lantai panggung bulat + bayangan
+      const lantai = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.45, 0.22, 64), new THREE.MeshStandardMaterial({ color: warna, roughness: 0.8 }))
+      lantai.position.y = -0.11
+      lantai.receiveShadow = true
+      scene.add(lantai)
+      const tepi = new THREE.Mesh(new THREE.TorusGeometry(2.36, 0.05, 8, 64), new THREE.MeshStandardMaterial({ color: 0xffd45c, emissive: 0xffd45c, emissiveIntensity: 0.35 }))
+      tepi.rotation.x = Math.PI / 2
+      scene.add(tepi)
+    } else {
+      scene.add(wadah)
+      wadah.add(b.root)
+      wadah.scale.setScalar(0.62)
+      wadah.rotation.y = Math.PI / 2.6 // menghadap ke kanan, sedikit ke kamera supaya wajahnya terlihat
+      wadah.position.x = petakX(jalur.pos)
+      for (let i = 0; i < jalur.n; i++) {
+        const t = new THREE.Mesh(new THREE.BoxGeometry(D - 0.16, 0.18, 1.7), new THREE.MeshStandardMaterial({ color: warna, roughness: 0.7 }))
+        t.position.set(petakX(i), -0.09, 0)
+        t.receiveShadow = true
+        scene.add(t)
+        petak.push(t)
+      }
+      if (jalur.gambar) {
+        const tex = new THREE.TextureLoader().load(jalur.gambar)
+        tex.colorSpace = THREE.SRGBColorSpace
+        benda = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }))
+        benda.scale.setScalar(1.15)
+        benda.position.set(petakX(jalur.target), 1.0, 0)
+        scene.add(benda)
+      }
+    }
+    let jalan = null // { dari, ke, t0 }
 
     // partikel: debu (cincin melebar), bintang tepuk, gelombang lantai
     const fx = []
@@ -285,7 +314,7 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
       'hentak-L': () => { b.KL.sepatu.getWorldPosition(tmp); debu(tmp.x, tmp.z, 1); shake = 0.12; efek('hentak') },
       'hentak-R': () => { b.KR.sepatu.getWorldPosition(tmp); debu(tmp.x, tmp.z, 1); shake = 0.12; efek('hentak') },
       lompat: () => efek('lompat'),
-      mendarat: () => { debu(b.root.position.x, 0.1, 0.7); shake = 0.05; efek('mendarat') },
+      mendarat: () => { b.root.getWorldPosition(tmp); debu(tmp.x, tmp.z + 0.1, jalur ? 0.4 : 0.7); shake = jalur ? 0.02 : 0.05; efek('mendarat') },
       putar: () => efek('putar'),
     }
 
@@ -294,15 +323,31 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
     api.current = {
       play(k) { if (MOVES[k]) move = { k, t0: performance.now(), fired: new Set() } },
       senang(v) { senangNow = v },
+      pos(i) {
+        if (!jalur) return
+        const ke = petakX(i)
+        if (Math.abs(ke - wadah.position.x) < 0.01) return
+        jalan = { dari: wadah.position.x, ke, t0: performance.now() }
+        move = { k: 'maju', t0: performance.now(), fired: new Set() }
+        petak.forEach((t, j) => t.material.color.set(j > 0 && j <= i ? 0x8fe3c8 : warna))
+      },
     }
 
     const resize = () => {
       const w = el.clientWidth || 1, h = el.clientHeight || 1
       renderer.setSize(w, h, false)
       cam.aspect = w / h
-      // layar sempit: mundurkan kamera supaya Bito + tangan yang diangkat tetap masuk
-      const jauh = Math.max(1, 0.9 / cam.aspect)
-      camBase.set(0, 1.9, 8.2 * jauh)
+      if (jalur) {
+        // seluruh deretan petak harus muat selebar layar
+        const lebar = jalur.n * D + 0.8
+        const d = lebar / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / cam.aspect
+        camBase.set(0, d * 0.42, d)
+        target.set(0, 0.6, 0)
+      } else {
+        // layar sempit: mundurkan kamera supaya Bito + tangan yang diangkat tetap masuk
+        const jauh = Math.max(1, 0.9 / cam.aspect)
+        camBase.set(0, 1.9, 8.2 * jauh)
+      }
       cam.updateProjectionMatrix()
     }
     resize()
@@ -329,6 +374,12 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
         }
       }
       b.root.position.set(q.x, Math.max(0, q.y), 0)
+      if (jalan) {
+        const p = Math.min(1, (now - jalan.t0) / 1000 / DURASI.maju)
+        wadah.position.x = lerp(jalan.dari, jalan.ke, ease(p))
+        if (p >= 1) jalan = null
+      }
+      if (benda) { benda.position.y = 1.0 + 0.12 * Math.sin(time * 2.5); benda.visible = !senangNow }
       b.root.rotation.y = q.rotY
       b.root.rotation.z = q.tilt
       b.tubuh.scale.set(1 + (1 - q.sq) * 0.6, q.sq, 1 + (1 - q.sq) * 0.6)
@@ -381,6 +432,7 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
 
   useEffect(() => { if (cue?.k && cue.t) api.current?.play(cue.k) }, [cue?.t]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api.current?.senang(senang) }, [senang])
+  useEffect(() => { if (jalur) api.current?.pos(jalur.pos) }, [jalur?.pos]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (gagal) return fallback
   return <div ref={box} className={className} aria-hidden="true" />

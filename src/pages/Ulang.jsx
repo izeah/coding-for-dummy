@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Bito, Burst, GameShell, SHAKE, pick, say, sfx, shuffle, teks } from '../ui.jsx'
+import { BENDA, kode } from '../kata/index.js'
 
 const Bito3D = lazy(() => import('../three/Bito3D.jsx')) // Three.js hanya dimuat di halaman yang memakai panggung
 
@@ -230,7 +231,6 @@ function Joget({ round, onWin }) {
 /* ---------- 2. Ulangi langkah: anak menulis loop, pilih berapa kali Bito maju ----------
    Jarak ke benda: ronde 1–2: 2–3 petak · ronde 3–4: 3–4 · ronde 5: 4–5. */
 const PETAK = 7 // petak 0–6, Bito mulai di petak 0
-const BENDA = ['🍎', '⭐', '🎈', '🍓', '🦋', '🍌', '🧸', '🍪', '🌸', '🚗', '🐣', '🍩'] // diacak tiap ronde
 const MAJU = { emoji: '👣', label: 'Maju' }
 
 function langkahRound(round) {
@@ -239,9 +239,26 @@ function langkahRound(round) {
   return { d, item: BENDA[pick(BENDA.length) - 1], opts: [d, ...lain].sort((a, b) => a - b) }
 }
 
+/* Jalur 3D: Bito berjalan sungguhan di deretan petak; tanpa WebGL kembali ke petak 2D di bawah */
 function Jalur({ q, pos, won }) {
+  const [warna] = useState(() => PANGGUNG[pick(PANGGUNG.length) - 1])
+  const datar = <JalurDatar q={q} pos={pos} won={won} />
   return (
-    <div className="mf-viz relative p-1.5 sm:p-2" aria-label={`Bito di petak ${pos}, ${q.item} di petak ${q.d}`}>
+    <div className="mf-viz relative h-[clamp(150px,36vw,220px)] overflow-hidden" aria-label={`Bito di petak ${pos}, ${q.item} di petak ${q.d}`}>
+      <Suspense fallback={datar}>
+        <Bito3D
+          cue={{ k: won ? 'lompat' : null, t: won ? 1 : 0 }} senang={won} warna={warna} className="absolute inset-0" fallback={datar}
+          jalur={{ n: PETAK, pos, target: q.d, gambar: `/kata/gambar/${kode(q.item)}.webp` }}
+        />
+      </Suspense>
+      <Burst fire={won ? 1 : 0} count={14} radius={160} />
+    </div>
+  )
+}
+
+function JalurDatar({ q, pos, won }) {
+  return (
+    <div className="relative p-1.5 sm:p-2">
       <div className="relative grid grid-cols-7">
         {Array.from({ length: PETAK }, (_, c) => (
           <div key={c} className="aspect-square p-0.5 sm:p-1">
@@ -265,7 +282,6 @@ function Jalur({ q, pos, won }) {
           </motion.div>
         </motion.div>
       </div>
-      <Burst fire={won ? 1 : 0} count={14} radius={160} />
     </div>
   )
 }
