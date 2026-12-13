@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Burst, Finish, MusicButton, Reveal, SHAKE, Stars, TILTS, idle, say, sfx, shuffle } from '../ui.jsx'
 import { KATEGORI, cap, kode, slug, tumpukan } from '../kata/index.js'
 import Angkasa from '../kata/Angkasa.jsx'
@@ -7,6 +7,8 @@ import Warna from '../kata/Warna.jsx'
 import Buah from '../kata/Buah.jsx'
 import Kendaraan from '../kata/Kendaraan.jsx'
 import Tubuh from '../kata/Tubuh.jsx'
+
+const Planet3D = lazy(() => import('../three/Planet3D.jsx')) // Three.js dimuat hanya saat kartu planet besar tampil
 
 /* Kenal kata (#/kata): kosakata bergambar untuk si kecil 1–3 tahun.
    Kenalan = satu gambar besar, diucapkan namanya (+ suara asli hewan), ketuk gambarnya untuk dengar lagi, geser/ketuk panah
@@ -38,13 +40,18 @@ const GERAK = [
 
 /* gambar kata: ilustrasi 3D (Fluent Emoji, MIT) untuk yang punya emoji; gambar SVG sendiri untuk benda angkasa, warna,
    buah dan kendaraan yang tidak punya emoji, dan anggota tubuh */
-export function Gambar({ item, hidup = true, className = '' }) {
+export function Gambar({ item, hidup = true, tigaD = false, className = '' }) {
   const [gagal, setGagal] = useState(false)
   if (item.warna) return <Warna item={item} hidup={hidup} className={className} />
   if (item.tubuh) return <Tubuh item={item} hidup={hidup} className={className} />
   if (item.gambar) return <Buah item={item} hidup={hidup} className={className} />
   if (item.kendaraan) return <Kendaraan item={item} hidup={hidup} className={className} />
-  if (!item.emoji) return <Angkasa item={item} hidup={hidup} className={className} />
+  if (!item.emoji) {
+    const svg = <Angkasa item={item} hidup={hidup} className={className} />
+    // kartu besar: planet, bulan, dan bintang tampil 3D dan berputar; kartu kecil (pilihan Cari) tetap gambar datar
+    if (tigaD && item.jenis === 'bola') return <Suspense fallback={svg}><Planet3D item={item} className={className} fallback={svg} /></Suspense>
+    return svg
+  }
   if (gagal) return <span className={`grid place-items-center leading-none ${className}`} style={{ fontSize: 'min(30vw, 150px)' }} aria-hidden="true">{item.emoji}</span>
   return <img src={`/kata/gambar/${kode(item.emoji)}.webp`} alt="" draggable="false" className={`select-none object-contain ${className}`} onError={() => setGagal(true)} />
 }
@@ -158,7 +165,7 @@ function Kenalan({ kat }) {
             <motion.span className="relative block size-[78%]" {...gaya.masuk}>
               <motion.span className="block size-full" animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}>
                 <motion.span key={aksi.k} className="block size-full" animate={aksi.k ? aksi.g : {}} transition={{ duration: 0.8 }}>
-                  <Gambar item={it} className="size-full drop-shadow-[0_8px_0_rgba(3,5,18,.18)]" />
+                  <Gambar item={it} tigaD className="size-full drop-shadow-[0_8px_0_rgba(3,5,18,.18)]" />
                 </motion.span>
               </motion.span>
             </motion.span>
