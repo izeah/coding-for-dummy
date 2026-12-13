@@ -24,7 +24,7 @@ const bump = (p, a, b) => Math.sin(Math.PI * seg(p, a, b)) // 0 → 1 → 0 di a
    sudut pinggul (x negatif = lutut ke depan), posisi, putaran, dan remasan badan (sq < 1 = gepeng). */
 const ARM = {
   diam: [0.36, -0.93, 0.06],
-  tepuk: [-0.68, -0.2, 0.7], // telapak bertemu di depan perut
+  tepuk: [-0.8, -0.22, 0.58], // telapak bertemu di depan perut
   buka: [0.28, -0.12, 0.95], // tangan ke depan, terbuka
   atas: [0.42, 0.9, 0.05],
   samping: [0.99, -0.1, 0.05],
@@ -32,10 +32,10 @@ const ARM = {
 }
 const mir = (v) => [-v[0], v[1], v[2]]
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
-const REST = () => ({ y: 0, x: 0, rotY: 0, tilt: 0, lean: 0, sq: 1, aL: ARM.diam, aR: mir(ARM.diam), lL: 0, lR: 0, mulut: 1, kepala: 0 })
+export const REST = () => ({ y: 0, x: 0, rotY: 0, tilt: 0, lean: 0, sq: 1, aL: ARM.diam, aR: mir(ARM.diam), lL: 0, lR: 0, mulut: 1, kepala: 0 })
 
 /* Tiap gerakan: (p, pose, ev) → ubah pose. ev(nama, t) memicu efek sekali pada waktu t (debu, bintang, getar, bunyi). */
-const MOVES = {
+export const MOVES = {
   tepuk(p, q, ev) {
     const up = ease(seg(p, 0, 0.16)) * (1 - ease(seg(p, 0.8, 1)))
     // buka → tepuk (0.4) → buka → tepuk (0.64)
@@ -113,7 +113,7 @@ const MOVES = {
   },
 }
 
-function bangun(scene) {
+export function bangun(scene) {
   const mat = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0, ...extra })
   const mesh = (geo, m, cast = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = cast; return o }
 
@@ -220,9 +220,9 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
 
     const scene = new THREE.Scene()
     const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50)
-    const camBase = new THREE.Vector3(0, 1.75, 7.4)
+    const camBase = new THREE.Vector3(0, 1.9, 8.2)
     cam.position.copy(camBase)
-    const target = new THREE.Vector3(0, 1.25, 0)
+    const target = new THREE.Vector3(0, 1.45, 0)
     cam.lookAt(target)
 
     scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1e2c5e, 1.5))
@@ -302,7 +302,7 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
       cam.aspect = w / h
       // layar sempit: mundurkan kamera supaya Bito + tangan yang diangkat tetap masuk
       const jauh = Math.max(1, 0.9 / cam.aspect)
-      camBase.set(0, 1.75, 7.4 * jauh)
+      camBase.set(0, 1.9, 8.2 * jauh)
       cam.updateProjectionMatrix()
     }
     resize()

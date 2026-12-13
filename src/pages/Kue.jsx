@@ -1,7 +1,9 @@
 import { motion, useAnimationFrame, useMotionValue, useTransform } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Burst, GameShell, SHAKE, SPARK, idle, pick, preload, say, sfx, shuffle, teks } from '../ui.jsx'
 import { sleep } from './Robot.jsx'
+
+const Kue3D = lazy(() => import('../three/Kue3D.jsx')) // kue 3D setelah keluar oven (Three.js dimuat terpisah)
 
 const INK = '#1B2346'
 const CREAM = '#FFF3D6'
@@ -815,7 +817,13 @@ function Kue({ round, onWin, bebas }) {
             {scene === 'mangkuk' && <Bowl items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} fx={fx} />}
             {scene === 'loyang' && <Cake shape={shape} coklat={coklat} />}
             {scene === 'oven' && <Oven shape={shape} baking={phase === 'panggang'} ting={ting} coklat={coklat} />}
-            {scene === 'kue' && <Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />}
+            {scene === 'kue' && (
+              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
+                <Suspense fallback={<Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />}>
+                  <Kue3D shape={shape} coklat={coklat} krim={krim && KRIM[krim][0]} tops={tops} panas={!bebas} className="absolute inset-0" fallback={<Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />} />
+                </Suspense>
+              </div>
+            )}
           </motion.div>
           <motion.div key={beat} className="absolute bottom-1 left-1 w-[clamp(60px,16vw,92px)]" style={{ aspectRatio: '120 / 138' }} animate={done ? { y: [0, -14, 0, -10, 0] } : { scale: [1, 1.1, 1] }} transition={{ duration: 0.5 }}>
             <Koki happy={done || beat > 0} />
