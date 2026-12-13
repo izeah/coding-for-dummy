@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { Bito, Burst, GameShell, SPARK, pick, say, sfx, shuffle } from '../ui.jsx'
 import { FIGS } from './tangramData.js'
+import Latar from './tangramScene.jsx'
 
 /* Tangram: potongan berwarna (sudah menghadap benar, tanpa putar) diseret ke siluet gelap.
    Dilepas dekat tempatnya, potongan menempel sendiri. Semua digambar dalam satu SVG berukuran tetap
@@ -83,7 +84,7 @@ function layout(fig) {
     })
     for (let t = 0; t < 12; t++) {
       const pos = pack(shuffle(ps.map((_, i) => i)), ps, area)
-      if (pos) { ps.forEach((p, i) => { p.tray = [pos[i][0] - p.min[0], pos[i][1] - p.min[1]] }); return { s, ox, oy, ps, tray } }
+      if (pos) { ps.forEach((p, i) => { p.tray = [pos[i][0] - p.min[0], pos[i][1] - p.min[1]] }); return { s, ox, oy, ps, tray, gy: maxy * s + oy } }
     }
   }
   throw new Error(`Tangram ${fig.id}: potongan tidak muat`)
@@ -121,7 +122,6 @@ const DECO = {
     <>
       <path d="M2 4.1Q4 3.7 5 5.1Q3 6 2 4.1Z" fill="#EAD08C" />
       <Eye x={6.2} y={1.9} r={0.22} /><Cheek x={5.5} y={2.5} r={0.3} />
-      <path d="M2.5 6V6.9M2.1 6.9H2.9M5.5 6V6.9M5.1 6.9H5.9" fill="none" stroke="var(--mf-coral)" strokeWidth=".25" strokeLinecap="round" />
     </>
   ),
   kelinci: (
@@ -137,7 +137,6 @@ const DECO = {
   unta: (
     <>
       <path d="M1.4 5.5H6.6M1.4 6.2H6.6" fill="none" stroke="#EAD08C" strokeWidth=".25" strokeDasharray=".7 .5" />
-      <rect x="1" y="8.6" width="2" height=".4" fill={K} opacity=".5" /><rect x="5" y="8.6" width="2" height=".4" fill={K} opacity=".5" />
       <polygon points="9.5,2 9.7,1.2 10.1,2" fill="var(--mf-ungu)" />
       <Eye x={10.1} y={2.9} r={0.22} /><Cheek x={9.7} y={3.5} r={0.3} />
       <circle cx="10.8" cy="3.4" r=".12" fill={K} />
@@ -147,11 +146,6 @@ const DECO = {
   rumah: (
     <>
       <circle cx="4" cy="3.1" r=".55" fill={CREAM} stroke={K} strokeWidth=".12" />
-      <rect x="2.5" y="5.8" width="1.4" height="2.2" rx=".15" fill="var(--mf-ungu-2)" />
-      <circle cx="3.7" cy="6.95" r=".1" fill="var(--mf-sun)" />
-      <rect x="4.4" y="5" width="1.2" height="1.2" rx=".1" fill={CREAM} stroke={K} strokeWidth=".12" />
-      <path d="M5 5V6.2M4.4 5.6H5.6" {...line} />
-      <rect x="6.5" y="6.4" width="1" height="1" rx=".1" fill={CREAM} stroke={K} strokeWidth=".12" />
     </>
   ),
   perahu: (
@@ -182,10 +176,8 @@ const DECO = {
   istana: (
     <>
       <rect x="1.1" y="5" width=".8" height="1.3" rx=".4" fill={K} /><rect x="8.1" y="5" width=".8" height="1.3" rx=".4" fill={K} />
-      <path d="M4.4 7V6.1A.6 .6 0 0 1 5.6 6.1V7Z" fill={K} />
       <circle cx="5" cy="4.2" r=".3" fill={CREAM} />
       <path d="M1.5 1V-.5M8.5 1V-.5" {...line} />
-      <polygon points="1.5,-.5 2.7,-.1 1.5,.3" fill="var(--mf-sun)" /><polygon points="8.5,-.5 7.3,-.1 8.5,.3" fill="var(--mf-sun)" />
     </>
   ),
 }
@@ -195,17 +187,52 @@ const DECO = {
    roket menyala) berulang sampai ronde berganti. Partikel di HIDUP memakai koordinat petak, sama seperti DECO. */
 const ALIVE = {
   kucing: { animate: { rotate: [0, -5, 5, -3, 0], y: [0, -3, 0, 0, 0] }, transition: { duration: 1.3 } },
-  ikan: { animate: { x: [0, 6, 0, -6, 0], rotate: [0, 4, 0, -4, 0] }, transition: { duration: 2 } },
-  bebek: { animate: { rotate: [-6, 6, -6], y: [0, -2, 0] }, transition: { duration: 0.9 } },
+  ikan: { animate: { x: [0, 8, 0, -8, 0], y: [0, -4, 0, 3, 0], rotate: [0, 4, 0, -4, 0] }, transition: { duration: 3 } },
+  bebek: { animate: { rotate: [-5, 5, -5], y: [0, -1.5, 0, -1.5, 0] }, transition: { duration: 0.9 } },
   kelinci: { animate: { y: [0, -14, 0, 0], scaleY: [1, 1.06, 0.9, 1] }, transition: { duration: 0.9, times: [0, 0.4, 0.75, 1] } },
-  unta: { animate: { x: [-3, 3, -3], y: [0, -1.5, 0, -1.5, 0], rotate: [-1.5, 1.5, -1.5] }, transition: { duration: 1.6 } },
-  rumah: { animate: { scale: [1, 1.03, 1], y: [0, -1, 0] }, transition: { duration: 1.6 } },
+  unta: { animate: { y: [0, -1.2, 0], rotate: [-1, 1, -1] }, transition: { duration: 0.6 } }, // tanah yang bergeser, unta melangkah di tempat
+  rumah: { animate: { scale: [1, 1.015, 1] }, transition: { duration: 2 } },
   perahu: { animate: { rotate: [-5, 5, -5], y: [0, 2, 0] }, transition: { duration: 2 } },
   pesawat: { animate: { x: [0, 8, 0, -4, 0], y: [0, -6, 0, -3, 0], rotate: [-3, 3, -3] }, transition: { duration: 2.4 } },
   roket: { animate: { y: [0, -1, 0, -12, -12, 0], x: [0, -0.8, 0.8, 0, 0, 0] }, transition: { duration: 2.4, times: [0, 0.1, 0.2, 0.5, 0.75, 1] } },
   istana: { animate: { scale: [1, 1.025, 1] }, transition: { duration: 1.4 } },
 }
 const loop = (t, extra = {}) => ({ repeat: Infinity, ease: 'easeInOut', ...t, ...extra })
+
+/* gerak tiap potongan setelah jadi (indeks = urutan potongan di tangramData): kaki melangkah, telinga bergoyang,
+   ekor mengibas, layar berkibar. o = titik putar di dalam potongan itu sendiri. */
+const kaki = (a, d) => ({ o: '50% 0%', animate: { rotate: [a, -a, a] }, transition: { duration: d } })
+const GERAK = {
+  unta: { 3: { o: '0% 100%', animate: { rotate: [-4, 4, -4] }, transition: { duration: 0.6 } }, 4: { o: '0% 100%', animate: { rotate: [-6, 6, -6], y: [0, 0.6, 0] }, transition: { duration: 0.6 } }, 5: kaki(16, 0.6), 6: kaki(-16, 0.6) },
+  kelinci: { 0: { o: '50% 100%', animate: { rotate: [0, -14, 0, 0] }, transition: { duration: 0.9 } }, 1: { o: '50% 100%', animate: { rotate: [0, 14, 0, 0] }, transition: { duration: 0.9 } }, 5: { o: '0% 0%', animate: { rotate: [0, -25, 10, 0] }, transition: { duration: 0.9, times: [0, 0.4, 0.75, 1] } } },
+  kucing: { 1: { o: '50% 100%', animate: { rotate: [0, -16, 0, 0, 0] }, transition: { duration: 1.3 } }, 2: { o: '50% 100%', animate: { rotate: [0, 0, 0, 16, 0] }, transition: { duration: 1.3 } } },
+  ikan: { 3: { o: '0% 50%', animate: { scaleX: [1, 0.55, 1], skewY: [0, 10, 0] }, transition: { duration: 0.45 } }, 2: { o: '50% 100%', animate: { rotate: [-8, 8, -8] }, transition: { duration: 0.9 } } },
+  bebek: { 2: { o: '100% 100%', animate: { rotate: [-12, 12, -12] }, transition: { duration: 0.45 } }, 3: { o: '50% 100%', animate: { rotate: [0, -6, 0, 4, 0] }, transition: { duration: 1.8 } }, 4: { o: '0% 50%', animate: { scaleY: [1, 1, 0.6, 1, 1] }, transition: { duration: 1.8 } } },
+  perahu: { 0: { o: '100% 100%', animate: { scaleX: [1, 1.08, 0.96, 1] }, transition: { duration: 1.2 } } },
+  pesawat: { 3: { o: '50% 0%', animate: { scaleY: [1, 0.92, 1] }, transition: { duration: 1.2 } }, 4: { o: '50% 100%', animate: { scaleY: [1, 0.92, 1] }, transition: { duration: 1.2 } } },
+  roket: { 2: { o: '100% 0%', animate: { rotate: [-3, 3, -3] }, transition: { duration: 0.3 } }, 3: { o: '0% 0%', animate: { rotate: [3, -3, 3] }, transition: { duration: 0.3 } } },
+}
+// kalimat di bawah papan setelah jadi
+const KALIMAT = {
+  kucing: 'kucing bermain di taman', ikan: 'ikan berenang di laut', bebek: 'bebek berjalan di tepi kolam',
+  kelinci: 'kelinci melompat di padang rumput', unta: 'unta berjalan di gurun pasir', rumah: 'pintu dan jendela rumah terbuka',
+  perahu: 'perahu berlayar di laut', pesawat: 'pesawat terbang di langit', roket: 'roket meluncur ke luar angkasa', istana: 'gerbang istana terbuka, ada kembang api',
+}
+const engsel = (o) => ({ transformBox: 'fill-box', transformOrigin: o })
+// pintu dan daun jendela yang membuka lalu menutup lagi
+const Buka = ({ o, d = 0, children }) => (
+  <motion.g style={engsel(o)} animate={{ scaleX: [1, 1, 0.12, 0.12, 1] }} transition={loop({ duration: 4.4, times: [0, 0.15, 0.35, 0.8, 1], delay: d })}>{children}</motion.g>
+)
+function Jendela({ x, y, w, d }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={w} rx=".1" fill="#FFE08A" stroke={K} strokeWidth=".12" />
+      <motion.circle cx={x + w / 2} cy={y + w / 2} r={w * 0.22} fill="#FFF6D0" animate={{ opacity: [0, 0, 1, 1, 0] }} transition={loop({ duration: 4.4, times: [0, 0.15, 0.35, 0.8, 1], delay: d })} />
+      <Buka o="0% 50%" d={d}><rect x={x} y={y} width={w / 2} height={w} fill={CREAM} stroke={K} strokeWidth=".12" /><path d={`M${x + w / 4} ${y + 0.15}V${y + w - 0.15}`} {...line} /></Buka>
+      <Buka o="100% 50%" d={d}><rect x={x + w / 2} y={y} width={w / 2} height={w} fill={CREAM} stroke={K} strokeWidth=".12" /><path d={`M${x + (3 * w) / 4} ${y + 0.15}V${y + w - 0.15}`} {...line} /></Buka>
+    </g>
+  )
+}
 const Heart = ({ x, y, d }) => (
   <motion.path
     d={`M${x} ${y + 0.35}c-.6-.45-.9-.75-.9-1.05a.45.45 0 0 1 .9-.2a.45.45 0 0 1 .9.2c0 .3-.3.6-.9 1.05z`}
@@ -241,13 +268,23 @@ const HIDUP = {
   kucing: <>{[0, 0.55, 1.1].map((d, i) => <Heart key={i} x={3 + i} y={1.2} d={d} />)}</>,
   ikan: <>{[0, 0.5, 1].map((d, i) => <Puff key={i} x={-0.6 + i * 0.2} y={3.4} dy={-3} r={0.25} d={d} fill="none" />)}
     {[0, 0.5, 1].map((d, i) => <motion.circle key={`b${i}`} cx={-0.6} cy={3.4} r=".25" fill="none" stroke="var(--mf-ungu)" strokeWidth=".1" initial={{ opacity: 0 }} animate={{ cy: [3.4, 0], opacity: [0, 1, 0] }} transition={{ repeat: Infinity, duration: 1.5, delay: d }} />)}</>,
-  bebek: <>{[0, 0.6].map((d, i) => <Note key={i} x={9.2} y={1.6} d={d} />)}</>,
+  bebek: <>
+    {[0, 0.6].map((d, i) => <Note key={i} x={9.2} y={1.6} d={d} />)}
+    {[[2.5, 18], [5.5, -18]].map(([x, a]) => (
+      <motion.path key={x} d={`M${x} 6V6.9M${x - 0.4} 6.9H${x + 0.4}`} fill="none" stroke="var(--mf-coral)" strokeWidth=".25" strokeLinecap="round"
+        style={engsel('50% 0%')} animate={{ rotate: [a, -a, a] }} transition={loop({ duration: 0.45 })} />
+    ))}
+  </>,
   kelinci: <>{[-1, 1].map((s, i) => <Puff key={i} x={4} y={10.1} dx={s * 1.8} dy={-0.4} r={0.35} d={0.5} dur={0.9} />)}</>,
   unta: <>{[0, 0.4, 0.8].map((d, i) => <Puff key={i} x={1.5} y={9} dx={-1.6} dy={-0.6} r={0.3} d={d} fill="#EAD08C" dur={1.2} />)}</>,
   rumah: <>
     {[0, 0.55, 1.1].map((d, i) => <Puff key={i} x={5.6} y={1.6} dx={0.8} dy={-2.6} r={0.4} d={d} dur={1.7} />)}
-    <motion.rect x="4.4" y="5" width="1.2" height="1.2" rx=".1" fill="var(--mf-sun)" animate={{ opacity: [0, 0.75, 0.75, 0] }} transition={loop({ duration: 2.4 })} />
-    <motion.rect x="6.5" y="6.4" width="1" height="1" rx=".1" fill="var(--mf-sun)" animate={{ opacity: [0, 0, 0.75, 0] }} transition={loop({ duration: 2.4 })} />
+    {/* pintu: di baliknya ruangan yang terang */}
+    <rect x="2.5" y="5.8" width="1.4" height="2.2" rx=".15" fill="#FFD36B" />
+    <rect x="2.75" y="6.9" width=".9" height="1.1" rx=".2" fill="#E9A23B" opacity=".6" />
+    <Buka o="0% 50%"><rect x="2.5" y="5.8" width="1.4" height="2.2" rx=".15" fill="var(--mf-ungu-2)" stroke={K} strokeWidth=".1" /><circle cx="3.7" cy="6.95" r=".1" fill="var(--mf-sun)" /></Buka>
+    <Jendela x={4.4} y={5} w={1.2} d={0.4} />
+    <Jendela x={6.5} y={6.4} w={1} d={0.8} />
   </>,
   perahu: <>{[1, 3.5, 6].map((x, i) => <motion.path key={i} d={`M${x} 8.1q.5 -.5 1 0`} fill="none" stroke={CREAM} strokeWidth=".16" strokeLinecap="round" animate={{ opacity: [0, 1, 0], x: [0, -0.8] }} transition={loop({ duration: 1.4, delay: i * 0.4 })} />)}</>,
   pesawat: <>{[[2, 0], [6.6, 1.1]].map(([y, d], i) => (
@@ -261,14 +298,25 @@ const HIDUP = {
     {[0, 0.3, 0.6].map((d, i) => <Puff key={i} x={4} y={11.6} dx={(i - 1) * 1.6} dy={1.2} r={0.4} d={d} dur={1} />)}
   </>,
   istana: <>
+    <clipPath id="tg-gerbang"><path d="M4.4 7V6.1A.6 .6 0 0 1 5.6 6.1V7Z" /></clipPath>
+    <path d="M4.4 7V6.1A.6 .6 0 0 1 5.6 6.1V7Z" fill="#FFD36B" />
+    <g clipPath="url(#tg-gerbang)">
+      <Buka o="0% 50%"><rect x="4.4" y="5.4" width=".6" height="1.7" fill="#8A5A3B" stroke={K} strokeWidth=".06" /></Buka>
+      <Buka o="100% 50%"><rect x="5" y="5.4" width=".6" height="1.7" fill="#8A5A3B" stroke={K} strokeWidth=".06" /></Buka>
+    </g>
+    <motion.polygon points="1.5,-.5 2.7,-.1 1.5,.3" fill="var(--mf-sun)" style={engsel('0% 50%')} animate={{ scaleX: [1, 0.75, 1], skewY: [0, 8, 0] }} transition={loop({ duration: 0.7 })} />
+    <motion.polygon points="8.5,-.5 7.3,-.1 8.5,.3" fill="var(--mf-sun)" style={engsel('100% 50%')} animate={{ scaleX: [1, 0.75, 1], skewY: [0, -8, 0] }} transition={loop({ duration: 0.7, delay: 0.2 })} />
     <Firework x={1.5} y={-1.8} d={0} c="var(--mf-sun)" />
     <Firework x={8.5} y={-1.6} d={0.5} c="var(--mf-mint)" />
     <Firework x={5} y={0.6} d={1} c="var(--mf-coral)" />
   </>,
 }
 
+// mode dev saja: ?fig=unta di alamat langsung membuka gambar itu
+const DEV_FIG = import.meta.env.DEV ? new URLSearchParams(location.search).get('fig') : null
+
 function Susun({ round, onWin, mode }) {
-  const fig = FIGS[mode][round]
+  const fig = (DEV_FIG && FIGS[mode].find((f) => f.id === DEV_FIG)) || FIGS[mode][round]
   const [L] = useState(() => layout(fig))
   const n = L.ps.length
   const SNAP = clamp(L.s * 0.9, 8, 12) // jarak tempel (satuan SVG, ±30–40 px di HP)
@@ -286,6 +334,8 @@ function Susun({ round, onWin, mode }) {
   const done = placed === n
 
   useEffect(() => { if (round === 0) say(`tangram-${mode}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // mode dev saja: window.__tgJadi() memasang semua potongan (untuk cek tampilan akhir di browser tanpa menyeret)
+  useEffect(() => { if (import.meta.env.DEV) window.__tgJadi = () => { setOffs(L.ps.map(() => [0, 0])); setSlotOf(L.ps.map((_, i) => i)) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // anak diam lama: satu potongan berdenyut dan bayangannya menyala
   useEffect(() => {
@@ -381,7 +431,8 @@ function Susun({ round, onWin, mode }) {
             role="group"
             aria-label={`Papan tangram, ${n} potongan, ${placed} sudah menempel`}
           >
-            <rect x="2" y={L.tray.y} width="96" height={L.tray.h} rx="5" fill="rgba(27,35,70,.07)" stroke="rgba(27,35,70,.28)" strokeWidth=".5" strokeDasharray="2 1.6" />
+            {done && <Latar id={fig.id} gy={L.gy} s={L.s} />}
+            <rect x="2" y={L.tray.y} width="96" height={L.tray.h} rx="5" fill="rgba(27,35,70,.07)" stroke="rgba(27,35,70,.28)" strokeWidth=".5" strokeDasharray="2 1.6" opacity={done ? 0 : 1} style={{ transition: 'opacity .3s' }} />
 
             {/* siluet gelap = bayangan tempat tiap potongan */}
             {L.ps.map((p, j) => (
@@ -418,7 +469,11 @@ function Susun({ round, onWin, mode }) {
                     animate={grab === i ? { scale: 1.06 } : hint === i && !on ? { scale: [1, 1.16, 1] } : on ? { scale: [1.14, 1] } : { scale: 1 }}
                     transition={hint === i && !on && grab !== i ? { repeat: Infinity, duration: 1.1 } : { duration: 0.25 }}
                   >
-                    <polygon points={str(p.pts)} style={{ fill: WARNA[p.c][0] }} stroke="var(--mf-ink)" strokeWidth=".4" strokeLinejoin="round" />
+                    {done && GERAK[fig.id]?.[i] ? (
+                      <motion.g style={engsel(GERAK[fig.id][i].o)} animate={GERAK[fig.id][i].animate} transition={loop(GERAK[fig.id][i].transition, { delay: 0.9 })}>
+                        <polygon points={str(p.pts)} style={{ fill: WARNA[p.c][0] }} stroke="var(--mf-ink)" strokeWidth=".4" strokeLinejoin="round" />
+                      </motion.g>
+                    ) : <polygon points={str(p.pts)} style={{ fill: WARNA[p.c][0] }} stroke="var(--mf-ink)" strokeWidth=".4" strokeLinejoin="round" />}
                   </motion.g>
                 </g>
               )
@@ -475,7 +530,7 @@ function Susun({ round, onWin, mode }) {
         </div>
       </div>
       <p className="text-center" aria-live="polite">
-        <span className="mf-note text-[20px]">{done ? 'pas semua, hebat!' : placed === 0 ? 'ayo pasang potongannya' : `tinggal ${n - placed} potongan lagi`}</span>
+        <span className="mf-note text-[20px]">{done ? `pas semua, hebat! ${KALIMAT[fig.id] ?? ''}` : placed === 0 ? 'ayo pasang potongannya' : `tinggal ${n - placed} potongan lagi`}</span>
       </p>
     </div>
   )
