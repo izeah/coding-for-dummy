@@ -9,6 +9,9 @@ import { cap } from './util.js'
 
 /* Kategori game Kenal kata. Tiap kategori 100 kata.
    kalimat(item) = apa yang diucapkan saat gambar muncul; tanya(item) = soal di mode Cari. */
+// "buah naga" sudah memuat kata buah; yang lain diberi awalan "buah" (Ini buah apel!)
+const buah_ = (n) => (n.startsWith('buah ') ? n : `buah ${n}`)
+
 export const KATEGORI = [
   {
     id: 'hewan', nama: 'Hewan', ikon: '🐈', tone: 'mf-ic--sun', items: hewan,
@@ -24,8 +27,8 @@ export const KATEGORI = [
   },
   {
     id: 'buah', nama: 'Buah', ikon: '🍎', tone: 'mf-ic--coral', items: buah,
-    kalimat: (it) => `Ini buah ${it.nama}! Nyam nyam!`,
-    tanya: (it) => `Mana buah ${it.nama}?`,
+    kalimat: (it) => `Ini ${buah_(it.nama)}! Nyam nyam!`,
+    tanya: (it) => `Mana ${buah_(it.nama)}?`,
     bunyi: () => null,
   },
   {
@@ -54,4 +57,4 @@ export const KATEGORI = [
   },
 ]
 
-export { BENDA, cap, kode, tumpukan } from './util.js'
+export { BENDA, cap, kode, slug, tumpukan } from './util.js'

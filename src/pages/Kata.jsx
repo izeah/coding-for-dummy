@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Burst, Finish, MusicButton, Reveal, SHAKE, Stars, TILTS, idle, say, sfx, shuffle } from '../ui.jsx'
-import { KATEGORI, cap, kode, tumpukan } from '../kata/index.js'
+import { KATEGORI, cap, kode, slug, tumpukan } from '../kata/index.js'
 import Angkasa from '../kata/Angkasa.jsx'
 import Warna from '../kata/Warna.jsx'
 import Buah from '../kata/Buah.jsx'
@@ -49,14 +49,13 @@ export function Gambar({ item, hidup = true, className = '' }) {
   return <img src={`/kata/gambar/${kode(item.emoji)}.webp`} alt="" draggable="false" className={`select-none object-contain ${className}`} onError={() => setGagal(true)} />
 }
 
-/* ucapan: nama (suara perangkat atau rekaman kata-<kategori>-<nama>.mp3 bila ada), lalu suara asli hewannya, lalu tiruan bunyinya */
+/* ucapan: rekaman ElevenLabs (public/kata/suara/<kategori>-<nama>.mp3, dan <...>-mana.mp3 untuk soal Cari) bila ada,
+   kalau belum ada diucapkan suara bawaan perangkat; untuk hewan disusul suara aslinya bila sudah ada filenya */
+const kalimat = (kat, it) => [kat.kalimat(it), kat.bunyi(it)].filter(Boolean).join(' ')
+const rekaman = (kat, it, soal) => ({ file: `kata/suara/${(it.kat ?? kat).id}-${slug(it.nama)}${soal ? '-mana' : ''}`, teks: soal ? kat.tanya(it) : kalimat(kat, it) })
 function ucapkan(kat, it, { soal = false } = {}) {
-  const parts = [soal ? { teks: kat.tanya(it) } : { teks: kat.kalimat(it) }]
-  if (!soal) {
-    if (it.suara) parts.push({ file: `kata/suara-hewan/${it.suara}` })
-    const b = kat.bunyi(it)
-    if (b) parts.push({ teks: b })
-  }
+  const parts = [rekaman(kat, it, soal)]
+  if (!soal && it.suara) parts.push({ file: `kata/suara-hewan/${it.suara}` })
   return say(...parts)
 }
 
@@ -222,7 +221,7 @@ function Cari({ kat }) {
       setPick({ j, ok: false, t: Math.random() })
       sfx('salah')
       const salah = kat.items[j]
-      say({ teks: `Itu ${salah.nama}.` }, { teks: kat.tanya(it) }) // tetap mengenalkan kata yang salah dipilih
+      say(rekaman(kat, salah, false), rekaman(kat, it, true)) // tetap mengenalkan kata yang salah dipilih, lalu ulangi soalnya
       return
     }
     setPick({ j, ok: true })

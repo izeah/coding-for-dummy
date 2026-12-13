@@ -29,3 +29,6 @@ export function tumpukan(id, n) {
     acak() { st = { order: kocok(st.order[st.at]), at: 0 }; save(); return st.order[0] },
   }
 }
+
+// nama file rekaman suara kata: huruf kecil tanpa tanda baca, mis. "Alfa Centauri" → alfa-centauri
+export const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')

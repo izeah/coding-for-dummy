@@ -8,8 +8,9 @@ const files = (d) => { try { return readdirSync(`public/${d}`).filter((f) => !f.
 
 // Daftar file yang di-cache service worker supaya aplikasi jalan offline: hasil build + isi public/suara, musik, sfx, dan preview.
 // audio-ada.json = musik dan sfx yang sudah ada, supaya aplikasi tidak meminta file yang belum dibuat (tanpa 404 di console).
+// rekaman Kenal kata (kata/suara, 1.400 file) tidak di-precache: service worker menyimpannya saat pertama diputar.
 // suara bicara ikut didaftar supaya kata yang belum direkam langsung memakai suara bawaan perangkat, tanpa 404
-const audioAda = () => [...files('musik'), ...files('sfx'), ...files('suara'), ...files('kata/suara-hewan')]
+const audioAda = () => [...files('musik'), ...files('sfx'), ...files('suara'), ...files('kata/suara-hewan'), ...files('kata/suara')]
 
 const swAssets = () => ({
   name: 'sw-assets',
