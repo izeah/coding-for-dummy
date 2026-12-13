@@ -5,10 +5,10 @@
 | Gambar 3D kata yang punya emoji (292 file `.webp`) | `public/kata/gambar/` | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D dari Microsoft, diambil dari paket npm `@lobehub/fluent-emoji-3d@1.1.0`, disalin oleh `scripts/kata-gambar.mjs` | MIT |
 | Gambar benda angkasa, warna, buah dan kendaraan tanpa emoji, dan anak untuk anggota tubuh | `src/kata/Angkasa.jsx`, `Warna.jsx`, `Buah.jsx`, `Kendaraan.jsx`, `Tubuh.jsx` | Digambar sendiri sebagai SVG di kode | sama dengan repo ini |
 | Rekaman suara 700 kata, 1.400 klip (`<kategori>-<nama>.mp3` untuk kenalan, `<kategori>-<nama>-mana.mp3` untuk soal Cari) | `public/kata/suara/` | ElevenLabs, suara **Lunetta** (voice ID `uQyqjJGSy9EJK7ZcWe4B`), model Eleven v4, dibuat di flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w` milik akun pemilik repo | Hasil generate akun berbayar ElevenLabs (boleh dipakai komersial sesuai syarat ElevenLabs) |
-| Rekaman asli hewan (29 hewan) | `public/kata/suara-hewan/` | 5 dari Wikimedia Commons, 24 dari BBC Sound Effects (rincian di bawah). Selalu diputar lebih dulu. | per file, di bawah; BBC = RemArc, bukan untuk komersial |
-| Efek suara hewan buatan AI, cadangan (45 file; terpakai untuk 21 hewan yang belum punya rekaman asli) | `public/kata/suara-hewan-ai/` | ElevenLabs, rincian di bawah. Hanya diputar kalau rekaman asli hewan itu belum ada di `public/kata/suara-hewan/`. | syarat ElevenLabs |
+| Rekaman asli hewan (49 hewan) | `public/kata/suara-hewan/` | 25 dari Wikimedia Commons, 24 dari BBC Sound Effects (rincian di bawah). Selalu diputar lebih dulu. | per file, di bawah; BBC = RemArc, bukan untuk komersial |
+| Efek suara hewan buatan AI, cadangan (45 file; sekarang hanya terpakai untuk koala, yang belum punya rekaman asli) | `public/kata/suara-hewan-ai/` | ElevenLabs, rincian di bawah. Hanya diputar kalau rekaman asli hewan itu belum ada di `public/kata/suara-hewan/`. | syarat ElevenLabs |
 
-## Rekaman asli dari Wikimedia Commons (5 file)
+## Rekaman asli dari Wikimedia Commons (25 file)
 
 | File | Sumber (Wikimedia Commons) | Pembuat | Lisensi |
 |---|---|---|---|
@@ -17,6 +17,28 @@
 | `tikus.mp3` | [Mouse voice.flac](https://commons.wikimedia.org/wiki/File:Mouse_voice.flac) | Yosef Ben Melamed | CC BY-SA 4.0 |
 | `rubah.mp3` | [Vulpes vulpes, at Henclová, Slovakia XC108315.mp3](https://commons.wikimedia.org/wiki/File:Vulpes_vulpes,_at_Henclov%C3%A1,_Slovakia_XC108315.mp3) | Alexander Kurthy | CC BY-SA 4.0 |
 | `beruang.mp3` | [Yellowstone sound library - Grizzly Bears Roar - 001.mp3](https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3) | NPS & MSU Acoustic Atlas / Jennifer Jerrett | Public domain |
+| `harimau.mp3` | [439280 schots angry-tiger.wav](https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav) | schots | CC0 |
+| `katak.mp3` | [Chant de grenouilles - Sound of frog.flac](https://commons.wikimedia.org/wiki/File:Chant_de_grenouilles_-_Sound_of_frog.flac) | Filo gèn' | CC BY-SA 4.0 |
+| `monyet.mp3` | [Brown woolly monkey alarm call.wav](https://commons.wikimedia.org/wiki/File:Brown_woolly_monkey_alarm_call.wav) | Kai Medina (Mk170101) | CC BY-SA 4.0 |
+| `burung.mp3` | [Bourne woods 2020-05-31 0823.mp3](https://commons.wikimedia.org/wiki/File:Bourne_woods_2020-05-31_0823.mp3) | Robert EA Harvey | CC BY-SA 4.0 |
+| `bebek.mp3` | [Domestic duck sound 01.wav](https://commons.wikimedia.org/wiki/File:Domestic_duck_sound_01.wav) | Ganesh Mohan T | CC BY-SA 4.0 |
+| `elang.mp3` | [Yellowstone sound library - Bald Eagle - 003.mp3](https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Bald_Eagle_-_003.mp3) | NPS &amp; MSU Acoustic Atlas/Jennifer Jerrett | Public domain |
+| `burung-hantu.mp3` | [Strix aluco - Tawny Owl XC563348.mp3](https://commons.wikimedia.org/wiki/File:Strix_aluco_-_Tawny_Owl_XC563348.mp3) | Alvaro Ortiz Troncoso | CC BY-SA 4.0 |
+| `lebah.mp3` | [Community orchard behive 2020-05-08 1412.mp3](https://commons.wikimedia.org/wiki/File:Community_orchard_behive_2020-05-08_1412.mp3) | Robert EA Harvey | CC BY-SA 4.0 |
+| `jangkrik.mp3` | [BioAcoustica 566 21 Gryllus campestris 638r19.flac](https://commons.wikimedia.org/wiki/File:BioAcoustica_566_21_Gryllus_campestris_638r19.flac) | - | CC BY 3.0 |
+| `lumba-lumba.mp3` | [161691 felixblume dolphin-screaming-underwater-in-caribbean-sea-mexico.wav](https://commons.wikimedia.org/wiki/File:161691_felixblume_dolphin-screaming-underwater-in-caribbean-sea-mexico.wav) | The user Felix.Blume
+
+https://freesound.org/people/felix.blume/ | CC0 |
+| `kerbau.mp3` | [Buffalo and bison sound effect.wav](https://commons.wikimedia.org/wiki/File:Buffalo_and_bison_sound_effect.wav) | Zagzav12 | CC0 |
+| `domba.mp3` | [Lamb bleating and its mother's response.flac](https://commons.wikimedia.org/wiki/File:Lamb_bleating_and_its_mother%27s_response.flac) | Yosef Ben Melamed | CC BY-SA 4.0 |
+| `rusa.mp3` | [Barking Deer Alarm Call 20240209 214224.wav](https://commons.wikimedia.org/wiki/File:Barking_Deer_Alarm_Call_20240209_214224.wav) | PJeganathan | CC BY-SA 4.0 |
+| `ayam-jago.mp3` | [Kukuriku.flac](https://commons.wikimedia.org/wiki/File:Kukuriku.flac) | Yosef Ben Melamed | CC BY-SA 4.0 |
+| `merak.mp3` | [Indian peafowl call recorded in August 1999 at Sagareshwar Sanctuary, Sangli.wav](https://commons.wikimedia.org/wiki/File:Indian_peafowl_call_recorded_in_August_1999_at_Sagareshwar_Sanctuary,_Sangli.wav) | Sharadapte | CC BY-SA 4.0 |
+| `burung-beo.mp3` | [African grey parrot sound.wav](https://commons.wikimedia.org/wiki/File:African_grey_parrot_sound.wav) | Ganesh Mohan T | CC BY-SA 4.0 |
+| `angsa.mp3` | [Cygnus cygnus - Whooper Swan XC561008.mp3](https://commons.wikimedia.org/wiki/File:Cygnus_cygnus_-_Whooper_Swan_XC561008.mp3) | Olivier Grimm | CC BY-SA 4.0 |
+| `soang.mp3` | [Anser anser - Greylag Goose XC518305.mp3](https://commons.wikimedia.org/wiki/File:Anser_anser_-_Greylag_Goose_XC518305.mp3) | Jens Loose | CC BY-SA 4.0 |
+| `keledai.mp3` | [157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav](https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav) | felix-blume | CC0 |
+| `gagak.mp3` | [Corvus corone - Carrion Crow XC533768.mp3](https://commons.wikimedia.org/wiki/File:Corvus_corone_-_Carrion_Crow_XC533768.mp3) | Marie-Lan Taÿ Pamart | CC BY-SA 4.0 |
 
 File berlisensi CC BY-SA tetap berlisensi CC BY-SA setelah dipotong; atribusinya ada di tabel ini.
 
