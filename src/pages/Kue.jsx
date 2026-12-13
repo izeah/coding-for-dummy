@@ -174,7 +174,7 @@ function TopArt({ t }) {
     <>
       <path d="M0 9C-9 4 -9 -4 -6 -6Q0 -8 6 -6C9 -4 9 4 0 9Z" fill="#FF4F5E" />
       <path d="M-5 -6Q0 -12 5 -6Q0 -8 -5 -6Z" fill="#1F9D74" />
-      {[[-3, -1], [3, -1], [0, 3], [-2, 5]].map(([x, y]) => <circle key={x + y} cx={x} cy={y} r=".9" fill="#FFE79A" />)}
+      {[[-3, -1], [3, -1], [0, 3], [-2, 5]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".9" fill="#FFE79A" />)}
     </>
   )
   if (t === 'ceri') return (

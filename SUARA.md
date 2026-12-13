@@ -426,6 +426,10 @@ Efek pendek di **`public/sfx/`** (MP3). Boleh tumpang tindih. Kalau file belum a
 
 ---
 
+### 22. Kenal kata (1.400 file, terpasang)
+
+Rekaman kata ada di **`public/kata/suara/`**, bukan di `public/suara/`, dan tidak ikut di-cache saat aplikasi dipasang (service worker menyimpannya saat pertama diputar). Suara **Lunetta** (`uQyqjJGSy9EJK7ZcWe4B`), Eleven v4, flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w`, satu take. Tiap kata punya dua klip: `<kategori>-<nama>.mp3` ("Ini kucing! Kucing bunyinya, meong!") dan `<kategori>-<nama>-mana.mp3` ("Mana kucing?"). Naskahnya dibuat dari `src/kata/index.js`; cara memotong dan sumbernya ada di [public/kata/SUMBER.md](public/kata/SUMBER.md). Suara asli hewan (`public/kata/suara-hewan/<kunci>.mp3`) belum ada.
+
 ## Pasang & cek
 
 - **Paling gampang:** kirim file WAV dari AI Studio ke sini, nanti aku yang memasang.
