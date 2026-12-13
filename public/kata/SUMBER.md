@@ -5,7 +5,8 @@
 | Gambar 3D kata yang punya emoji (292 file `.webp`) | `public/kata/gambar/` | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D dari Microsoft, diambil dari paket npm `@lobehub/fluent-emoji-3d@1.1.0`, disalin oleh `scripts/kata-gambar.mjs` | MIT |
 | Gambar benda angkasa, warna, buah dan kendaraan tanpa emoji, dan anak untuk anggota tubuh | `src/kata/Angkasa.jsx`, `Warna.jsx`, `Buah.jsx`, `Kendaraan.jsx`, `Tubuh.jsx` | Digambar sendiri sebagai SVG di kode | sama dengan repo ini |
 | Rekaman suara 700 kata, 1.400 klip (`<kategori>-<nama>.mp3` untuk kenalan, `<kategori>-<nama>-mana.mp3` untuk soal Cari) | `public/kata/suara/` | ElevenLabs, suara **Lunetta** (voice ID `uQyqjJGSy9EJK7ZcWe4B`), model Eleven v4, dibuat di flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w` milik akun pemilik repo | Hasil generate akun berbayar ElevenLabs (boleh dipakai komersial sesuai syarat ElevenLabs) |
-| Suara hewan, 50 hewan: 5 rekaman asli + 45 efek suara buatan AI | `public/kata/suara-hewan/` | 5 dari Wikimedia Commons, 45 dibuat dengan ElevenLabs (rincian di bawah). Potongan terbaik maksimal 3 detik, volume disamakan. | per file, di bawah |
+| Rekaman asli hewan (5 hewan) | `public/kata/suara-hewan/` | Wikimedia Commons, rincian di bawah. Selalu diputar lebih dulu. | per file, di bawah |
+| Efek suara hewan buatan AI, cadangan (45 hewan) | `public/kata/suara-hewan-ai/` | ElevenLabs, rincian di bawah. Hanya diputar kalau rekaman asli hewan itu belum ada di `public/kata/suara-hewan/`. | syarat ElevenLabs |
 
 ## Suara asli hewan yang terpasang (5 file, rekaman sungguhan)
 
@@ -19,17 +20,17 @@
 
 File berlisensi CC BY-SA tetap berlisensi CC BY-SA setelah dipotong; atribusinya ada di tabel ini.
 
-## Efek suara hewan buatan AI (45 file)
+## Efek suara hewan buatan AI, cadangan (45 file di `public/kata/suara-hewan-ai/`)
 
-**Bukan rekaman hewan sungguhan.** 45 file ini dibuat dengan AI di ElevenLabs, model efek suara `eleven_text_to_sound_v3`, flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w` milik akun pemilik repo, satu generasi per hewan dari deskripsi teks pendek berbahasa Inggris (mis. "Domestic cow mooing once, long low moo, close-mic, farm"). Dipakai karena Wikimedia Commons membatasi kecepatan unduh dari alamat cloud tempat fitur ini dibuat. Lisensi: hasil generate akun berbayar ElevenLabs (boleh dipakai komersial sesuai syarat ElevenLabs).
+**Bukan rekaman hewan sungguhan.** 45 file ini dibuat dengan AI di ElevenLabs, model efek suara `eleven_text_to_sound_v3`, flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w` milik akun pemilik repo, satu generasi per hewan dari deskripsi teks pendek berbahasa Inggris (mis. "Domestic cow mooing once, long low moo, close-mic, farm"). Dipakai sebagai cadangan karena Wikimedia Commons menolak unduhan (HTTP 429, terlalu banyak permintaan) dari alamat cloud tempat fitur ini dibuat. Lisensi: hasil generate akun berbayar ElevenLabs (boleh dipakai komersial sesuai syarat ElevenLabs).
 
 File: `sapi`, `babi`, `koala`, `harimau`, `singa`, `katak`, `monyet`, `ayam`, `penguin`, `burung`, `anak-ayam`, `bebek`, `elang`, `burung-hantu`, `serigala`, `babi-hutan`, `kuda`, `lebah`, `nyamuk`, `jangkrik`, `ular`, `lumba-lumba`, `paus`, `buaya`, `macan-tutul`, `zebra`, `gorila`, `gajah`, `kuda-nil`, `unta`, `kerbau`, `domba`, `kambing`, `rusa`, `ayam-jago`, `kalkun`, `merak`, `burung-beo`, `angsa`, `merpati`, `soang`, `keledai`, `anjing-laut`, `lalat`, `gagak` (semua `.mp3`).
 
-Untuk mengganti salah satunya dengan rekaman asli, timpa file bernama sama lalu pindahkan barisnya ke tabel "Suara asli hewan yang terpasang".
+Untuk memakai rekaman asli, taruh file bernama sama di `public/kata/suara-hewan/` (cadangannya boleh dibiarkan) lalu tambahkan barisnya ke tabel "Suara asli hewan yang terpasang".
 
 ## Mengganti suara hewan
 
-Nama file mengikuti kunci `suara` di `src/kata/hewan.js` (50 hewan, mis. `kucing.mp3`, `ayam-jago.mp3`) di `public/kata/suara-hewan/`. Game memutarnya setelah nama hewan disebut. Timpa file lalu build ulang, dan catat sumber serta lisensinya di sini. Potongan 3 detik terbaik dan penyamaan volume: jendela 3 detik dengan energi terbesar, fade masuk 0,05 dtk dan keluar 0,3 dtk, `loudnorm=I=-18:TP=-2:LRA=11`, mono 44,1 kHz, 64 kbps.
+Nama file mengikuti kunci `suara` di `src/kata/hewan.js` (50 hewan, mis. `kucing.mp3`, `ayam-jago.mp3`). Setelah nama hewan disebut, game memutar `public/kata/suara-hewan/<kunci>.mp3` (rekaman asli); kalau belum ada, `public/kata/suara-hewan-ai/<kunci>.mp3` (cadangan AI). Tambah file lalu build ulang, dan catat sumber serta lisensinya di sini. Potongan 3 detik terbaik dan penyamaan volume: jendela 3 detik dengan energi terbesar, fade masuk 0,05 dtk dan keluar 0,3 dtk, `loudnorm=I=-18:TP=-2:LRA=11`, mono 44,1 kHz, 64 kbps.
 
 ## Membuat ulang rekaman kata
 
