@@ -19,6 +19,7 @@ import Sortir from './pages/Sortir.jsx'
 import Mandi from './pages/Mandi.jsx'
 import Kue from './pages/Kue.jsx'
 import Tangram from './pages/Tangram.jsx'
+import Kata from './pages/Kata.jsx'
 
 // ponytail: hash router 5 baris, ganti ke react-router kalau butuh nested route / loader
 function useRoute() {
@@ -48,7 +49,7 @@ function Nav({ route }) {
         <ul className="mf-nav-links flex">
           {LINKS.map(([to, label]) => (
             <li key={to}>
-              <a className="px-2.5 py-2.5 sm:px-3" href={`#${to}`} aria-current={(to === '/main' ? GAME_ROUTES.includes(route) : route.startsWith(to)) ? 'page' : undefined}>{label}</a>
+              <a className="px-2.5 py-2.5 sm:px-3" href={`#${to}`} aria-current={(to === '/main' ? GAME_ROUTES.includes(route) || route.startsWith('/kata') : route.startsWith(to)) ? 'page' : undefined}>{label}</a>
             </li>
           ))}
         </ul>
@@ -70,8 +71,8 @@ function Nav({ route }) {
   )
 }
 
-// Trek musik latar per halaman (file: public/musik/<nama>.mp3). Hub dan halaman tak dikenal memakai trek beranda.
-const trackOf = (r) => (r === '/bayi' ? 'musik-bayi' : r.startsWith('/belajar') ? 'musik-belajar' : GAME_ROUTES.includes(r) && r !== '/main' ? `musik-${r.slice(1)}` : 'musik-beranda')
+// Trek musik latar per halaman (file: public/musik/<nama>.mp3). Hub dan halaman tak dikenal memakai trek beranda; Kenal kata memakai trek bayi yang lembut.
+const trackOf = (r) => (r === '/bayi' || r.startsWith('/kata') ? 'musik-bayi' : r.startsWith('/belajar') ? 'musik-belajar' : GAME_ROUTES.includes(r) && r !== '/main' ? `musik-${r.slice(1)}` : 'musik-beranda')
 
 export default function App() {
   const route = useRoute()
@@ -95,6 +96,7 @@ export default function App() {
   else if (route === '/mandi') page = <Mandi />
   else if (route === '/kue') page = <Kue />
   else if (route === '/tangram') page = <Tangram />
+  else if (route === '/kata' || route.startsWith('/kata/')) page = <Kata route={route} />
   else if (route === '/pola') page = <UrutanPola />
   else if (route === '/robot') page = <Robot />
 

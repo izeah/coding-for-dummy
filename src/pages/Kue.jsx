@@ -1,31 +1,62 @@
 import { motion, useAnimationFrame, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Burst, GameShell, SHAKE, SPARK, idle, pick, preload, say, sfx, shuffle } from '../ui.jsx'
+import { Burst, GameShell, SHAKE, SPARK, idle, pick, preload, say, sfx, shuffle, teks } from '../ui.jsx'
 import { sleep } from './Robot.jsx'
 
 const INK = '#1B2346'
 const CREAM = '#FFF3D6'
 const FB = { transformBox: 'fill-box', transformOrigin: 'center' } // skala SVG dari titik tengahnya sendiri
 
-const ING = { tepung: 'Tepung', mentega: 'Mentega', susu: 'Susu', gula: 'Gula', telur: 'Telur' }
+const ING = {
+  tepung: 'Tepung', mentega: 'Mentega', susu: 'Susu', gula: 'Gula', telur: 'Telur',
+  pengembang: 'Pengembang', vanili: 'Vanili', coklat: 'Coklat', garam: 'Garam',
+}
+// bahan baru belum punya rekaman ElevenLabs: diucapkan suara bawaan perangkat sampai file kue-<bahan>.mp3 dibuat
+teks({ 'kue-pengembang': 'Pengembang kue!', 'kue-vanili': 'Vanili!', 'kue-coklat': 'Coklat bubuk!', 'kue-garam': 'Garam, sedikit saja!', 'kue-beri': 'Beri!', 'kue-kiwi': 'Kiwi!', 'kue-permen': 'Permen!', 'kue-urut': 'Ikuti urutan di kartu, ya.' })
 const KRIM = { pink: ['#FF9EC4', 'merah muda'], putih: ['#FFFFFF', 'putih'], coklat: ['#8A5A3C', 'coklat'], mint: ['#8FE3C8', 'hijau muda'] }
 const TOP = { stroberi: 'Stroberi', ceri: 'Ceri', bintang: 'Bintang', beri: 'Beri', kiwi: 'Kiwi', permen: 'Permen' }
 const SHAPES = ['bulat', 'kotak', 'hati', 'bintang', 'bunga']
 
-// Resep = langkah + masukan. need = bahan dan jumlahnya (urutan kunci = urutan di kartu), n = jumlah hiasan.
-// Makin ke belakang bahannya makin banyak (3 → 7 takaran) dan bentuk loyangnya berganti.
-const RESEP = [
-  { need: { telur: 2, gula: 1 }, shape: 'bulat', krim: 'pink', top: 'ceri', n: 2 },
-  { need: { tepung: 2, susu: 1, gula: 1 }, shape: 'kotak', krim: 'putih', top: 'stroberi', n: 3 },
-  { need: { tepung: 2, telur: 2, mentega: 1 }, shape: 'hati', krim: 'pink', top: 'stroberi', n: 2 },
-  { need: { tepung: 2, telur: 2, gula: 1, susu: 1 }, shape: 'bintang', krim: 'coklat', top: 'bintang', n: 3 },
-  { need: { tepung: 2, telur: 2, mentega: 1, gula: 1, susu: 1 }, shape: 'bunga', krim: 'putih', top: 'ceri', n: 3 },
+/* Resep = langkah + masukan. Tiap ronde resepnya dibuat acak dari resep kue sungguhan:
+   jenis kue, bahan yang dipakai, takarannya, urutan memasukkan bahan, bentuk loyang, krim, dan hiasan.
+   Urutan mengikuti cara membuat kue yang benar per kelompok (kocok telur + gula/mentega → bahan kering → bahan basah);
+   di dalam satu kelompok urutannya diacak, jadi tiap main urutannya bisa berbeda tapi tetap masuk akal.
+   Makin ke belakang bahannya makin banyak (3 → 6 jenis, total 3 → 7 takaran). */
+const JENIS = [
+  { nama: 'bolu vanila', grup: [['telur', 'gula'], ['tepung', 'pengembang'], ['susu', 'mentega', 'vanili']] },
+  { nama: 'bolu coklat', grup: [['telur', 'gula'], ['tepung', 'coklat', 'pengembang'], ['susu', 'mentega']], wajib: ['coklat'] },
+  { nama: 'kue mentega', grup: [['mentega', 'gula'], ['telur'], ['tepung', 'garam'], ['vanili', 'susu']], wajib: ['mentega'] },
+  { nama: 'kue susu', grup: [['telur', 'gula'], ['tepung', 'garam', 'pengembang'], ['susu', 'mentega']], wajib: ['susu'] },
 ]
+const MAKS = { telur: 3, gula: 2, tepung: 3, mentega: 2, susu: 2, coklat: 2, pengembang: 1, vanili: 1, garam: 1 }
+const URUT = true // bahan wajib dimasukkan sesuai urutan kartu (seperti resep sungguhan)
+function buatResep(round) {
+  const nJenis = [3, 3, 4, 5, 6][round], total = [3, 4, 5, 6, 7][round]
+  const j = JENIS[pick(JENIS.length) - 1]
+  const semua = j.grup.flat()
+  // bahan utama selalu ada (telur/mentega pembuka + tepung + bahan khas jenisnya), sisanya acak
+  const inti = [...new Set([j.grup[0][0], 'tepung', ...(j.wajib ?? [])])].filter((k) => semua.includes(k))
+  const pilih = new Set([...inti, ...shuffle(semua.filter((k) => !inti.includes(k)))].slice(0, Math.max(nJenis, inti.length)))
+  const urut = j.grup.flatMap((g) => shuffle(g)).filter((k) => pilih.has(k))
+  const need = Object.fromEntries(urut.map((k) => [k, 1]))
+  let sisa = total - urut.length
+  for (let t = 0; sisa > 0 && t < 50; t++) { const k = urut[pick(urut.length) - 1]; if (need[k] < MAKS[k]) { need[k]++; sisa-- } }
+  return {
+    nama: j.nama, need, urut,
+    shape: SHAPES[pick(SHAPES.length) - 1],
+    krim: Object.keys(KRIM)[pick(4) - 1],
+    top: Object.keys(TOP)[pick(6) - 1],
+    n: 2 + pick(2), // 3 atau 4 hiasan
+  }
+}
 // hias bebas: kue sudah matang; ronde makin ke belakang pilihan krim dan hiasannya makin banyak
 const BEBAS = [{ nk: 2, nt: 3 }, { nk: 3, nt: 3 }, { nk: 3, nt: 4 }, { nk: 4, nt: 5 }, { nk: 4, nt: 6 }]
 const SLOT = [[40, 49], [60, 49], [50, 64], [50, 54], [34, 62], [66, 62], [50, 40]] // letak hiasan di kue
 // efek suara tiap aksi (public/sfx); tunda = ms sampai bunyinya cocok dengan gerakan (telur retak saat menyentuh tepi mangkuk)
-const FXS = { telur: ['kue-telur-pecah', 550], tepung: ['kue-tepung', 500], susu: ['kue-tuang', 600], mentega: ['kue-mentega', 450], gula: ['kue-gula', 500] }
+const FXS = {
+  telur: ['kue-telur-pecah', 550], tepung: ['kue-tepung', 500], susu: ['kue-tuang', 600], mentega: ['kue-mentega', 450], gula: ['kue-gula', 500],
+  pengembang: ['kue-tepung', 500], coklat: ['kue-tepung', 500], garam: ['kue-gula', 500], vanili: ['kue-tuang', 650],
+}
 const FX = ['kue-telur-pecah', 'kue-tepung', 'kue-tuang', 'kue-mentega', 'kue-gula', 'kue-aduk', 'kue-oven-nyala', 'kue-oven-ting', 'kue-krim', 'kue-topping', 'kue-tarik-loyang']
 const STIR_SEC = 3.2 // lama mengaduk sampai rata (detik)
 
@@ -62,6 +93,41 @@ function IngArt({ k }) {
       <path d="M50 70V54M50 62Q44 58 44 54M50 62Q56 58 56 54" fill="none" stroke="#C9A22E" strokeWidth="2.5" strokeLinecap="round" />
       <circle cx="31" cy="82" r="3" fill="#fff" />
       <circle cx="70" cy="80" r="2.5" fill="#fff" />
+    </>
+  )
+  if (k === 'pengembang') return ( // kaleng baking powder
+    <>
+      <rect x="28" y="26" width="44" height="66" rx="8" fill="#FF6B57" />
+      <rect x="26" y="20" width="48" height="12" rx="5" fill="#E7ECFA" />
+      <rect x="28" y="44" width="44" height="28" fill="#FFF3D6" />
+      <path d="M38 64Q44 48 50 56Q56 48 62 64Z" fill="#F6E3A8" />
+      <circle cx="44" cy="52" r="2.5" fill="#fff" /><circle cx="56" cy="50" r="2" fill="#fff" /><circle cx="50" cy="46" r="1.6" fill="#fff" />
+    </>
+  )
+  if (k === 'vanili') return ( // botol kecil vanili + polong
+    <>
+      <rect x="44" y="14" width="12" height="16" rx="3" fill="#1B2346" />
+      <path d="M38 34Q38 28 44 28H56Q62 28 62 34V86Q62 92 56 92H44Q38 92 38 86Z" fill="#8A5A3C" />
+      <rect x="38" y="48" width="24" height="26" fill="#FFF3D6" />
+      <path d="M50 54Q56 60 50 68Q44 60 50 54Z" fill="#FFD45C" />
+      <path d="M64 88Q76 60 70 30" fill="none" stroke="#3A2A1C" strokeWidth="5" strokeLinecap="round" />
+    </>
+  )
+  if (k === 'coklat') return ( // kaleng coklat bubuk
+    <>
+      <rect x="24" y="34" width="52" height="56" rx="8" fill="#6B3E22" />
+      <ellipse cx="50" cy="34" rx="26" ry="8" fill="#8A5A3C" />
+      <path d="M32 34Q50 10 68 34Z" fill="#5A3218" />
+      <rect x="24" y="52" width="52" height="18" fill="#FFF3D6" />
+      <path d="M36 61H64" stroke="#6B3E22" strokeWidth="5" strokeLinecap="round" />
+    </>
+  )
+  if (k === 'garam') return ( // tempat garam berlubang
+    <>
+      <path d="M32 40Q32 30 40 30H60Q68 30 68 40V86Q68 92 60 92H40Q32 92 32 86Z" fill="#EAF6FF" stroke="#BFE8FF" strokeWidth="3" />
+      <path d="M34 30Q34 16 50 16Q66 16 66 30Z" fill="#B9C0D9" />
+      {[[44, 22], [50, 20], [56, 22], [47, 26], [53, 26]].map(([x, y]) => <circle key={x + y} cx={x} cy={y} r="1.6" fill="#1B2346" />)}
+      <rect x="36" y="62" width="28" height="24" rx="4" fill="#fff" />
     </>
   )
   if (k === 'mentega') return (
@@ -145,11 +211,11 @@ function TopArt({ t }) {
 const Top = ({ t, className }) => <svg viewBox="-12 -12 24 24" className={className} aria-hidden="true"><TopArt t={t} /></svg>
 
 /* ---------- kue: loyang + adonan/kue + krim + hiasan ---------- */
-function CakeG({ shape, baked, krim, tops = [] }) {
+function CakeG({ shape, baked, krim, tops = [], coklat }) {
   return (
     <>
       <Sh s={shape} fill="#B9C0D9" />
-      <Sh s={shape} scale={0.9} fill={baked ? '#E8B05B' : '#F6E3A8'} />
+      <Sh s={shape} scale={0.9} fill={coklat ? (baked ? '#6B3E22' : COKLAT) : baked ? '#E8B05B' : '#F6E3A8'} />
       {krim && (
         <motion.g key={krim} style={FB} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
           <Sh s={shape} scale={0.78} fill={KRIM[krim][0]} />
@@ -188,10 +254,11 @@ const SpoonIcon = ({ className }) => (
 )
 
 /* ---------- mangkuk: bahan masuk satu per satu, meninggalkan jejak, lalu diaduk jadi adonan ---------- */
-const CLR = { tepung: '#F4ECD2', mentega: '#F7D95E', susu: '#FBFAF4', gula: '#F3EEDF', telur: '#F5C94A' } // warna permukaan sesuai isi
+const CLR = { tepung: '#F4ECD2', mentega: '#F7D95E', susu: '#FBFAF4', gula: '#F3EEDF', telur: '#F5C94A', pengembang: '#FBFAF4', vanili: '#E8D2A0', coklat: '#7A4A2C', garam: '#F7F7F7' } // warna permukaan sesuai isi
 const BATTER = '#F2D88A' // warna adonan setelah rata
 const OFF = [[-26, -1], [24, 1], [0, 5], [-8, -6], [14, -7], [-32, 4], [32, 3]] // letak jejak bahan di permukaan (x, y)
-const PD = { telur: 1500, tepung: 1500, susu: 1600, mentega: 1000, gula: 1500 } // lama efek masuk (ms)
+const PD = { telur: 1500, tepung: 1500, susu: 1600, mentega: 1000, gula: 1500, pengembang: 1500, coklat: 1500, garam: 1400, vanili: 1500 } // lama efek masuk (ms)
+const COKLAT = '#8A5A3C' // adonan dan kue coklat
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 const hexOf = (v) => '#' + v.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
 const mixc = (a, b, t) => { const B = rgb(b); return hexOf(rgb(a).map((v, i) => v + (B[i] - v) * t)) }
@@ -215,6 +282,32 @@ function Trace({ k }) {
         <ellipse rx="6.5" ry="4.2" fill="#FFC83A" />
         <ellipse cx="-2" cy="-1.3" rx="2" ry="1" fill="#fff" opacity=".7" />
       </motion.g>
+    </>
+  )
+  if (k === 'coklat' || k === 'pengembang') {
+    const [top, bot] = k === 'coklat' ? ['#7A4A2C', '#5A3218'] : ['#FFFFFF', '#E4E8F0']
+    const w = k === 'coklat' ? 15 : 10
+    return (
+      <motion.g style={BASE} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ ...POP, delay: 0.85 }}>
+        <path d={`M${-w} 3Q${-w * 0.6} -8 0 -9Q${w * 0.6} -8 ${w} 3Z`} fill={top} />
+        <path d={`M${-w} 3Q0 6 ${w} 3Q${w * 0.6} -2 0 -3Q${-w * 0.6} -2 ${-w} 3Z`} fill={bot} opacity=".6" />
+      </motion.g>
+    )
+  }
+  if (k === 'vanili') return (
+    <>
+      {[[-5, 0], [3, 2], [6, -2]].map(([x, y], j) => (
+        <motion.ellipse key={j} cx={x} cy={y} rx="3.2" ry="1.6" fill="#8A5A3C" opacity=".85" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...POP, delay: 0.9 + j * 0.15 }} style={FB} />
+      ))}
+    </>
+  )
+  if (k === 'garam') return (
+    <>
+      {GRAINS.slice(0, 5).map(([x, y], j) => (
+        <g key={j} transform={`translate(${x * 0.6} ${y})`}>
+          <motion.rect style={FB} x="-1.3" y="-1.3" width="2.6" height="2.6" rx=".6" fill="#fff" stroke="#C8D2E0" strokeWidth=".6" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...POP, delay: 0.7 + j * 0.06 }} />
+        </g>
+      ))}
     </>
   )
   if (k === 'tepung') return (
@@ -326,6 +419,26 @@ function Pour({ k, ox, ly }) {
       ))}
     </>
   )
+  if (k === 'pengembang' || k === 'coklat' || k === 'garam') {
+    const g = { pengembang: ['#fff', '#E4E8F0', 7, 2], coklat: ['#7A4A2C', '#5A3218', 10, 2.4], garam: ['#fff', '#BFD0E0', 6, 1.4] }[k]
+    return (
+      <>
+        <Tipper k={k} sc={0.5} x={127 + ox} y={-30} rot={k === 'garam' ? -150 : -105} from={80} />
+        <Grains from={[110 + ox, -24]} to={[lx, ly]} n={g[2]} r={g[3]} fill={g[0]} stroke={g[1]} delay={0.5} />
+        {k === 'coklat' && [0, 1].map((i) => (
+          <motion.circle key={i} cx={lx + (i - 0.5) * 12} cy={ly - 2} r="5" fill="#A07050" initial={{ opacity: 0 }} animate={{ opacity: [0, 0.6, 0], scale: [0.3, 1.6, 2] }} transition={{ delay: 0.95 + i * 0.1, duration: 0.6 }} style={FB} />
+        ))}
+      </>
+    )
+  }
+  if (k === 'vanili') return (
+    <>
+      <Tipper k="vanili" sc={0.45} x={84 + ox} y={-26} rot={120} from={-80} />
+      {[0, 1, 2].map((i) => (
+        <motion.ellipse key={i} cx={lx} cy={-14} rx="2.6" ry="3.6" fill="#8A5A3C" initial={{ opacity: 0 }} animate={{ y: [0, ly + 14], opacity: [0, 1, 1, 0] }} transition={{ delay: 0.6 + i * 0.22, duration: 0.45, ease: 'easeIn' }} />
+      ))}
+    </>
+  )
   return ( // gula
     <>
       <Tipper k="gula" sc={0.5} x={127 + ox} y={-30} rot={-100} from={80} />
@@ -340,7 +453,7 @@ function Bowl({ items, total, prog, stirring, spoon, fx }) {
   const frac = Math.min(1, items.length / total)
   const sy = levelY(items.length, total)
   const base = items.length ? hexOf(items.reduce((s, k) => s.map((v, i) => v + rgb(CLR[k])[i]), [0, 0, 0]).map((v) => v / items.length)) : '#F4ECD2'
-  const color = mixc(base, BATTER, prog)
+  const color = mixc(base, items.includes('coklat') ? COKLAT : BATTER, prog)
   const white = items.some((k) => k === 'tepung' || k === 'susu' || k === 'gula')
   const yel = items.some((k) => k === 'telur' || k === 'mentega')
   const live = useRef(false)
@@ -419,7 +532,7 @@ function Bowl({ items, total, prog, stirring, spoon, fx }) {
 }
 
 /* ---------- oven: kue masuk, jendela menyala selama dipanggang, kue mengembang, "ting!" saat matang ---------- */
-function Oven({ shape, baking, ting }) {
+function Oven({ shape, baking, ting, coklat }) {
   return (
     <svg viewBox="0 -24 200 194" className="w-full" aria-hidden="true">
       <rect x="14" y="24" width="172" height="134" rx="20" fill="#9AA5D6" />
@@ -439,10 +552,10 @@ function Oven({ shape, baking, ting }) {
       {shape && (
         <svg x="78" y="84" width="44" height="44" viewBox="0 0 100 100">
           <motion.g style={FB} initial={false} animate={baking ? { scale: 1.14 } : { scale: 1 }} transition={{ duration: 2.4 }}>
-            <CakeG shape={shape} />
+            <CakeG shape={shape} coklat={coklat} />
             {baking && (
               <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 2.2 }}>
-                <CakeG shape={shape} baked />
+                <CakeG shape={shape} baked coklat={coklat} />
               </motion.g>
             )}
           </motion.g>
@@ -508,8 +621,9 @@ function Tile({ label, glow, shake, dim, wide, onClick, children }) {
 const others = (all, keep, n) => shuffle(all.filter((x) => x !== keep)).slice(0, n)
 
 function Kue({ round, onWin, bebas }) {
-  const r = RESEP[round]
+  const [r] = useState(() => buatResep(round))
   const shape = r.shape
+  const coklat = !!r.need.coklat
   const [phase, setPhase] = useState(bebas ? 'hias' : 'bahan') // bahan → aduk → loyang → oven → panggang → hias → done
   const [bowl, setBowl] = useState([])
   const [prog, setProg] = useState(0) // kemajuan mengaduk 0..1
@@ -535,10 +649,11 @@ function Kue({ round, onWin, bebas }) {
     const keys = Object.keys(r.need), all = Object.keys(ING)
     const b = BEBAS[round]
     return {
-      shelf: shuffle([...keys, ...shuffle(all.filter((x) => !keys.includes(x))).slice(0, Math.min(5, keys.length + 1) - keys.length)]),
+      // rak: semua bahan resep + 1–2 bahan pengecoh, posisinya diacak (maks 7 kotak supaya muat di HP)
+      shelf: shuffle([...keys, ...shuffle(all.filter((x) => !keys.includes(x))).slice(0, Math.min(7, keys.length + 2) - keys.length)]),
       pans: shuffle([r.shape, ...others(SHAPES, r.shape, 2)]),
-      krims: bebas ? Object.keys(KRIM).slice(0, b.nk) : shuffle([r.krim, ...others(Object.keys(KRIM), r.krim, 2)]),
-      tops: bebas ? Object.keys(TOP).slice(0, b.nt) : shuffle([r.top, ...others(Object.keys(TOP), r.top, 2)]),
+      krims: bebas ? shuffle(Object.keys(KRIM)).slice(0, b.nk) : shuffle([r.krim, ...others(Object.keys(KRIM), r.krim, 2)]),
+      tops: bebas ? shuffle(Object.keys(TOP)).slice(0, b.nt) : shuffle([r.top, ...others(Object.keys(TOP), r.top, 2)]),
     }
   })
 
@@ -558,7 +673,7 @@ function Kue({ round, onWin, bebas }) {
   }, [phase, bowl.length, stirring, krim, tops.length, pan]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const count = (k) => bowl.filter((x) => x === k).length
-  const need = Object.entries(r.need)
+  const need = r.urut.map((k) => [k, r.need[k]]) // urutan kartu = urutan memasukkan bahan
   const total = need.reduce((s, [, n]) => s + n, 0)
   const bad = (id, clips) => { setWrong({ id, t: Math.random() }); setMiss((m) => m + 1); sfx('salah'); say(...clips) }
   const good = () => { setWrong(null); setMiss(0); setBeat((b) => b + 1) }
@@ -573,6 +688,8 @@ function Kue({ round, onWin, bebas }) {
     const want = r.need[k], c = count(k)
     if (!want) return bad(k, [`salah-${pick(2)}`, 'kue-bukan'])
     if (c >= want) return bad(k, ['kue-cukup'])
+    const giliran = need.find(([i, n]) => count(i) < n)?.[0]
+    if (URUT && k !== giliran) return bad(k, [`salah-${pick(2)}`, 'kue-urut'])
     good()
     const i = bowl.length, e = { id: Math.random(), k, ox: OFF[i][0], ly: levelY(i + 1, total) + OFF[i][1] }
     setBowl((b) => [...b, k])
@@ -660,7 +777,7 @@ function Kue({ round, onWin, bebas }) {
 
   // kartu resep: tiap baris = satu langkah + jumlahnya (masukan)
   const chips = [
-    ...need.map(([k, n]) => ({ id: k, name: ING[k], n, got: count(k), art: <Ing k={k} className="size-8" /> })),
+    ...need.map(([k, n], i) => ({ id: k, no: i + 1, name: ING[k], n, got: count(k), art: <Ing k={k} className="size-8" /> })),
     { id: 'aduk', name: 'aduk sampai rata', n: 1, got: prog >= 1 ? 1 : 0, art: <SpoonIcon className="size-8" /> },
     { id: 'loyang', name: `loyang ${r.shape}`, n: 1, got: pan ? 1 : 0, art: <PanIcon shape={r.shape} className="size-8" /> },
     { id: 'krim', name: `krim ${KRIM[r.krim][1]}`, n: 1, got: krim ? 1 : 0, art: <KrimIcon k={r.krim} className="size-8" /> },
@@ -670,13 +787,14 @@ function Kue({ round, onWin, bebas }) {
   return (
     <div className="grid gap-4 md:gap-5">
       <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-2 px-3 pb-4 pt-5 text-center sm:px-6">
-        <span className="mf-kicker">{bebas ? 'ketuk krim dan hiasannya, tanpa salah' : 'ikuti kartu resep, langkah demi langkah'}</span>
+        <span className="mf-kicker">{bebas ? 'ketuk krim dan hiasannya, tanpa salah' : `resep ${r.nama} · ikuti langkah 1, 2, 3…`}</span>
         <h1 className="font-display text-[clamp(22px,4.6vw,34px)] font-bold leading-tight">{title}</h1>
 
         {!bebas && (
           <ol className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Kartu resep">
-            {chips.map(({ id, name, n, got, art }) => (
-              <li key={id} aria-label={`${n > 1 ? `${n} ` : ''}${name}`} className={`flex items-center gap-1 rounded-2xl border-2 py-1 pl-1 pr-2 ${got >= n ? 'border-transparent bg-[var(--mf-mint)]' : 'border-dashed border-[var(--mf-ink)]/35 bg-[var(--mf-cream)]'}`}>
+            {chips.map(({ id, no, name, n, got, art }) => (
+              <li key={id} aria-label={`${no ? `langkah ${no}, ` : ''}${n > 1 ? `${n} ` : ''}${name}`} className={`relative flex items-center gap-1 rounded-2xl border-2 py-1 pl-1 pr-2 ${got >= n ? 'border-transparent bg-[var(--mf-mint)]' : id === nextIng && phase === 'bahan' ? 'border-[var(--mf-sun)] bg-[var(--mf-cream)]' : 'border-dashed border-[var(--mf-ink)]/35 bg-[var(--mf-cream)]'}`}>
+                {no && <span aria-hidden="true" className="absolute -left-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[var(--mf-ink)] font-display text-[11px] font-bold leading-none text-[var(--mf-cream)]">{no}</span>}
                 {art}
                 <span className="flex gap-0.5" aria-hidden="true">
                   {Array.from({ length: n }, (_, i) => <motion.span key={i} className={`size-2.5 rounded-full border-2 border-[var(--mf-ink)] ${i < got ? 'bg-[var(--mf-ink)]' : ''}`} animate={i === got - 1 ? { scale: [0.5, 1.4, 1] } : { scale: 1 }} />)}
@@ -695,9 +813,9 @@ function Kue({ round, onWin, bebas }) {
         >
           <motion.div key={scene} className="w-[clamp(190px,50vw,270px)]" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} role="img" aria-label={{ mangkuk: 'Mangkuk adonan', loyang: 'Adonan di loyang', oven: 'Oven', kue: 'Kue' }[scene]}>
             {scene === 'mangkuk' && <Bowl items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} fx={fx} />}
-            {scene === 'loyang' && <Cake shape={shape} />}
-            {scene === 'oven' && <Oven shape={shape} baking={phase === 'panggang'} ting={ting} />}
-            {scene === 'kue' && <Cake shape={shape} baked krim={krim} tops={tops} />}
+            {scene === 'loyang' && <Cake shape={shape} coklat={coklat} />}
+            {scene === 'oven' && <Oven shape={shape} baking={phase === 'panggang'} ting={ting} coklat={coklat} />}
+            {scene === 'kue' && <Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />}
           </motion.div>
           <motion.div key={beat} className="absolute bottom-1 left-1 w-[clamp(60px,16vw,92px)]" style={{ aspectRatio: '120 / 138' }} animate={done ? { y: [0, -14, 0, -10, 0] } : { scale: [1, 1.1, 1] }} transition={{ duration: 0.5 }}>
             <Koki happy={done || beat > 0} />

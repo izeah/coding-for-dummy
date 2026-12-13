@@ -3,6 +3,7 @@ import { Bito, Reveal, TILTS } from '../ui.jsx'
 
 // [tautan, ikon, warna kotak ikon, judul, penjelasan, konsep coding]
 const GAMES = [
+  ['#/kata', '🔤', 'mf-ic--coral', 'Kenal kata', 'Hewan, planet, dan banyak lagi. Lihat gambarnya, dengar namanya dan suaranya.', 'kosakata'],
   ['#/tebak', '🔢', 'mf-ic--sun', 'Tebak angka', 'Dengar angkanya lalu cari, atau hitung bendanya.', 'angka'],
   ['#/kelompok', '🧺', 'mf-ic--mint', 'Kelompokkan', 'Pilah benda sesuai warna atau jenisnya.', 'data'],
   ['#/pola', '🧩', 'mf-ic--coral', 'Urutan & pola', 'Urutkan angka, lalu tebak apa yang berulang.', 'urutan & pola'],
@@ -23,7 +24,7 @@ export default function Hub() {
   return (
     <div className="mf-wrap max-w-[960px] py-8 md:py-14">
       <header className="mb-8 grid justify-items-center text-center md:mb-12">
-        <motion.span className="mf-eyebrow" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>Pilih permainan · 2–5 tahun</motion.span>
+        <motion.span className="mf-eyebrow" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>Pilih permainan · 1–5 tahun</motion.span>
         <motion.h1 className="mf-h1 text-[clamp(34px,5vw,56px)]" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
           Mau main <span className="mf-hl">apa</span> hari ini?
         </motion.h1>

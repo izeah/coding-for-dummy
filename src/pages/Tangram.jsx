@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Bito, Burst, GameShell, pick, say, sfx, shuffle } from '../ui.jsx'
+import { Bito, Burst, GameShell, SPARK, pick, say, sfx, shuffle } from '../ui.jsx'
 import { FIGS } from './tangramData.js'
 
 /* Tangram: potongan berwarna (sudah menghadap benar, tanpa putar) diseret ke siluet gelap.
@@ -190,6 +190,83 @@ const DECO = {
   ),
 }
 
+/* ---------- animasi "hidup" setelah semua potongan pas ----------
+   Urutannya: gambar membal (pop), kilau menyapu, lalu gambar bergerak sesuai bendanya (ikan berenang, kelinci melompat,
+   roket menyala) berulang sampai ronde berganti. Partikel di HIDUP memakai koordinat petak, sama seperti DECO. */
+const ALIVE = {
+  kucing: { animate: { rotate: [0, -5, 5, -3, 0], y: [0, -3, 0, 0, 0] }, transition: { duration: 1.3 } },
+  ikan: { animate: { x: [0, 6, 0, -6, 0], rotate: [0, 4, 0, -4, 0] }, transition: { duration: 2 } },
+  bebek: { animate: { rotate: [-6, 6, -6], y: [0, -2, 0] }, transition: { duration: 0.9 } },
+  kelinci: { animate: { y: [0, -14, 0, 0], scaleY: [1, 1.06, 0.9, 1] }, transition: { duration: 0.9, times: [0, 0.4, 0.75, 1] } },
+  unta: { animate: { x: [-3, 3, -3], y: [0, -1.5, 0, -1.5, 0], rotate: [-1.5, 1.5, -1.5] }, transition: { duration: 1.6 } },
+  rumah: { animate: { scale: [1, 1.03, 1], y: [0, -1, 0] }, transition: { duration: 1.6 } },
+  perahu: { animate: { rotate: [-5, 5, -5], y: [0, 2, 0] }, transition: { duration: 2 } },
+  pesawat: { animate: { x: [0, 8, 0, -4, 0], y: [0, -6, 0, -3, 0], rotate: [-3, 3, -3] }, transition: { duration: 2.4 } },
+  roket: { animate: { y: [0, -1, 0, -12, -12, 0], x: [0, -0.8, 0.8, 0, 0, 0] }, transition: { duration: 2.4, times: [0, 0.1, 0.2, 0.5, 0.75, 1] } },
+  istana: { animate: { scale: [1, 1.025, 1] }, transition: { duration: 1.4 } },
+}
+const loop = (t, extra = {}) => ({ repeat: Infinity, ease: 'easeInOut', ...t, ...extra })
+const Heart = ({ x, y, d }) => (
+  <motion.path
+    d={`M${x} ${y + 0.35}c-.6-.45-.9-.75-.9-1.05a.45.45 0 0 1 .9-.2a.45.45 0 0 1 .9.2c0 .3-.3.6-.9 1.05z`}
+    fill="var(--mf-coral)" initial={{ opacity: 0 }}
+    animate={{ y: [0, -2.4], opacity: [0, 1, 0], scale: [0.6, 1.2] }} style={FB}
+    transition={{ repeat: Infinity, duration: 1.6, delay: d }}
+  />
+)
+const Puff = ({ x, y, dx = 0, dy = -2.2, r = 0.45, d = 0, fill = CREAM, dur = 1.6 }) => (
+  <motion.circle cx={x} cy={y} r={r} fill={fill} initial={{ opacity: 0 }}
+    animate={{ x: [0, dx], y: [0, dy], opacity: [0, 0.85, 0], scale: [0.5, 1.6] }} style={FB}
+    transition={{ repeat: Infinity, duration: dur, delay: d, ease: 'easeOut' }} />
+)
+const Note = ({ x, y, d }) => (
+  <motion.text x={x} y={y} fontSize="1.1" fontWeight="800" fill="var(--mf-ungu-2)" initial={{ opacity: 0 }}
+    animate={{ y: [0, -2], x: [0, 0.8], opacity: [0, 1, 0] }} transition={{ repeat: Infinity, duration: 1.5, delay: d }}>♪</motion.text>
+)
+function Firework({ x, y, d, c }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      {Array.from({ length: 8 }, (_, k) => {
+        const a = (k / 8) * Math.PI * 2
+        return (
+          <motion.circle key={k} r=".18" fill={c} initial={{ opacity: 0 }}
+            animate={{ cx: [0, Math.cos(a) * 1.4], cy: [0, Math.sin(a) * 1.4], opacity: [0, 1, 0] }}
+            transition={{ repeat: Infinity, duration: 1.1, delay: d, repeatDelay: 0.6, ease: 'easeOut' }} />
+        )
+      })}
+    </g>
+  )
+}
+const HIDUP = {
+  kucing: <>{[0, 0.55, 1.1].map((d, i) => <Heart key={i} x={3 + i} y={1.2} d={d} />)}</>,
+  ikan: <>{[0, 0.5, 1].map((d, i) => <Puff key={i} x={-0.6 + i * 0.2} y={3.4} dy={-3} r={0.25} d={d} fill="none" />)}
+    {[0, 0.5, 1].map((d, i) => <motion.circle key={`b${i}`} cx={-0.6} cy={3.4} r=".25" fill="none" stroke="var(--mf-ungu)" strokeWidth=".1" initial={{ opacity: 0 }} animate={{ cy: [3.4, 0], opacity: [0, 1, 0] }} transition={{ repeat: Infinity, duration: 1.5, delay: d }} />)}</>,
+  bebek: <>{[0, 0.6].map((d, i) => <Note key={i} x={9.2} y={1.6} d={d} />)}</>,
+  kelinci: <>{[-1, 1].map((s, i) => <Puff key={i} x={4} y={10.1} dx={s * 1.8} dy={-0.4} r={0.35} d={0.5} dur={0.9} />)}</>,
+  unta: <>{[0, 0.4, 0.8].map((d, i) => <Puff key={i} x={1.5} y={9} dx={-1.6} dy={-0.6} r={0.3} d={d} fill="#EAD08C" dur={1.2} />)}</>,
+  rumah: <>
+    {[0, 0.55, 1.1].map((d, i) => <Puff key={i} x={5.6} y={1.6} dx={0.8} dy={-2.6} r={0.4} d={d} dur={1.7} />)}
+    <motion.rect x="4.4" y="5" width="1.2" height="1.2" rx=".1" fill="var(--mf-sun)" animate={{ opacity: [0, 0.75, 0.75, 0] }} transition={loop({ duration: 2.4 })} />
+    <motion.rect x="6.5" y="6.4" width="1" height="1" rx=".1" fill="var(--mf-sun)" animate={{ opacity: [0, 0, 0.75, 0] }} transition={loop({ duration: 2.4 })} />
+  </>,
+  perahu: <>{[1, 3.5, 6].map((x, i) => <motion.path key={i} d={`M${x} 8.1q.5 -.5 1 0`} fill="none" stroke={CREAM} strokeWidth=".16" strokeLinecap="round" animate={{ opacity: [0, 1, 0], x: [0, -0.8] }} transition={loop({ duration: 1.4, delay: i * 0.4 })} />)}</>,
+  pesawat: <>{[[2, 0], [6.6, 1.1]].map(([y, d], i) => (
+    <motion.g key={i} initial={{ x: 11 }} animate={{ x: [11, -3] }} transition={{ repeat: Infinity, duration: 2.2, delay: d, ease: 'linear' }}>
+      <ellipse cx="0" cy={y} rx="1" ry=".45" fill={CREAM} opacity=".85" /><ellipse cx=".7" cy={y - 0.25} rx=".6" ry=".45" fill={CREAM} opacity=".85" />
+    </motion.g>
+  ))}</>,
+  roket: <>
+    <motion.polygon points="3.3,10 4.7,10 4,12.4" fill="var(--mf-sun)" style={{ transformBox: 'fill-box', transformOrigin: '50% 0%' }} animate={{ scaleY: [0.7, 1.3, 0.8, 1.2], opacity: [0.9, 1, 0.9] }} transition={loop({ duration: 0.3 })} />
+    <motion.polygon points="3.6,10 4.4,10 4,11.4" fill="var(--mf-coral)" style={{ transformBox: 'fill-box', transformOrigin: '50% 0%' }} animate={{ scaleY: [1.2, 0.7, 1.3] }} transition={loop({ duration: 0.25 })} />
+    {[0, 0.3, 0.6].map((d, i) => <Puff key={i} x={4} y={11.6} dx={(i - 1) * 1.6} dy={1.2} r={0.4} d={d} dur={1} />)}
+  </>,
+  istana: <>
+    <Firework x={1.5} y={-1.8} d={0} c="var(--mf-sun)" />
+    <Firework x={8.5} y={-1.6} d={0.5} c="var(--mf-mint)" />
+    <Firework x={5} y={0.6} d={1} c="var(--mf-coral)" />
+  </>,
+}
+
 function Susun({ round, onWin, mode }) {
   const fig = FIGS[mode][round]
   const [L] = useState(() => layout(fig))
@@ -321,7 +398,17 @@ function Susun({ round, onWin, mode }) {
               />
             )}
 
-            {/* potongan berwarna */}
+            {/* potongan berwarna; setelah semuanya pas, potongan + hiasan dibungkus satu grup yang "hidup" */}
+            <motion.g
+              style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}
+              animate={done ? { scale: [1, 1.14, 0.94, 1.04, 1], y: [0, -6, 0, -2, 0] } : { scale: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.1 }}
+            >
+            <motion.g
+              style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}
+              animate={done ? ALIVE[fig.id]?.animate ?? { y: [0, -4, 0] } : { x: 0, y: 0, rotate: 0, scale: 1, scaleY: 1 }}
+              transition={done ? loop(ALIVE[fig.id]?.transition ?? { duration: 1 }, { delay: 0.9 }) : { duration: 0.2 }}
+            >
             {vis.map((i) => {
               const p = L.ps[i], on = slotOf[i] >= 0
               return (
@@ -338,10 +425,32 @@ function Susun({ round, onWin, mode }) {
             })}
 
             {done && (
-              <g transform={`translate(${L.ox} ${L.oy}) scale(${L.s})`} pointerEvents="none">
-                <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }}>{DECO[fig.id]}</motion.g>
-              </g>
+              <>
+                {/* kilau menyapu sekali, terpotong rapi mengikuti siluet */}
+                <clipPath id={`tg-kilau-${fig.id}`}>{L.ps.map((p, j) => <polygon key={j} points={str(p.pts)} />)}</clipPath>
+                <g clipPath={`url(#tg-kilau-${fig.id})`} pointerEvents="none">
+                  <g transform="skewX(-20)">
+                    <motion.rect
+                      y="-20" width="12" height={H + 40} fill="#fff" opacity=".55"
+                      initial={{ x: -40 }} animate={{ x: [-40, 160] }} transition={{ delay: 0.5, duration: 0.9, ease: 'easeInOut', repeat: Infinity, repeatDelay: 2.4 }}
+                    />
+                  </g>
+                </g>
+                <g transform={`translate(${L.ox} ${L.oy}) scale(${L.s})`} pointerEvents="none">
+                  <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }}>{DECO[fig.id]}</motion.g>
+                  <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.3 }}>{HIDUP[fig.id]}</motion.g>
+                </g>
+              </>
             )}
+            </motion.g>
+            </motion.g>
+            {done && [[12, 18], [88, 22], [16, 60], [84, 56], [50, 8]].map(([x, y], k) => (
+              <g key={k} transform={`translate(${x - 2.5} ${y - 2.5}) scale(.25)`} pointerEvents="none">
+                <motion.path d={SPARK} fill={['var(--mf-sun)', 'var(--mf-mint)', 'var(--mf-coral)', 'var(--mf-ungu)', 'var(--mf-sun)'][k]}
+                  initial={{ scale: 0 }} animate={{ scale: [0, 1.4, 0.8, 1.2], rotate: [0, 90, 180] }} style={FB}
+                  transition={{ delay: 0.4 + k * 0.12, duration: 1.4, repeat: Infinity, repeatType: 'reverse' }} />
+              </g>
+            ))}
           </svg>
           {!done && L.ps.map((p, i) => {
             // kotak sentuh: seukuran potongan + 2 satuan di tiap sisi, minimal 15 satuan (±46 px di HP terkecil), di tengah potongan

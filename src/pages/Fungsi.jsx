@@ -2,18 +2,28 @@ import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { GameShell, pick, say, sfx, shuffle } from '../ui.jsx'
 import { sleep } from './Robot.jsx'
-import { GERAK, Panggung, TombolGerak } from './Ulang.jsx'
+import { GERAK, Panggung, TombolGerak, acakGerak, tombolGerak } from './Ulang.jsx'
 
-const KEYS = Object.keys(GERAK)
 const F = 'andalan' // baris program yang memanggil gerakan andalan
 const NAMA = 'joget bito'
 
-/* Isi andalan: 2 gerakan, kecuali ronde 3 & 5: 3 gerakan.
-   Program: [andalan, andalan] · [andalan, x, andalan] · [andalan, andalan] · [x, andalan, andalan] · [andalan, x, andalan]. */
+/* Randomizer: isi andalan (2 gerakan, ronde 3 & 5: 3), gerakan sisipan, bentuk program, tombol pengecoh, dan warna panggung
+   diacak tiap ronde. Bentuk program diambil acak dari kumpulan pola sesuai tingkat ronde:
+   ronde awal cukup [andalan, andalan], ronde belakang ada gerakan biasa di antara panggilan atau tiga kali panggilan. */
+const POLA = [
+  [[F, F], [F, F]],
+  [[F, 'x', F], [F, F, 'x'], ['x', F, F]],
+  [[F, F], [F, 'x', F]],
+  [['x', F, F], [F, 'x', F], [F, F, F]],
+  [[F, 'x', F], ['x', F, 'x', F], [F, F, 'x']],
+]
 function makeRound(round) {
-  const def = shuffle(KEYS).slice(0, round === 2 || round === 4 ? 3 : 2)
-  const x = KEYS[pick(3) - 1]
-  return { def, prog: [[F, F], [F, x, F], [F, F], [x, F, F], [F, x, F]][round] }
+  const def = acakGerak(round === 2 || round === 4 ? 3 : 2, round)
+  const x = acakGerak(1, round)[0]
+  const pola = POLA[round][pick(POLA[round].length) - 1]
+  const prog = pola.map((k) => (k === 'x' ? x : k))
+  const keys = tombolGerak([...def, x], Math.max(3, Math.min(4, new Set([...def, x]).size + 1)))
+  return { def, prog, keys }
 }
 
 /* Program diratakan jadi daftar gerakan. Tiap langkah tahu baris program (line) dan baris isi andalan (inner, -1 = bukan panggilan). */
@@ -92,9 +102,9 @@ function Ikut({ round, onWin }) {
   return (
     <div className="mx-auto grid max-w-[640px] gap-3 md:gap-5">
       <Judul />
-      <Panggung t={t} last={t > 0 ? steps[t - 1].m : null} done={done} h="h-[clamp(96px,24vw,140px)]" />
+      <Panggung t={t} last={t > 0 ? steps[t - 1].m : null} done={done} />
       <Kartu def={q.def} prog={q.prog} cur={done ? null : cur} />
-      <TombolGerak keys={KEYS} onTap={tap} wrong={wrong} disabled={done} />
+      <TombolGerak keys={q.keys} onTap={tap} wrong={wrong} disabled={done} />
       <p className="text-center">
         <span className="mf-note text-[20px]">{done ? 'jogetnya selesai!' : wrong ? 'lihat kartunya lagi, ya' : cur.inner >= 0 ? `sekarang isi ${NAMA}` : 'ikuti programnya'}</span>
       </p>
@@ -136,7 +146,7 @@ function Buat({ round, onWin }) {
       setAnim((a) => ({ t: a.t + 1, last: steps[i].m }))
       sfx('benar', i)
       say(`gerak-${steps[i].m}`)
-      await sleep(750)
+      await sleep(1100) // cukup waktu untuk Bito 3D menyelesaikan gerakannya
       if (!alive.current) return
     }
     setCur(null); setDone(true)
@@ -146,9 +156,9 @@ function Buat({ round, onWin }) {
   return (
     <div className="mx-auto grid max-w-[640px] gap-3 md:gap-5">
       <Judul />
-      <Panggung t={anim.t} last={anim.last} done={done} h="h-[clamp(96px,24vw,140px)]" />
+      <Panggung t={anim.t} last={anim.last} done={done} />
       <Kartu def={def} slots={slots} prog={q.prog} cur={cur} />
-      <TombolGerak keys={KEYS} onTap={tambah} disabled={running || full} />
+      <TombolGerak keys={q.keys} onTap={tambah} disabled={running || full} />
       <div className="flex items-center justify-center gap-3">
         <button className="mf-btn mf-btn--md mf-btn--dashed px-4" type="button" onClick={() => setDef((d) => d.slice(0, -1))} disabled={running || !def.length}>⌫ Hapus</button>
         <motion.button

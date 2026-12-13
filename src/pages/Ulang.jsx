@@ -1,15 +1,34 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
-import { Bito, Burst, GameShell, SHAKE, pick, say, sfx, shuffle } from '../ui.jsx'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Bito, Burst, GameShell, SHAKE, pick, say, sfx, shuffle, teks } from '../ui.jsx'
+
+const Bito3D = lazy(() => import('../three/Bito3D.jsx')) // Three.js hanya dimuat di halaman yang memakai panggung
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// Gerakan joget. Suara: gerak-<kunci> ("Tepuk!"). `move` = cara Bito bergerak. Dipakai juga di Gerakan andalan.
+// Gerakan joget. Suara: gerak-<kunci> ("Tepuk!"). Bito 3D memeragakan tiap gerakan sungguhan (lihat three/Bito3D.jsx).
+// Dipakai juga di Gerakan andalan. Gerakan baru (putar, lambai, goyang, jongkok) belum punya rekaman: diucapkan suara perangkat.
 export const GERAK = {
-  tepuk: { emoji: '👏', label: 'Tepuk', tone: 'var(--mf-sun)', move: { y: [0, -6, 0], scale: [1, 1.08, 1] } },
-  hentak: { emoji: '🦶', label: 'Hentak', tone: 'var(--mf-coral)', move: { y: [0, 5, 0], scaleY: [1, 0.84, 1], rotate: [0, -6, 6, 0] } },
-  lompat: { emoji: '🦘', label: 'Lompat', tone: 'var(--mf-mint)', move: { y: [0, -36, 0], scaleY: [1, 1.08, 1] } },
+  tepuk: { emoji: '👏', label: 'Tepuk', tone: 'var(--mf-sun)' },
+  hentak: { emoji: '🦶', label: 'Hentak', tone: 'var(--mf-coral)' },
+  lompat: { emoji: '🦘', label: 'Lompat', tone: 'var(--mf-mint)' },
+  putar: { emoji: '🌀', label: 'Putar', tone: 'var(--mf-ungu)' },
+  lambai: { emoji: '👋', label: 'Lambai', tone: 'var(--mf-blush)' },
+  goyang: { emoji: '💃', label: 'Goyang', tone: 'var(--mf-sun)' },
+  jongkok: { emoji: '🧎', label: 'Jongkok', tone: 'var(--mf-mint)' },
 }
+teks({ 'gerak-putar': 'Putar!', 'gerak-lambai': 'Lambai!', 'gerak-goyang': 'Goyang!', 'gerak-jongkok': 'Jongkok!' })
+const DASAR = ['tepuk', 'hentak', 'lompat'] // gerakan inti yang sudah punya rekaman suara
+// pilih n gerakan acak; ronde awal hanya dari gerakan inti, ronde belakang boleh gerakan baru
+export const acakGerak = (n, round = 4) => shuffle(round < 2 ? DASAR : Object.keys(GERAK)).slice(0, n)
+// tombol: gerakan yang dipakai + pengecoh acak sampai `n` tombol, urutannya mengikuti GERAK supaya tidak melompat-lompat
+export const tombolGerak = (pakai, n) => {
+  const set = new Set(pakai)
+  for (const k of shuffle(Object.keys(GERAK))) { if (set.size >= n) break; set.add(k) }
+  return Object.keys(GERAK).filter((k) => set.has(k))
+}
+
+const PANGGUNG = [0x26356e, 0x6b4ee6, 0x1b2346, 0xc94a36] // warna lantai panggung, diacak tiap ronde
 
 /* Kotak angka di kartu "ulangi … kali": kosong (?) sampai angkanya dipilih */
 function Slot({ n }) {
@@ -64,25 +83,34 @@ function LoopCard({ count, body, at = -1, done = 0 }) {
   )
 }
 
-/* Panggung joget: Bito bergerak tiap `t` berganti, ikon gerakannya muncul di samping */
-export function Panggung({ t, last, done, h = 'h-[clamp(116px,30vw,160px)]' }) {
-  return (
-    <div className={`mf-viz relative grid place-items-center ${h}`} aria-label={last ? `Bito ${GERAK[last].label.toLowerCase()}` : 'Bito siap joget'}>
-      <motion.div key={t} className="w-[clamp(64px,17vw,96px)]" animate={last ? GERAK[last].move : undefined} transition={{ duration: 0.45 }}>
+/* Panggung joget: Bito 3D memeragakan gerakan `last` tiap `t` berganti. Nama gerakannya muncul sebagai label.
+   Tanpa WebGL (atau selagi Three.js dimuat) yang tampil Bito 2D. */
+export function Panggung({ t, last, done, h = 'h-[clamp(210px,54vw,300px)]' }) {
+  const [warna] = useState(() => PANGGUNG[pick(PANGGUNG.length) - 1])
+  const datar = (
+    <div className="absolute inset-0 grid place-items-center">
+      <motion.div key={t} className="w-[clamp(64px,17vw,96px)]" animate={last ? { y: [0, -24, 0] } : undefined} transition={{ duration: 0.45 }}>
         <Bito size="100%" happy={t > 0} />
       </motion.div>
+    </div>
+  )
+  return (
+    <div className={`mf-viz relative overflow-hidden ${h}`} aria-label={last ? `Bito ${GERAK[last].label.toLowerCase()}` : 'Bito siap joget'}>
+      <Suspense fallback={datar}>
+        <Bito3D cue={{ k: last, t }} senang={done} warna={warna} className="absolute inset-0" fallback={datar} />
+      </Suspense>
       <AnimatePresence>
         {last && (
           <motion.span
             key={t}
-            className="pointer-events-none absolute right-[18%] top-[14%] text-[clamp(34px,9vw,46px)] leading-none"
-            initial={{ scale: 0, opacity: 0, y: 12, rotate: -30 }}
-            animate={{ scale: 1, opacity: 1, y: 0, rotate: 0 }}
+            className="mf-bubble pointer-events-none absolute left-3 top-3 font-display text-[clamp(16px,4.4vw,22px)] font-bold"
+            initial={{ scale: 0, opacity: 0, rotate: -20 }}
+            animate={{ scale: 1, opacity: 1, rotate: -4 }}
             exit={{ scale: 0.5, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 16 }}
             aria-hidden="true"
           >
-            {GERAK[last].emoji}
+            {GERAK[last].label}!
           </motion.span>
         )}
       </AnimatePresence>
@@ -94,7 +122,7 @@ export function Panggung({ t, last, done, h = 'h-[clamp(116px,30vw,160px)]' }) {
 /* Tombol tepuk / hentak / lompat. `wrong` = { k, n } membuat tombol itu bergoyang. */
 export function TombolGerak({ keys, onTap, wrong, disabled }) {
   return (
-    <div className={`grid gap-3 ${keys.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+    <div className={`grid gap-3 ${keys.length === 3 ? 'grid-cols-3' : keys.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'}`}>
       {keys.map((k) => (
         <motion.button
           key={wrong?.k === k ? `${k}-${wrong.n}` : k}
@@ -143,12 +171,12 @@ export function NumBtn({ k, onClick, disabled, dim, chosen, label = `Angka ${k}`
 }
 
 /* ---------- 1. Joget: anak jadi "komputer" yang menjalankan loop ----------
-   Ronde 1–2: 1 gerakan × 2–4 · ronde 3: 2 gerakan × 2 · ronde 4–5: 2 gerakan × 2–3, tombolnya jadi 3. */
+   Ronde 1–2: 1 gerakan × 2–4 · ronde 3: 2 gerakan × 2 · ronde 4–5: 2 gerakan × 2–3, tombolnya jadi 3–4.
+   Gerakan, jumlah putaran, pengecoh, dan warna panggung diacak tiap ronde; ronde 3 ke atas memakai gerakan baru juga. */
 function jogetRound(round) {
-  const keys = shuffle(Object.keys(GERAK))
-  const body = round < 2 ? [keys[0]] : [keys[0], keys[1]]
+  const body = acakGerak(round < 2 ? 1 : 2, round)
   const count = round < 2 ? round + 1 + pick(2) : round === 2 ? 2 : 1 + pick(2)
-  const btns = Object.keys(GERAK).filter((k) => round >= 3 || k === keys[0] || k === keys[1]) // urutan tombol selalu sama
+  const btns = tombolGerak(body, round < 3 ? 2 + (round > 0) : 3 + (round > 3))
   return { body, count, btns }
 }
 
@@ -202,13 +230,13 @@ function Joget({ round, onWin }) {
 /* ---------- 2. Ulangi langkah: anak menulis loop, pilih berapa kali Bito maju ----------
    Jarak ke benda: ronde 1–2: 2–3 petak · ronde 3–4: 3–4 · ronde 5: 4–5. */
 const PETAK = 7 // petak 0–6, Bito mulai di petak 0
-const BENDA = ['🍎', '⭐', '🎈', '🍓', '🦋']
+const BENDA = ['🍎', '⭐', '🎈', '🍓', '🦋', '🍌', '🧸', '🍪', '🌸', '🚗', '🐣', '🍩'] // diacak tiap ronde
 const MAJU = { emoji: '👣', label: 'Maju' }
 
 function langkahRound(round) {
   const d = [2, 2, 3, 3, 4][round] + pick(2) - 1
   const lain = shuffle([d - 2, d - 1, d + 1, d + 2].filter((n) => n >= 1 && n < PETAK)).slice(0, 2)
-  return { d, item: BENDA[round], opts: [d, ...lain].sort((a, b) => a - b) }
+  return { d, item: BENDA[pick(BENDA.length) - 1], opts: [d, ...lain].sort((a, b) => a - b) }
 }
 
 function Jalur({ q, pos, won }) {

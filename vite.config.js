@@ -8,19 +8,22 @@ const files = (d) => { try { return readdirSync(`public/${d}`).filter((f) => !f.
 
 // Daftar file yang di-cache service worker supaya aplikasi jalan offline: hasil build + isi public/suara, musik, sfx, dan preview.
 // audio-ada.json = musik dan sfx yang sudah ada, supaya aplikasi tidak meminta file yang belum dibuat (tanpa 404 di console).
+// suara bicara ikut didaftar supaya kata yang belum direkam langsung memakai suara bawaan perangkat, tanpa 404
+const audioAda = () => [...files('musik'), ...files('sfx'), ...files('suara'), ...files('kata/suara-hewan')]
+
 const swAssets = () => ({
   name: 'sw-assets',
   generateBundle(_, bundle) {
     const list = [
       ...Object.keys(bundle).filter((f) => !f.endsWith('.map')).map((f) => `/${f}`),
-      ...['suara', 'musik', 'sfx', 'preview'].flatMap((d) => files(d).map((f) => `/${f}`)),
+      ...['suara', 'musik', 'sfx', 'preview', 'kata/gambar', 'kata/suara-hewan'].flatMap((d) => files(d).map((f) => `/${f}`)),
       '/audio-ada.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
     ]
     this.emitFile({ type: 'asset', fileName: 'sw-assets.json', source: JSON.stringify(list) })
-    this.emitFile({ type: 'asset', fileName: 'audio-ada.json', source: JSON.stringify([...files('musik'), ...files('sfx')]) })
+    this.emitFile({ type: 'asset', fileName: 'audio-ada.json', source: JSON.stringify(audioAda()) })
   },
   configureServer(server) { // mode dev: daftar dibaca ulang tiap diminta, jadi file baru langsung terbaca
-    server.middlewares.use('/audio-ada.json', (_, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify([...files('musik'), ...files('sfx')])) })
+    server.middlewares.use('/audio-ada.json', (_, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(audioAda())) })
   },
 })
 

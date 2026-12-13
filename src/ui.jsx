@@ -39,10 +39,14 @@ const decode = (data) => {
   decoding = run.catch(() => {})
   return run
 }
-const load = (name) => (buffers[name] ??= fetch(`/suara/${name}.mp3`)
+const load = (name) => (buffers[name] ??= adaSuara(name)
+  .then((ok) => (ok ? fetch(`/suara/${name}.mp3`) : Promise.reject(new Error('belum ada'))))
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() })
   .then(decode)
-  .catch((e) => { delete buffers[name]; console.warn(`[suara] ${name}.mp3 gagal dimuat (${e?.message ?? e}), lihat SUARA.md`); return null }))
+  .catch((e) => { delete buffers[name]; if (e?.message !== 'belum ada') console.warn(`[suara] ${name}.mp3 gagal dimuat (${e?.message ?? e}), lihat SUARA.md`); return null }))
+
+// suara bicara yang belum direkam (mis. kata baru) dilewati tanpa permintaan ke server; ucap() jadi gantinya
+const adaSuara = (name) => ada.then((l) => !l || !l.some((f) => f.startsWith('suara/')) || l.includes(`suara/${name}.mp3`))
 
 // Musik dan sfx baru dibuat Faiz belakangan: daftar file yang ada (audio-ada.json, dibuat plugin di vite.config.js)
 // dicek dulu supaya file yang belum ada tidak diminta ke server (tanpa 404 di console). Gagal sekali = diam, tidak diulang.
@@ -69,7 +73,7 @@ for (const ev of ['touchend', 'pointerdown', 'click', 'keydown']) addEventListen
 export const sound = {
   get muted() { return muted },
   toggle() { muted = !muted; if (muted) sound.stop(); return muted },
-  stop() { token++; try { src?.stop() } catch { /* sudah berhenti */ } duck('say', false); for (const h of [...live]) h.stop(0.1) },
+  stop() { token++; try { src?.stop() } catch { /* sudah berhenti */ } window.speechSynthesis?.cancel(); duck('say', false); for (const h of [...live]) h.stop(0.1) },
 }
 
 /* Tunggu sampai suara terakhir (dan semua sambungannya) selesai. Dibatasi 6 detik: AudioContext yang
@@ -80,7 +84,40 @@ export const idle = () => Promise.race([
 ])
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-/* Putar satu atau beberapa file berurutan, mis. say('angka-3', 'selesai-3'). Panggilan baru memotong yang lama. */
+/* ---------- suara bawaan perangkat (Web Speech API) untuk kata yang belum punya rekaman ----------
+   Dipakai game Kenal kata (600 kata) dan bahan/gerakan baru. Bahasa Indonesia (id-ID), sedikit lambat dan tinggi supaya
+   ramah anak. Rekaman MP3 dengan nama yang sama di public/suara/ selalu didahulukan (lihat SUARA.md). */
+const TEKS = {} // nama klip -> kalimat cadangan
+export const teks = (map) => Object.assign(TEKS, map)
+let voice
+const pickVoice = () => {
+  const vs = window.speechSynthesis?.getVoices() ?? []
+  voice = vs.find((v) => v.lang === 'id-ID' && /google|female|wanita|damayanti/i.test(v.name)) ?? vs.find((v) => v.lang?.replace('_', '-').startsWith('id')) ?? null
+}
+if (typeof window !== 'undefined' && window.speechSynthesis) { pickVoice(); window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice) }
+function speak(text, cancelled) {
+  const ss = window.speechSynthesis
+  if (!ss || muted) return Promise.resolve()
+  return new Promise((done) => {
+    ss.cancel()
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'id-ID'
+    if (voice) u.voice = voice
+    u.rate = 0.85
+    u.pitch = 1.25
+    const end = () => { clearInterval(iv); clearTimeout(cap); done() }
+    u.onend = end
+    u.onerror = end
+    const iv = setInterval(() => { if (cancelled()) { ss.cancel(); end() } }, 100)
+    const cap = setTimeout(end, 1500 + text.length * 160) // beberapa browser tidak pernah memanggil onend
+    ss.speak(u)
+  })
+}
+/* Ucapkan teks bebas (tanpa rekaman), ikut antrean say(): memotong suara lain dan bisa ditunggu dengan idle(). */
+export const ucap = (...texts) => say(...texts.map((t) => ({ teks: t })))
+
+/* Putar satu atau beberapa file berurutan, mis. say('angka-3', 'selesai-3'). Panggilan baru memotong yang lama.
+   Selain nama file, boleh { teks: '...' } untuk kalimat tanpa rekaman. */
 export const say = (...names) => (last = play(names))
 async function play(names) {
   if (muted) return
@@ -88,9 +125,17 @@ async function play(names) {
   try { src?.stop() } catch { /* sudah berhenti */ }
   duck('say', true)
   for (const name of names) {
-    const buf = (await load(name)) ?? (await load(name)) // gagal sekali: coba muat ulang satu kali
+    // { teks } = kalimat tanpa rekaman: langsung diucapkan suara bawaan perangkat
+    const text = typeof name === 'object' ? name.teks : null
+    const file = typeof name === 'object' ? name.file : null // { file: 'kata/suara-hewan/kucing' } = file di luar public/suara (boleh belum ada)
+    const buf = file ? await loadQuiet(file.slice(0, file.lastIndexOf('/')), file.slice(file.lastIndexOf('/') + 1))
+      : text ? null : (await load(name)) ?? ((await adaSuara(name)) ? await load(name) : null) // gagal sekali: coba muat ulang satu kali (kecuali memang belum direkam)
     if (my !== token) return
-    if (!buf) continue
+    if (!buf) {
+      const t = text ?? TEKS[name]
+      if (t) { await speak(t, () => my !== token); if (my !== token) return }
+      continue
+    }
     const c = audio()
     await Promise.race([c.resume().catch(() => {}), sleep(400)]) // belum ada sentuhan: jangan menunggu selamanya
     if (my !== token) return
@@ -128,6 +173,46 @@ export const ding = (step = 0) => tone(523.25 * 2 ** (([0, 2, 4, 7, 9][step % 5]
 export const buzz = () => tone(196, 0.25, 'sine')
 // tiga nada naik untuk jawaban benar
 export const cheer = () => [0, 2, 4].forEach((s, i) => setTimeout(() => ding(s), i * 110))
+
+/* Efek sintetis pendek untuk gerakan Bito 3D (tidak butuh file): tepuk = semburan derau, hentak = dentum rendah,
+   lompat = "boing" naik, mendarat = tap pelan, putar = desir. Ikut tombol mute suara. */
+let noiseBuf
+export function efek(kind) {
+  if (muted) return
+  try {
+    const c = audio(), t = c.currentTime
+    c.resume()
+    const g = c.createGain()
+    g.connect(c.destination)
+    if (kind === 'tepuk' || kind === 'putar') {
+      noiseBuf ??= (() => { const b = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b })()
+      const n = c.createBufferSource(), f = c.createBiquadFilter()
+      n.buffer = noiseBuf
+      f.type = 'bandpass'
+      f.frequency.value = kind === 'tepuk' ? 1400 : 900
+      f.Q.value = kind === 'tepuk' ? 0.9 : 0.6
+      const dur = kind === 'tepuk' ? 0.12 : 0.45
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(kind === 'tepuk' ? 0.7 : 0.18, t + (kind === 'tepuk' ? 0.004 : 0.15))
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+      n.connect(f).connect(g)
+      n.start(t)
+      n.stop(t + dur + 0.02)
+      return
+    }
+    const o = c.createOscillator()
+    o.type = 'sine'
+    const [f0, f1, dur, vol] = { hentak: [120, 42, 0.32, 0.9], lompat: [220, 660, 0.28, 0.25], mendarat: [160, 70, 0.14, 0.45] }[kind] ?? [440, 440, 0.1, 0.2]
+    o.frequency.setValueAtTime(f0, t)
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+    o.connect(g)
+    o.start(t)
+    o.stop(t + dur + 0.02)
+  } catch { /* audio tidak tersedia, cukup diam */ }
+}
 
 /* ---------- efek suara: public/sfx/<nama>.mp3, cadangannya nada synth di atas (daftar: SUARA.md) ---------- */
 // Pemanggil cukup tulis sfx('benar', langkah). File ada = diputar (boleh tumpang tindih, langkah menaikkan nada
