@@ -9,6 +9,8 @@ import Kendaraan from '../kata/Kendaraan.jsx'
 import Tubuh from '../kata/Tubuh.jsx'
 
 const Planet3D = lazy(() => import('../three/Planet3D.jsx')) // Three.js dimuat hanya saat kartu planet besar tampil
+const Model3D = lazy(() => import('../three/Model3D.jsx')) // hewan, kendaraan, benda: model 3D beranimasi di kartu besar
+const ADA_3D = ['hewan', 'kendaraan', 'benda']
 
 /* Kenal kata (#/kata): kosakata bergambar untuk si kecil 1–3 tahun.
    Kenalan = satu gambar besar, diucapkan namanya (+ suara asli hewan), ketuk gambarnya untuk dengar lagi, geser/ketuk panah
@@ -40,8 +42,14 @@ const GERAK = [
 
 /* gambar kata: ilustrasi 3D (Fluent Emoji, MIT) untuk yang punya emoji; gambar SVG sendiri untuk benda angkasa, warna,
    buah dan kendaraan yang tidak punya emoji, dan anggota tubuh */
-export function Gambar({ item, hidup = true, tigaD = false, className = '' }) {
+export function Gambar({ item, hidup = true, tigaD = false, kat = null, className = '' }) {
   const [gagal, setGagal] = useState(false)
+  // kartu besar hewan, kendaraan, dan benda: model 3D yang bergerak; gambar 2D tampil selama memuat dan kalau 3D gagal
+  const katId = item.kat?.id ?? kat
+  if (tigaD && ADA_3D.includes(katId)) {
+    const datar = <Gambar item={item} hidup={hidup} className={className} />
+    return <Suspense fallback={datar}><Model3D item={item} kat={katId} className={className} fallback={datar} /></Suspense>
+  }
   if (item.warna) return <Warna item={item} hidup={hidup} className={className} />
   if (item.tubuh) return <Tubuh item={item} hidup={hidup} className={className} />
   if (item.gambar) return <Buah item={item} hidup={hidup} className={className} />
@@ -116,7 +124,13 @@ function useKategori(id) {
 /* ---------- mode Kenalan ---------- */
 function Kenalan({ kat }) {
   const deck = useMemo(() => tumpukan(kat.id, kat.items.length), [kat])
-  const [i, setI] = useState(() => deck.now)
+  const [i, setI] = useState(() => {
+    if (import.meta.env.DEV) { // mode dev saja: ?kata=helikopter membuka kata itu dulu (untuk cek tampilan)
+      const j = kat.items.findIndex((x) => x.nama === new URLSearchParams(location.search).get('kata'))
+      if (j >= 0) return j
+    }
+    return deck.now
+  })
   const [n, setN] = useState(0) // naik tiap kartu berganti: memicu gaya muncul baru
   const [aksi, setAksi] = useState({ k: 0, g: GERAK[0] })
   const [bicara, setBicara] = useState(false)
@@ -165,7 +179,7 @@ function Kenalan({ kat }) {
             <motion.span className="relative block size-[78%]" {...gaya.masuk}>
               <motion.span className="block size-full" animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}>
                 <motion.span key={aksi.k} className="block size-full" animate={aksi.k ? aksi.g : {}} transition={{ duration: 0.8 }}>
-                  <Gambar item={it} tigaD className="size-full drop-shadow-[0_8px_0_rgba(3,5,18,.18)]" />
+                  <Gambar item={it} tigaD kat={kat.id} className="size-full drop-shadow-[0_8px_0_rgba(3,5,18,.18)]" />
                 </motion.span>
               </motion.span>
             </motion.span>

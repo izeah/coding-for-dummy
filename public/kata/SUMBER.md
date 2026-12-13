@@ -103,3 +103,20 @@ ffmpeg -ss <mulai> -to <selesai> -i potongan.mp3 -af "silenceremove=start_period
 ```
 
 Nama file = nama kata huruf kecil, tanda baca jadi `-` (`slug()` di `src/kata/util.js`). Kata yang belum punya rekaman tetap bersuara lewat suara bawaan perangkat.
+
+## Model 3D di Kenal kata (hewan, kendaraan, benda di rumah)
+
+Gambar besar di Kenal kata untuk kategori hewan, kendaraan, dan benda di rumah adalah objek 3D Three.js yang bergerak (`src/three/Model3D.jsx`, resep per kata di `src/three/model/`). Gambar Fluent Emoji tetap tampil sebentar selama model dimuat, dan dipakai kalau perangkat tidak mendukung WebGL.
+
+| Paket | Sumber | Lisensi | Dipakai untuk |
+|---|---|---|---|
+| Car Kit | [kenney.nl/assets/car-kit](https://kenney.nl/assets/car-kit) | CC0 1.0 (domain publik) | mobil, taksi, polisi, ambulans, pemadam, truk sampah, traktor, gokart, dll. |
+| Train Kit | [kenney.nl/assets/train-kit](https://kenney.nl/assets/train-kit) | CC0 1.0 | lokomotif, kereta cepat, kereta listrik, trem, gerbong kayu |
+| Watercraft Kit | [kenney.nl/assets/watercraft-kit](https://kenney.nl/assets/watercraft-kit) | CC0 1.0 | kapal, kapal pesiar, perahu layar, perahu dayung, speedboat, kapal tunda |
+| Furniture Kit | [kenney.nl/assets/furniture-kit](https://kenney.nl/assets/furniture-kit) | CC0 1.0 | bak mandi, tempat tidur, kursi, sofa, toilet, pancuran, TV, lampu meja, tanaman pot, dll. |
+| Food Kit | [kenney.nl/assets/food-kit](https://kenney.nl/assets/food-kit) | CC0 1.0 | mangkuk, piring, sendok, garpu, pisau, sumpit |
+| Holiday Kit | [kenney.nl/assets/holiday-kit](https://kenney.nl/assets/holiday-kit) | CC0 1.0 | kereta luncur salju |
+
+File GLB yang dipakai saja disalin ke `public/model/kenney/<paket>/`, lengkap dengan `License.txt` tiap paket. Kenney tidak mewajibkan atribusi, tapi dicatat di sini.
+
+Paket hewan bergerak dari Quaternius (Ultimate Animated Animals, Farm Animals, Animated Fish, semuanya CC0) **belum bisa dipakai**: unduhannya lewat Google Drive selalu ditolak dengan "Quota exceeded", juga saat dicoba ulang lewat browser headless tanpa cookie. Karena itu semua 100 hewan, dan kendaraan atau benda yang tidak ada di paket Kenney, dibuat langsung dengan kode Three.js (bentuk dasar + animasi berjalan, berlari, terbang, berenang, melompat, dan animasi dipakai seperti lilin menyala dan kaleng buka-tutup). Kalau file paket Quaternius tersedia nanti, taruh GLB/FBX-nya di `public/model/quaternius/` dan ganti resep hewan yang bersangkutan di `src/three/model/hewan.js` dengan `glb`.
