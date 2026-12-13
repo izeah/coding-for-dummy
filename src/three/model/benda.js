@@ -573,10 +573,12 @@ async function bonekaBeruang({ muat }) {
   const hati = naik(() => tebal([[0, -0.1], [0.12, 0.03], [0.07, 0.1], [0, 0.05], [-0.07, 0.1], [-0.12, 0.03]], 0.04, unik('#FF6B8A', { buram: 1 }), [0, 0, 0], null, 0.02), 3, [0, 1.2, 0.2], { tinggi: 0.7, laju: 0.4 })
   return semua(grup(b, hati), (t) => { b.rotation.z = Math.sin(t * 2) * 0.12; b.position.y = Math.abs(Math.sin(t * 2)) * 0.06 })
 }
+// kotak tak terlihat: ikut dihitung saat mengukur model, supaya benda yang melompat tetap di dalam bingkai kamera
+function ruang(w, h, d, y = h / 2) { const m = kotak(w, h, d, bahan('#FFFFFF'), [0, y, 0], null, 0); m.visible = false; m.castShadow = false; return m }
 function bolaPantul(b, r = 0.4) {
   const bayang = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.2 }))
   bayang.rotation.x = -Math.PI / 2; bayang.position.y = 0.005
-  return hidup(grup(b, bayang), (t) => { const f = siklus(t, 1.1), y = 4 * f * (1 - f); b.position.y = r + y * 1.2; const tekan = f < 0.06 || f > 0.94 ? 0.82 : 1; b.scale.set(1 / Math.sqrt(tekan), tekan, 1 / Math.sqrt(tekan)); b.rotation.z = -t * 3; bayang.scale.setScalar(1 - y * 0.5) })
+  return hidup(grup(b, bayang, ruang(r * 2.4, r * 2 + 1.0, r * 2.4)), (t) => { const f = siklus(t, 1.1), y = 4 * f * (1 - f); b.position.y = r + y * 1.0; const tekan = f < 0.06 || f > 0.94 ? 0.82 : 1; b.scale.set(1 / Math.sqrt(tekan), tekan, 1 / Math.sqrt(tekan)); b.rotation.z = -t * 3; bayang.scale.setScalar(1 - y * 0.5) })
 }
 function bolaTekstur(gambar, kasar) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32), new THREE.MeshStandardMaterial({ map: kanvas(512, 256, gambar), roughness: kasar })); m.castShadow = true
@@ -603,7 +605,7 @@ function dadu() {
   const muka = (n) => kanvas(128, 128, (c) => { c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, 128, 128); c.fillStyle = n === 1 ? '#E8403A' : '#1E1F24'; const P = { 1: [[64, 64]], 2: [[34, 34], [94, 94]], 3: [[30, 30], [64, 64], [98, 98]], 4: [[34, 34], [94, 34], [34, 94], [94, 94]], 5: [[30, 30], [98, 30], [64, 64], [30, 98], [98, 98]], 6: [[34, 28], [94, 28], [34, 64], [94, 64], [34, 100], [94, 100]] }[n]; P.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, n === 1 ? 20 : 12, 0, TAU); c.fill() }) })
   const d = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), [1, 6, 2, 5, 3, 4].map((n) => new THREE.MeshStandardMaterial({ map: muka(n), roughness: 0.3 })))
   d.castShadow = true
-  return hidup(grup(d), (t) => { const u = Math.min(1, siklus(t, 2.4) / 0.6); d.position.set(-0.8 + u * 1.6, 0.3 + Math.abs(Math.sin(u * Math.PI * 3)) * 0.5 * (1 - u), 0); d.rotation.set(u * Math.PI * 2, u * Math.PI, -u * Math.PI * 2) })
+  return hidup(grup(d, ruang(2.2, 1.2, 0.8)), (t) => { const u = Math.min(1, siklus(t, 2.4) / 0.6); d.position.set(-0.8 + u * 1.6, 0.3 + Math.abs(Math.sin(u * Math.PI * 3)) * 0.5 * (1 - u), 0); d.rotation.set(u * Math.PI * 2, u * Math.PI, -u * Math.PI * 2) })
 }
 function balon() {
   const b = grup(bola(0.42, bahan('#E8403A', { kasar: 0.15 }), [0, 0, 0], [1, 1.2, 1]), kerucut(0.06, 0.08, bahan('#E8403A'), [0, -0.52, 0]), pipa([[0, -0.55, 0], [0.08, -1.0, 0], [-0.05, -1.5, 0]], 0.006, bahan('#FFFFFF')))

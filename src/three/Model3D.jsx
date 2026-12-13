@@ -96,6 +96,7 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
       } else obj = await r.buat({ muat: (p) => muat(`/model/${p}.glb`) }) // resep kode boleh memuat potongan model paket
       if (!hidup) return
       if (r.putar) obj.rotation.y = r.putar
+      try { obj.userData.tick?.(0, 0) } catch { /* animasi yang butuh panggung baru jalan di loop */ } // posisi awal bagian bergerak, supaya ukuran model benar
       const model = rapikan(obj, r.ukuran ?? 2)
       const pg = panggung(r.panggung ?? 'meja', r)
       if (pg.latar) scene.background = new THREE.Color(pg.latar)
@@ -119,7 +120,7 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
       const t0 = performance.now()
       let last = t0
       renderer.setAnimationLoop((now) => {
-        const t = ((now - t0) / 1000) * (diam ? 0.3 : 1), dt = Math.min(0.05, (now - last) / 1000)
+        const t = Math.max(0, (now - t0) / 1000) * (diam ? 0.3 : 1), dt = Math.min(0.05, (now - last) / 1000)
         last = now
         // setelah dilepas, kembali pelan ke sudut semula; kalau resep minta, model berputar pelan di tempat
         if (!drag && now - lepas > 1200) ekstra *= 0.96
