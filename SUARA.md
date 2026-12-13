@@ -428,7 +428,7 @@ Efek pendek di **`public/sfx/`** (MP3). Boleh tumpang tindih. Kalau file belum a
 
 ### 22. Kenal kata (1.400 file, terpasang)
 
-Rekaman kata ada di **`public/kata/suara/`**, bukan di `public/suara/`, dan tidak ikut di-cache saat aplikasi dipasang (service worker menyimpannya saat pertama diputar). Suara **Lunetta** (`uQyqjJGSy9EJK7ZcWe4B`), Eleven v4, flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w`, satu take. Tiap kata punya dua klip: `<kategori>-<nama>.mp3` ("Ini kucing! Kucing bunyinya, meong!") dan `<kategori>-<nama>-mana.mp3` ("Mana kucing?"). Naskahnya dibuat dari `src/kata/index.js`; cara memotong dan sumbernya ada di [public/kata/SUMBER.md](public/kata/SUMBER.md). Suara asli hewan (`public/kata/suara-hewan/<kunci>.mp3`) baru ada untuk 5 hewan (anjing, kucing, tikus, rubah, beruang), dari Wikimedia Commons.
+Rekaman kata ada di **`public/kata/suara/`**, bukan di `public/suara/`, dan tidak ikut di-cache saat aplikasi dipasang (service worker menyimpannya saat pertama diputar). Suara **Lunetta** (`uQyqjJGSy9EJK7ZcWe4B`), Eleven v4, flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w`, satu take. Tiap kata punya dua klip: `<kategori>-<nama>.mp3` ("Ini kucing! Kucing bunyinya, meong!") dan `<kategori>-<nama>-mana.mp3` ("Mana kucing?"). Naskahnya dibuat dari `src/kata/index.js`; cara memotong dan sumbernya ada di [public/kata/SUMBER.md](public/kata/SUMBER.md). Suara hewan (`public/kata/suara-hewan/<kunci>.mp3`) ada untuk ke-50 hewan: 5 rekaman asli dari Wikimedia Commons (anjing, kucing, tikus, rubah, beruang) dan 45 efek suara buatan AI dari ElevenLabs (`eleven_text_to_sound_v3`, satu generasi per hewan). Daftar lengkapnya ada di SUMBER.md.
 
 ## Pasang & cek
 
