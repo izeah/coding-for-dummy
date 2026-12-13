@@ -10,14 +10,14 @@ const files = (d) => { try { return readdirSync(`public/${d}`).filter((f) => !f.
 // audio-ada.json = musik dan sfx yang sudah ada, supaya aplikasi tidak meminta file yang belum dibuat (tanpa 404 di console).
 // rekaman Kenal kata (kata/suara, 1.400 file) tidak di-precache: service worker menyimpannya saat pertama diputar.
 // suara bicara ikut didaftar supaya kata yang belum direkam langsung memakai suara bawaan perangkat, tanpa 404
-const audioAda = () => [...files('musik'), ...files('sfx'), ...files('suara'), ...files('kata/suara-hewan'), ...files('kata/suara')]
+const audioAda = () => [...files('musik'), ...files('sfx'), ...files('suara'), ...files('kata/suara-hewan'), ...files('kata/suara-hewan-ai'), ...files('kata/suara')]
 
 const swAssets = () => ({
   name: 'sw-assets',
   generateBundle(_, bundle) {
     const list = [
       ...Object.keys(bundle).filter((f) => !f.endsWith('.map')).map((f) => `/${f}`),
-      ...['suara', 'musik', 'sfx', 'preview', 'kata/gambar', 'kata/suara-hewan'].flatMap((d) => files(d).map((f) => `/${f}`)),
+      ...['suara', 'musik', 'sfx', 'preview', 'kata/gambar', 'kata/suara-hewan', 'kata/suara-hewan-ai'].flatMap((d) => files(d).map((f) => `/${f}`)),
       '/audio-ada.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
     ]
     this.emitFile({ type: 'asset', fileName: 'sw-assets.json', source: JSON.stringify(list) })

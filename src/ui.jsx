@@ -128,7 +128,9 @@ async function play(names) {
     // { teks } = kalimat tanpa rekaman: langsung diucapkan suara bawaan perangkat
     const text = typeof name === 'object' ? name.teks : null
     const file = typeof name === 'object' ? name.file : null // { file: 'kata/suara-hewan/kucing' } = file di luar public/suara (boleh belum ada)
-    const buf = file ? await loadQuiet(file.slice(0, file.lastIndexOf('/')), file.slice(file.lastIndexOf('/') + 1))
+    const quietFile = (f) => loadQuiet(f.slice(0, f.lastIndexOf('/')), f.slice(f.lastIndexOf('/') + 1))
+    // { file, cadangan } = putar file utama; kalau belum ada, putar file cadangan (mis. suara hewan buatan AI)
+    const buf = file ? (await quietFile(file)) ?? (name.cadangan ? await quietFile(name.cadangan) : null)
       : text ? null : (await load(name)) ?? ((await adaSuara(name)) ? await load(name) : null) // gagal sekali: coba muat ulang satu kali (kecuali memang belum direkam)
     if (my !== token) return
     if (!buf) {

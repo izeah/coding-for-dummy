@@ -50,12 +50,13 @@ export function Gambar({ item, hidup = true, className = '' }) {
 }
 
 /* ucapan: rekaman ElevenLabs (public/kata/suara/<kategori>-<nama>.mp3, dan <...>-mana.mp3 untuk soal Cari) bila ada,
-   kalau belum ada diucapkan suara bawaan perangkat; untuk hewan disusul suara aslinya bila sudah ada filenya */
+   kalau belum ada diucapkan suara bawaan perangkat; untuk hewan disusul rekaman aslinya (kata/suara-hewan), atau efek suara
+   buatan AI (kata/suara-hewan-ai) sebagai cadangan kalau rekaman asli hewan itu belum ada */
 const kalimat = (kat, it) => [kat.kalimat(it), kat.bunyi(it)].filter(Boolean).join(' ')
 const rekaman = (kat, it, soal) => ({ file: `kata/suara/${(it.kat ?? kat).id}-${slug(it.nama)}${soal ? '-mana' : ''}`, teks: soal ? kat.tanya(it) : kalimat(kat, it) })
 function ucapkan(kat, it, { soal = false } = {}) {
   const parts = [rekaman(kat, it, soal)]
-  if (!soal && it.suara) parts.push({ file: `kata/suara-hewan/${it.suara}` })
+  if (!soal && it.suara) parts.push({ file: `kata/suara-hewan/${it.suara}`, cadangan: `kata/suara-hewan-ai/${it.suara}` })
   return say(...parts)
 }
 
