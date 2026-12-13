@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Bito, Burst, GameShell, SHAKE, pick, say, sfx, shuffle, teks } from '../ui.jsx'
-import { BENDA, kode } from '../kata/index.js'
+import { BENDA, kode } from '../kata/util.js'
 
 const Bito3D = lazy(() => import('../three/Bito3D.jsx')) // Three.js hanya dimuat di halaman yang memakai panggung
 

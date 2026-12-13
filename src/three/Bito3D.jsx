@@ -10,6 +10,9 @@ import { efek } from '../ui.jsx'
    Props: cue = { k: kunci gerakan, t: penghitung } (gerakan baru diputar tiap t berganti), senang = Bito tersenyum lebar,
    warna = warna panggung. Dipakai lewat <Panggung> di Ulang.jsx (Pengulangan dan Gerakan andalan). */
 
+// Gaya Bito sementara bisa dipilih lewat localStorage 'cfd-bito' = 'baru' untuk perbandingan; bawaan: klasik
+const GAYA = (() => { try { return localStorage.getItem('cfd-bito') === 'baru' ? 'baru' : 'klasik' } catch { return 'klasik' } })()
+
 export const DURASI = { tepuk: 0.95, hentak: 1.05, lompat: 1.0, putar: 1.0, lambai: 1.05, goyang: 1.05, jongkok: 0.95, maju: 0.6 }
 
 const C = { badan: 0xfbeab8, tangan: 0xf3dc9e, kaki: 0xff6b57, mata: 0x3a3350, putih: 0xfff3d6, pipi: 0xff8c7a, antena: 0xead08c, bola: 0xffd45c }
@@ -23,7 +26,7 @@ const bump = (p, a, b) => Math.sin(Math.PI * seg(p, a, b)) // 0 → 1 → 0 di a
    sudut pinggul (x negatif = lutut ke depan), posisi, putaran, dan remasan badan (sq < 1 = gepeng). */
 const ARM = {
   diam: [0.36, -0.93, 0.06],
-  tepuk: [-0.8, -0.22, 0.58], // telapak bertemu di depan perut
+  tepuk: [-0.78, -0.42, 0.47], // telapak bertemu di depan perut
   buka: [0.28, -0.12, 0.95], // tangan ke depan, terbuka
   atas: [0.42, 0.9, 0.05],
   samping: [0.99, -0.1, 0.05],
@@ -112,7 +115,10 @@ export const MOVES = {
   },
 }
 
-export function bangun(scene) {
+/* gaya: 'klasik' = Bito yang sekarang dijadikan 3D; 'baru' = Bito robot mungil dengan layar wajah, telinga, dan panel perut
+   (dua versi untuk dibandingkan Faiz). */
+export function bangun(scene, gaya = 'klasik') {
+  const baru = gaya === 'baru'
   const mat = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0, ...extra })
   const mesh = (geo, m, cast = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = cast; return o }
 
@@ -122,7 +128,7 @@ export function bangun(scene) {
   tubuh.position.y = 0.42
   root.add(tubuh)
 
-  const badan = mesh(new THREE.SphereGeometry(1, 64, 48), mat(C.badan))
+  const badan = mesh(new THREE.SphereGeometry(1, 64, 48), baru ? new THREE.MeshPhysicalMaterial({ color: 0xfff3d6, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }) : mat(C.badan))
   badan.scale.set(1, 0.92, 0.9)
   badan.position.y = 0.95
   tubuh.add(badan)
@@ -134,9 +140,36 @@ export function bangun(scene) {
   const permukaan = (x, y) => 0.9 * Math.sqrt(Math.max(0, 1 - x * x - (y / 0.92) ** 2))
   const mataMat = mat(C.mata, { roughness: 0.15 })
   const mata = []
+  if (baru) {
+    // layar wajah gelap mengilap; mata, pipi, dan mulut berupa cahaya di layar
+    const layar = mesh(new THREE.SphereGeometry(1, 48, 32), mat(0x26356e, { roughness: 0.12, metalness: 0.2 }), false)
+    layar.scale.set(0.62, 0.42, 0.2)
+    layar.position.set(0, 0.06, permukaan(0, 0.06) - 0.08)
+    wajah.add(layar)
+  }
+  const nyala = (c) => mat(c, { emissive: c, emissiveIntensity: 1.1, roughness: 0.3 })
   for (const s of [-1, 1]) {
     const x = 0.3 * s, y = 0.1
     const m = new THREE.Group()
+    if (baru) {
+      m.position.set(0.25 * s, 0.1, permukaan(0.25, 0.1) + 0.13)
+      const led = mesh(new THREE.CapsuleGeometry(0.06, 0.1, 6, 12), nyala(0x8fe3c8), false)
+      m.add(led)
+      wajah.add(m)
+      mata.push(m)
+      const pipi = mesh(new THREE.CircleGeometry(0.06, 16), nyala(0xff8c7a), false)
+      pipi.position.set(0.46 * s, -0.04, permukaan(0.46, -0.04) + 0.11)
+      wajah.add(pipi)
+      // telinga bundar di sisi kepala
+      const telinga = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 32), mat(0xff6b57, { roughness: 0.35 }))
+      telinga.rotation.z = Math.PI / 2
+      telinga.position.set(0.98 * s, 0.15, 0)
+      const tutup = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 24), mat(0xffd45c, { roughness: 0.3 }))
+      tutup.rotation.z = Math.PI / 2
+      tutup.position.set(1.0 * s, 0.15, 0)
+      wajah.add(telinga, tutup)
+      continue
+    }
     m.position.set(x, y, permukaan(x, y) - 0.03)
     const bola = mesh(new THREE.SphereGeometry(0.12, 24, 16), mataMat, false)
     bola.scale.set(1, 1.4, 0.55)
@@ -151,10 +184,19 @@ export function bangun(scene) {
     pipi.position.set(px, py, permukaan(px, py) - 0.01)
     wajah.add(pipi)
   }
-  const mulut = mesh(new THREE.TorusGeometry(0.1, 0.028, 10, 24, Math.PI), mataMat, false)
+  const mulut = mesh(new THREE.TorusGeometry(0.1, 0.028, 10, 24, Math.PI), baru ? nyala(0x8fe3c8) : mataMat, false)
   mulut.rotation.z = Math.PI // setengah lingkaran menghadap bawah = senyum
-  mulut.position.set(0, -0.06, permukaan(0, -0.06) + 0.005)
+  mulut.position.set(0, -0.06, permukaan(0, -0.06) + (baru ? 0.13 : 0.005))
   wajah.add(mulut)
+  if (baru) {
+    // panel perut ungu dengan hati menyala
+    const panel = mesh(new THREE.SphereGeometry(1, 32, 24), mat(0x6b4ee6, { roughness: 0.35 }), false)
+    panel.scale.set(0.3, 0.2, 0.1)
+    panel.position.set(0, -0.5, permukaan(0, -0.5) - 0.02)
+    const hati = mesh(new THREE.SphereGeometry(0.06, 16, 12), nyala(0xff6b9a), false)
+    hati.position.set(0, -0.5, permukaan(0, -0.5) + 0.07)
+    wajah.add(panel, hati)
+  }
 
   // antena: bergoyang terlambat mengikuti badan (seperti per)
   const antena = new THREE.Group()
@@ -162,7 +204,7 @@ export function bangun(scene) {
   tubuh.add(antena)
   const batang = mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 12), mat(C.antena))
   batang.position.y = 0.2
-  const kepala = mesh(new THREE.SphereGeometry(0.13, 24, 16), mat(C.bola, { emissive: C.bola, emissiveIntensity: 0.25 }))
+  const kepala = mesh(baru ? new THREE.OctahedronGeometry(0.16) : new THREE.SphereGeometry(0.13, 24, 16), mat(C.bola, { emissive: C.bola, emissiveIntensity: baru ? 0.8 : 0.25 }))
   kepala.position.y = 0.46
   antena.add(batang, kepala)
 
@@ -170,9 +212,9 @@ export function bangun(scene) {
   const lengan = (s) => {
     const bahu = new THREE.Group()
     bahu.position.set(0.78 * s, 1.0, 0.36)
-    const atas = mesh(new THREE.CapsuleGeometry(0.11, 0.5, 8, 16), mat(C.tangan))
+    const atas = mesh(new THREE.CapsuleGeometry(0.11, 0.5, 8, 16), mat(baru ? 0x8fe3c8 : C.tangan))
     atas.position.y = -0.38
-    const telapak = mesh(new THREE.SphereGeometry(0.155, 20, 14), mat(C.tangan))
+    const telapak = mesh(new THREE.SphereGeometry(0.155, 20, 14), mat(baru ? 0x8fe3c8 : C.tangan))
     telapak.position.y = -0.84
     telapak.scale.set(1, 0.9, 0.8)
     bahu.add(atas, telapak)
@@ -185,9 +227,9 @@ export function bangun(scene) {
   const kaki = (s) => {
     const pinggul = new THREE.Group()
     pinggul.position.set(0.36 * s, 0.46, 0)
-    const paha = mesh(new THREE.CapsuleGeometry(0.12, 0.16, 8, 16), mat(C.tangan))
+    const paha = mesh(new THREE.CapsuleGeometry(0.12, 0.16, 8, 16), mat(baru ? 0x8fe3c8 : C.tangan))
     paha.position.y = -0.17
-    const sepatu = mesh(new THREE.SphereGeometry(0.17, 20, 14), mat(C.kaki, { roughness: 0.4 }))
+    const sepatu = mesh(new THREE.SphereGeometry(0.17, 20, 14), mat(baru ? 0x6b4ee6 : C.kaki, { roughness: 0.4 }))
     sepatu.scale.set(1.05, 0.62, 1.45)
     sepatu.position.set(0, -0.36, 0.07)
     pinggul.add(paha, sepatu)
@@ -200,7 +242,7 @@ export function bangun(scene) {
 
 /* jalur = { n, pos, target, gambar }: mode "Ulangi langkah". Bito berjalan di deretan petak (pos = petak sekarang),
    benda yang dituju (gambar = url) melayang di petak target, petak yang sudah dilewati berubah warna. */
-export default function Bito3D({ cue, senang = false, warna = 0x26356e, className = '', fallback = null, jalur = null }) {
+export default function Bito3D({ cue, senang = false, warna = 0x26356e, className = '', fallback = null, jalur = null, gaya = GAYA }) {
   const box = useRef(null)
   const api = useRef(null)
   const [gagal, setGagal] = useState(false)
@@ -213,9 +255,10 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
     } catch { setGagal(true); return undefined } // WebGL tidak ada: tampilkan Bito 2D (fallback)
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.45
     renderer.domElement.className = 'block size-full'
     el.appendChild(renderer.domElement)
 
@@ -238,7 +281,7 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
     rim.position.set(-4, 3, -3)
     scene.add(rim)
 
-    const b = bangun(scene)
+    const b = bangun(scene, gaya)
     const D = 1.7 // jarak antar petak (mode jalur)
     const petakX = (i) => (i - (jalur.n - 1) / 2) * D
     const wadah = new THREE.Group() // mode jalur: Bito dikecilkan, menghadap ke kanan, digeser antar petak
