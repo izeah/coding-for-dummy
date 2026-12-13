@@ -73,6 +73,15 @@ File berlisensi CC BY-SA tetap berlisensi CC BY-SA setelah dipotong; atribusinya
 | `unta.mp3` | [NHU9321523](https://sound-effects.bbcrewind.co.uk/search?q=NHU9321523) | CU camel calls; echoing in a canyon | Chris Boyes |
 | `zebra.mp3` | [NHU05038011](https://sound-effects.bbcrewind.co.uk/search?q=NHU05038011) | Cu braying; mcu wildebeest calls in background. | Nigel Tucker |
 
+## Suara asli untuk game Bayi, Ketuk gambar (BBC Sound Effects, lisensi RemArc, bukan untuk komersial)
+
+Game Ketuk memutar suara asli dulu, lalu kata yang diucapkan. Anjing, kucing, burung, dan bebek memakai file di `public/kata/suara-hewan/` (rinciannya di atas).
+
+| File | ID BBC | Deskripsi asli |
+|---|---|---|
+| `public/kata/suara-kendaraan/mobil.mp3` | [07063159](https://sound-effects.bbcrewind.co.uk/search?q=07063159) | Renault 5 - car horn. |
+| `public/kata/suara-benda/sakelar.mp3` | [07027125](https://sound-effects.bbcrewind.co.uk/search?q=07027125) | Household: Light Switch, wall mounted, electric operated. |
+
 ## Efek suara hewan buatan AI, cadangan (45 file di `public/kata/suara-hewan-ai/`)
 
 **Bukan rekaman hewan sungguhan.** 45 file ini dibuat dengan AI di ElevenLabs, model efek suara `eleven_text_to_sound_v3`, flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w` milik akun pemilik repo, satu generasi per hewan dari deskripsi teks pendek berbahasa Inggris (mis. "Domestic cow mooing once, long low moo, close-mic, farm"). Dipakai sebagai cadangan karena Wikimedia Commons menolak unduhan (HTTP 429, terlalu banyak permintaan) dari alamat cloud tempat fitur ini dibuat. Lisensi: hasil generate akun berbayar ElevenLabs (boleh dipakai komersial sesuai syarat ElevenLabs).

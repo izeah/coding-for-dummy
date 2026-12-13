@@ -1,6 +1,6 @@
 // Service worker: aplikasi bisa dibuka tanpa internet setelah kunjungan pertama.
 // Daftar file dibuat saat build (sw-assets.json): kode, rekaman suara, musik, sfx, cuplikan, ikon.
-const CACHE = 'cfd-v2'
+const CACHE = 'cfd-v3'
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (e) => {
 
   // halaman: jaringan dulu supaya versi baru cepat muncul, cache kalau offline
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put('/', c)); return r }).catch(() => caches.match('/')))
+    e.respondWith(fetch(req).then((r) => { if (r.ok && !r.redirected) { const c = r.clone(); caches.open(CACHE).then((x) => x.put('/', c)) } return r }).catch(() => caches.match('/')))
     return
   }
   // daftar musik/sfx yang ada: jaringan dulu, supaya file audio baru langsung terbaca tanpa menunggu kunjungan kedua
@@ -43,7 +43,7 @@ self.addEventListener('fetch', (e) => {
   const immutable = own && url.pathname.startsWith('/assets/')
   e.respondWith(caches.match(req).then((hit) => {
     if (hit && immutable) return hit
-    const net = fetch(req).then((r) => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)) } return r })
+    const net = fetch(req).then((r) => { if ((r.ok && !r.redirected) || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)) } return r })
     return hit || net
   }))
 })
