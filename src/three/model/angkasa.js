@@ -2,7 +2,7 @@ import { THREE, bahan, unik, kotak, tabung, bola, kerucut, donat, putar, pipa, g
 
 /* Adegan 3D untuk benda angkasa di Kenal kata (kartu besar): aurora, bintang jatuh, meteorit, nebula, satelit, Bima Sakti,
    astronot, meteor, komet, parabola, stasiun luar angkasa, observatorium, modul pendarat, piring terbang,
-   roket, teleskop, wahana antariksa.
+   roket, teleskop, wahana antariksa, planet bercincin, Saturnus, Uranus, penjelajah Mars, Andromeda, lubang hitam, bulan purnama, bulan sabit.
    Semua dibangun dengan kode Three.js. Cahaya (api, ekor komet, sinyal, sinar UFO) memakai sprite dan bahan "additive"
    supaya tampak menyala di langit gelap. Bintang latar ditaruh langsung di scene (bukan di model) supaya tidak ikut
    diukur saat model diperkecil ke ukuran kartu. Semua menghadap kamera serong depan seperti model lain. */
@@ -546,10 +546,10 @@ function planetGaris(r, garis, { bintik, cincin, miring = 0 } = {}) {
   const g = grup(bola0)
   if (cincin) {
     const geo = new THREE.RingGeometry(r * 1.35, r * 2.2, 96)
-    const ct = kanvas(256, 8, (c, w) => { for (let x = 0; x < w; x++) { const a = 0.25 + 0.6 * Math.abs(Math.sin(x * 0.09) * Math.sin(x * 0.023)); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(x, 0, 1, 8) } })
+    const ct = kanvas(256, 8, (c, w) => { for (let x = 0; x < w; x++) { const a = 0.5 + 0.48 * Math.abs(Math.sin(x * 0.09) * Math.sin(x * 0.023)) - (x > 150 && x < 162 ? 0.4 : 0); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(x, 0, 1, 8) } })
     const uv = geo.attributes.uv, p = geo.attributes.position
     for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getY(i)); uv.setXY(i, (d - r * 1.35) / (r * 0.85), 0.5) }
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: ct, color: cincin, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.8 }))
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: ct, color: cincin, emissive: cincin, emissiveMap: ct, emissiveIntensity: 0.6, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.8 }))
     m.rotation.x = -Math.PI / 2 + 0.35
     g.add(m)
   }
@@ -772,11 +772,11 @@ function anakModel() {
   const lenganB = poros([0, 0.42, -0.2], kapsulAntara([0, 0, 0], [0.12, -0.32, 0], 0.055, baju), bola(0.055, kulit, [0.14, -0.38, 0]))
   const badan = poros([0, 0.5, 0], kapsulAntara([0, 0.05, 0], [0, 0.32, 0], 0.17, baju), kepala, lenganD, lenganB)
   const g = grup(kakiK, kakiKa, badan)
-  g.userData = { kakiK, kakiKa, badan, lenganD, lenganB }
+  g.userData = { kakiK, kakiKa, badan, lenganD, lenganB, kepala }
   return g
 }
-function teleskopAdegan() {
-  const bukit = tanahMalam({ pohon: 7, warna: '#1E3A42' })
+// teleskop di atas tripod; sumbunya menengadah ke kanan atas (TELESKOP_ARAH), lensa okuler di ujung bawah
+function teleskopModel() {
   const hitam = bahan('#2A2F38', { logam: 0.4, kasar: 0.4 })
   const kaki = [0, 1, 2].map((i) => { const a = (i / 3) * TAU + 0.4; return pipa([[0, 1.3, 0], [Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55]], 0.025, bahan('#C9CED6', { logam: 0.6 })) })
   const tabungT = grup(
@@ -785,13 +785,18 @@ function teleskopAdegan() {
     poros([0.15, 0.45, 0], tabung(0.03, 0.03, 0.4, hitam, [0, 0, 0]), tabung(0.04, 0.04, 0.05, bahan('#7FD3FF', { kaca: 0.5 }), [0, 0.2, 0])),
   )
   const tabungPoros = poros([0, 1.32, 0], tabungT)
-  tabungPoros.rotation.z = 0.62 - Math.PI / 2 // sumbu teleskop menengadah ke kanan atas (TELESKOP_ARAH)
+  tabungPoros.rotation.z = 0.62 - Math.PI / 2
   const teleskop = grup(...kaki, tabung(0.08, 0.08, 0.1, hitam, [0, 1.3, 0]), tabungPoros)
   teleskop.position.set(0.5, 0, 0)
+  return teleskop
+}
+const OKULER = new THREE.Vector3(0.5, 1.32, 0).addScaledVector(TELESKOP_ARAH, -0.72) // posisi mata di lensa okuler (koordinat model)
+function teleskopAdegan() {
+  const bukit = tanahMalam({ pohon: 7, warna: '#1E3A42' })
+  const teleskop = teleskopModel()
   const anak = anakModel()
   const g = grup(bukit, teleskop, anak)
-  // posisi mata di lensa okuler (koordinat model)
-  const okuler = new THREE.Vector3(0.5, 1.32, 0).addScaledVector(TELESKOP_ARAH, -0.72)
+  const okuler = OKULER
   g.userData.okuler = okuler
   g.userData.teleskop = teleskop
   g.userData.tick = (t) => {
@@ -862,6 +867,274 @@ function langitLensa() {
     jatuh.position.set(3.5 - u * 7, 3 - u * 4, 0.6); jatuh.visible = u < 0.6
   }
   return g
+}
+
+/* ---------- revisi 5: planet bercincin, Saturnus, Uranus, penjelajah Mars, Andromeda, lubang hitam, Bulan purnama dan sabit ---------- */
+
+// planet bercincin yang berputar di angkasa gelap, dengan beberapa bulan kecil mengitarinya
+function planetCincin({ r = 1.4, garis, bintik, cincin, miring = 0.35, bulan = [] }) {
+  return () => {
+    const p = planetGaris(r, garis, { bintik, cincin })
+    const sumbu = grup(p); sumbu.rotation.z = miring
+    const bs = bulan.map(([rad, jarak, laju, warna], i) => ({ b: batu(rad, warna, 'bulan-cincin' + i), jarak, laju }))
+    const g = grup(sumbu, ...bs.map((x) => x.b))
+    g.userData.tick = (t) => {
+      p.rotation.y = t * 0.12
+      bs.forEach(({ b, jarak, laju }, i) => { const a = t * laju + i * 2.1; b.position.set(Math.cos(a) * jarak, Math.sin(a) * jarak * 0.18, Math.sin(a) * jarak); b.rotation.y = t })
+    }
+    return g
+  }
+}
+const kameraOrbit = (r, y, laju = 0.05, ke = [0, 0, 0]) => (t, ctx) => {
+  const a = Math.sin(t * laju) * 0.6
+  ctx.cam.position.copy(ctx.model.localToWorld(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r)))
+  ctx.cam.lookAt(ctx.model.localToWorld(new THREE.Vector3(...ke)))
+}
+
+// penjelajah Mars (rover enam roda) yang berjalan di tanah Mars; tanah, batu, dan bukit bergeser ke belakang
+function roverModel() {
+  const putih = bahan('#EEF1F5', { kasar: 0.45 }), abu = bahan('#8C939E', { logam: 0.6, kasar: 0.4 }), gelap = bahan('#2E333B', { kasar: 0.8 })
+  const badan = grup(kotak(1.15, 0.32, 0.78, putih, [0, 0.82, 0], null, 0.05), kotak(1.2, 0.05, 0.84, bahan('#C9A867', { logam: 0.6, kasar: 0.4 }), [0, 1.0, 0], null, 0.01))
+  const rtg = grup(tabung(0.13, 0.13, 0.42, gelap, [-0.72, 0.98, 0], [0, 0, 1.0], 16), ...[0, 1, 2, 3].map((i) => kotak(0.02, 0.3, 0.3, gelap, [-0.72, 0.98, 0], [i * 0.78, 0, 1.0], 0)))
+  const piring = poros([0.15, 1.08, -0.25], tabung(0.03, 0.03, 0.1, abu, [0, 0.05, 0]), putar([[0.001, 0], [0.12, 0.02], [0.2, 0.06]], bahan('#F4F5F7', { sisi: true }), [0, 0.12, 0], 24))
+  piring.children[1].rotation.x = 0.6
+  const kepala = poros([0.45, 1.0, 0.25], tabung(0.035, 0.035, 0.7, abu, [0, 0.35, 0]),
+    poros([0, 0.72, 0], kotak(0.28, 0.13, 0.12, putih, [0.02, 0, 0], null, 0.03), tabung(0.03, 0.03, 0.05, bahan('#1A1A1A'), [0.16, 0.02, 0.03], [0, 0, Math.PI / 2]), tabung(0.03, 0.03, 0.05, bahan('#1A1A1A'), [0.16, 0.02, -0.03], [0, 0, Math.PI / 2])))
+  const lengan = pipa([[0.58, 0.75, -0.15], [0.78, 0.6, -0.2], [0.8, 0.4, -0.05]], 0.025, abu)
+  const roda = [-0.52, 0, 0.52].flatMap((x) => [1, -1].map((s) => {
+    const w = grup(tabung(0.19, 0.19, 0.16, gelap, [0, 0, 0], [Math.PI / 2, 0, 0], 20), tabung(0.08, 0.08, 0.17, abu, [0, 0, 0], [Math.PI / 2, 0, 0], 12),
+      ...[0, 1, 2, 3, 4, 5].map((k) => kotak(0.05, 0.04, 0.17, bahan('#1E2228'), [Math.cos(k * 1.047) * 0.19, Math.sin(k * 1.047) * 0.19, 0], [0, 0, k * 1.047], 0)))
+    w.position.set(x, 0.19, s * 0.52)
+    return w
+  }))
+  const kaki = [1, -1].flatMap((s) => [pipa([[0.3, 0.7, s * 0.4], [0.52, 0.32, s * 0.5], [0.52, 0.2, s * 0.52]], 0.025, abu), pipa([[0.3, 0.7, s * 0.4], [0, 0.32, s * 0.5], [-0.52, 0.32, s * 0.5], [-0.52, 0.2, s * 0.52]], 0.025, abu), pipa([[0, 0.32, s * 0.5], [0, 0.2, s * 0.52]], 0.025, abu)])
+  const g = grup(badan, rtg, piring, kepala, lengan, ...roda, ...kaki)
+  g.userData = { roda, kepala }
+  return g
+}
+const MARS_TANAH = () => kanvas(512, 512, (c, w, h) => {
+  const rnd = acak('tanah-mars'); c.fillStyle = '#C2582E'; c.fillRect(0, 0, w, h)
+  for (let k = 0; k < 900; k++) { const v = rnd(); c.fillStyle = v < 0.5 ? `rgba(120,45,20,${0.15 + rnd() * 0.25})` : `rgba(235,150,95,${0.12 + rnd() * 0.25})`; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 2 + rnd() * 14, 1 + rnd() * 6, rnd() * 3, 0, TAU); c.fill() }
+})
+function penjelajahMars() {
+  const tex = MARS_TANAH(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 2.5)
+  const geo = new THREE.PlaneGeometry(14, 8, 80, 40); geo.rotateX(-Math.PI / 2)
+  const p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, Math.sin(x * 0.7 + z) * 0.05 + Math.max(0, -z - 1.2) * 0.22 + Math.sin(x * 0.4) * Math.max(0, -z - 2) * 0.3) }
+  geo.computeVertexNormals()
+  const tanah = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1, color: '#FFFFFF' })); tanah.receiveShadow = true
+  const jejakBahan = new THREE.MeshBasicMaterial({ color: '#6E2A12', transparent: true, opacity: 0.45, depthWrite: false })
+  const jejak = [1, -1].map((s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.16), jejakBahan); m.rotation.x = -Math.PI / 2; m.position.set(-3.6, 0.012, s * 0.52); return m })
+  const rnd = acak('batu-jalan')
+  const batuan = Array.from({ length: 22 }, (_, i) => { const b = batu(0.06 + rnd() * 0.22, i % 3 ? '#7A3A22' : '#5E2C1A', 'bj' + i); b.userData.z = (rnd() - 0.5) * 5 - (i % 4 === 0 ? 1.5 : 0); b.userData.x0 = rnd() * 14; return b })
+  const bukit = Array.from({ length: 5 }, (_, i) => { const b = batu(1.4 + rnd() * 1.2, '#8E3A1C', 'bukit' + i); b.scale.y = 0.45; b.userData.x0 = i * 3.6; return b })
+  const rover = roverModel()
+  const debu = semburan({ n: 50, warna: ['#E9A27A', '#C27048', '#7A3A22'], umur: 1.3, besar: [0.15, 0.7], sebar: 0.2, jenis: 'awan', opacity: 0.55, tambah: THREE.NormalBlending })
+  const phobos = batu(0.35, '#8C7B6B', 'phobos-langit'); phobos.position.set(2.6, 3.4, -4)
+  const g = grup(tanah, ...jejak, ...batuan, ...bukit, rover, debu, phobos)
+  const LAJU = 0.55
+  g.userData.tick = (t, dt) => {
+    const jalan = t * LAJU
+    tex.offset.x = jalan / 14 * 4
+    batuan.forEach((b) => { b.position.set(6.5 - ((b.userData.x0 + jalan) % 13), 0.02, b.userData.z) })
+    bukit.forEach((b) => { b.position.set(9 - ((b.userData.x0 + jalan * 0.35) % 18), -0.1, -3.6) })
+    rover.userData.roda.forEach((w) => { w.rotation.z = -jalan / 0.19 })
+    rover.position.y = Math.abs(Math.sin(t * 3.1)) * 0.02
+    rover.rotation.z = Math.sin(t * 1.7) * 0.015
+    rover.userData.kepala.children[1].rotation.y = Math.sin(t * 0.6) * 0.7
+    phobos.rotation.y = t * 0.2
+    if (dt) for (const x of [-0.52, 0.52]) debu.userData.pancar(dt, new THREE.Vector3(x - 0.15, 0.08, 0.52 * (x > 0 ? 1 : -1)), 10, [-0.6, 0.25, 0])
+  }
+  return g
+}
+
+// Andromeda: galaksi spiral tetangga kita, dibuat seperti adegan Bima Sakti; warnanya lebih biru-putih, bersama dua galaksi kecil pendampingnya
+function andromeda() {
+  const n = 16000, rnd = acak('andromeda'), pos = new Float32Array(n * 3), col = new Float32Array(n * 3)
+  const inti = new THREE.Color('#FFE9C4'), lengan = [new THREE.Color('#9CC4FF'), new THREE.Color('#E3EEFF'), new THREE.Color('#B79CFF')], c = new THREE.Color()
+  for (let i = 0; i < n; i++) {
+    // sebagian bintang di lengan spiral, sisanya tersebar di piringan supaya tampak seperti cakram berkabut
+    const r = Math.pow(rnd(), 0.8) * 3.2, l = i % 2, sudut = i % 3 === 0 ? rnd() * TAU : l * Math.PI + r * 1.2 + (rnd() - 0.5) * (1.1 + r * 0.2)
+    const tebalnya = (1 - r / 3.2) * 0.35 + 0.03
+    pos.set([Math.cos(sudut) * r + (rnd() - 0.5) * 0.22, (rnd() - 0.5) * tebalnya, Math.sin(sudut) * r + (rnd() - 0.5) * 0.22], i * 3)
+    c.copy(inti).lerp(lengan[i % 3], smooth(0.15, 1.6, r)).multiplyScalar(0.2 + rnd() * 0.32)
+    col.set([c.r, c.g, c.b], i * 3)
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  const titik = new THREE.Points(geo, new THREE.PointsMaterial({ map: tekstur('titik'), size: 0.035, vertexColors: true, transparent: true, depthWrite: false, blending: ADD }))
+  const debu = Array.from({ length: 36 }, (_, i) => { const r = 0.8 + rnd() * 2.2, a = (i % 2) * Math.PI + r * 1.25; const s = sinar(i % 3 ? '#7FA8FF' : '#C9A0FF', 0.9 + rnd() * 0.8, 'awan', 0.05); s.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); return s })
+  const cakram = Array.from({ length: 10 }, (_, i) => { const s = sinar(i % 2 ? '#8FB4FF' : '#FFE2B8', 2.2 + i * 0.45, 'awan', 0.1); return s })
+  const pusat = grup(titik, ...debu, ...cakram, sinar('#FFEACC', 2.2, 'sinar', 0.85), sinar('#FFFFFF', 0.6))
+  pusat.rotation.x = 1.05 // Andromeda tampak miring dari Bumi, seperti elips panjang
+  const m32 = sinar('#FFE6C2', 0.7, 'sinar', 0.8); m32.position.set(0.6, 0.55, 0.6)
+  const m110 = grup(sinar('#FFDDB8', 1.2, 'awan', 0.7), sinar('#FFF1DD', 0.4)); m110.position.set(-1.4, -1.1, -0.6)
+  const g = grup(pusat, m32, m110)
+  g.userData.tick = (t) => { pusat.rotation.y = t * 0.05 }
+  return g
+}
+
+// lubang hitam: bola hitam dengan cincin cahaya dan piringan gas berpusar; batu, planet kecil, dan debu tersedot berputar ke dalamnya
+const PIRINGAN_FS = `uniform float t; varying vec2 vUv; varying vec3 vP;
+void main(){ float r = length(vP.xy); float a = atan(vP.y, vP.x);
+  float u = (r - 0.75) / 1.95;
+  float pusar = 0.55 + 0.45 * sin(a * 5.0 + 7.0 / r - t * 2.4) * sin(a * 3.0 - 4.0 / r - t * 1.3);
+  vec3 c = mix(vec3(1.0, 0.97, 0.85), vec3(1.0, 0.55, 0.15), smoothstep(0.0, 0.45, u));
+  c = mix(c, vec3(0.75, 0.15, 0.05), smoothstep(0.4, 1.0, u));
+  float alpha = (1.0 - smoothstep(0.6, 1.0, u)) * smoothstep(0.0, 0.06, u) * (0.45 + 0.55 * pusar);
+  gl_FragColor = vec4(c * alpha * 1.4, alpha); }`
+function lubangHitam() {
+  const lubang = new THREE.Mesh(new THREE.SphereGeometry(0.62, 48, 32), new THREE.MeshBasicMaterial({ color: '#000000' }))
+  const piringan = new THREE.Mesh(new THREE.RingGeometry(0.75, 2.7, 128, 4), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: ADD, side: THREE.DoubleSide, uniforms: { t: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vP; void main(){ vUv = uv; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: PIRINGAN_FS,
+  }))
+  piringan.rotation.x = -Math.PI / 2
+  // cincin foton: cahaya tipis tepat di sekeliling bola hitam, selalu menghadap kamera (lihat resep)
+  const cincin = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: ADD, uniforms: { t: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float t; varying vec2 vUv; void main(){ float d = length(vUv - 0.5) * 2.2; float k = exp(-pow((d - 0.66) * 18.0, 2.0)) + 0.35 * exp(-pow((d - 0.72) * 6.0, 2.0)); vec3 c = vec3(1.0, 0.8, 0.5) * k * (0.9 + 0.1 * sin(t * 3.0)); gl_FragColor = vec4(c, k); }',
+  }))
+  const rnd = acak('tersedot')
+  const benda = [
+    ...Array.from({ length: 6 }, (_, i) => batu(0.08 + rnd() * 0.12, i % 2 ? '#6B5A4E' : '#8C7B6B', 'sedot' + i)),
+    planetGaris(0.2, ['#7FD0FF', '#4FA0E8', '#9FE0FF']), sinar('#FFFFFF', 0.45), sinar('#BFE0FF', 0.35),
+  ].map((o, i) => { o.userData.sedot = { fase: i / 9, laju: 0.06 + rnd() * 0.03, tinggi: (rnd() - 0.5) * 0.6, sudut: rnd() * TAU }; return o })
+  const n = 500, pos = new Float32Array(n * 3), data = Array.from({ length: n }, () => ({ f: rnd(), a: rnd() * TAU, y: (rnd() - 0.5) * 0.25 }))
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  const debu = new THREE.Points(geo, new THREE.PointsMaterial({ map: tekstur('titik'), color: '#FFC78A', size: 0.06, transparent: true, depthWrite: false, blending: ADD }))
+  debu.frustumCulled = false
+  const g = grup(piringan, lubang, cincin, debu, ...benda)
+  g.userData.cincin = cincin
+  // spiral: jari-jari mengecil, makin dekat makin cepat berputar; dekat lubang benda memanjang lalu hilang
+  const spiral = (f) => { const r = 0.62 + (1 - f) * 3.6; return { r, putar: f * 6 + Math.pow(f, 3) * 10 } }
+  g.userData.tick = (t) => {
+    piringan.material.uniforms.t.value = t; cincin.material.uniforms.t.value = t
+    benda.forEach((o) => {
+      const s = o.userData.sedot, f = (t * s.laju + s.fase) % 1, { r, putar } = spiral(f), a = s.sudut + putar
+      o.position.set(Math.cos(a) * r, s.tinggi * (1 - f), Math.sin(a) * r)
+      const kecil = 1 - smooth(0.82, 1, f)
+      o.scale.set(kecil * (1 + smooth(0.6, 1, f) * 1.5), kecil * (1 - smooth(0.6, 1, f) * 0.5), kecil)
+      o.rotation.y = -a
+    })
+    for (let i = 0; i < n; i++) {
+      const d = data[i], f = (t * 0.08 + d.f) % 1, { r, putar } = spiral(f), a = d.a + putar
+      pos.set([Math.cos(a) * r, d.y * (1 - f), Math.sin(a) * r], i * 3)
+    }
+    geo.attributes.position.needsUpdate = true
+  }
+  return g
+}
+
+// Bulan purnama dan bulan sabit: Bulan di angkasa, lalu seorang anak di bukit menatap Bulan di langit dan menunjuknya,
+// berjalan ke teleskop, mengintip, dan pandangan di dalam lensa mendekat (zoom) ke Bulan. Bentuk sabit berasal dari arah cahaya Matahari.
+const BULAN_SIKLUS = 20
+const BULAN_JARAK = 30
+const BULAN_LANGIT = new THREE.Vector3(0.85, 0.3, -0.43).normalize() // arah Bulan saat si anak menatap langit (dari kepalanya)
+function bulanCahaya(arahCahaya) {
+  // tiap bentuk digambar juga di kiri-kanan tepi supaya sambungan tekstur di bola tidak tampak
+  const tex = kanvas(1024, 512, (c, w, h) => {
+    const rnd = acak('bulan-realistis'); c.fillStyle = '#C9C5BD'; c.fillRect(0, 0, w, h)
+    const tiga = (f) => { for (const dx of [-w, 0, w]) f(dx) }
+    for (let k = 0; k < 18; k++) {
+      const x = rnd() * w, y = h * (0.2 + rnd() * 0.6), rx = 30 + rnd() * 90, ry = 20 + rnd() * 55, rot = rnd() * 3, a = 0.3 + rnd() * 0.2
+      tiga((dx) => { c.fillStyle = `rgba(95,92,88,${a})`; c.beginPath(); c.ellipse(x + dx, y, rx, ry, rot, 0, TAU); c.fill() })
+    }
+    for (let k = 0; k < 260; k++) {
+      const x = rnd() * w, y = rnd() * h, s = 2 + Math.pow(rnd(), 3) * 26
+      tiga((dx) => {
+        c.fillStyle = 'rgba(80,77,72,.45)'; c.beginPath(); c.arc(x + dx, y, s, 0, TAU); c.fill()
+        c.strokeStyle = 'rgba(245,242,235,.55)'; c.lineWidth = Math.max(1, s * 0.18); c.beginPath(); c.arc(x + dx - s * 0.1, y - s * 0.1, s, Math.PI * 0.95, Math.PI * 1.75); c.stroke()
+      })
+    }
+  })
+  const bahanB = new THREE.ShaderMaterial({
+    uniforms: { peta: { value: tex }, L: { value: arahCahaya.clone() } },
+    vertexShader: 'varying vec3 vN; varying vec2 vUv; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D peta; uniform vec3 L; varying vec3 vN; varying vec2 vUv;
+      void main(){ float d = dot(normalize(vN), normalize(L)); float terang = smoothstep(-0.02, 0.22, d) * (0.82 + 0.25 * max(d, 0.0));
+        gl_FragColor = vec4(texture2D(peta, vUv).rgb * (terang + 0.02), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  })
+  const m = new THREE.Mesh(new THREE.SphereGeometry(2, 64, 48), bahanB)
+  return m
+}
+function bulanAdegan(sabit) {
+  return () => {
+    const bukit = tanahMalam({ pohon: 7, warna: '#1E3A42' })
+    const teleskop = teleskopModel()
+    const anak = anakModel()
+    const g = grup(bukit, teleskop, anak)
+    g.userData.teleskop = teleskop
+    g.userData.sabit = sabit
+    g.userData.tick = (t) => {
+      const u = t % BULAN_SIKLUS
+      const muncul = smooth(8.6, 9.3, u) * (u < 12.8 ? 1 : 0)
+      teleskop.scale.setScalar(Math.max(0.001, muncul * (1 + Math.sin(muncul * Math.PI) * 0.15)))
+      const jalan = smooth(9.2, 11, u), bungkuk = smooth(11, 11.8, u)
+      anak.position.set(-1.6 + jalan * (OKULER.x - 0.42 + 1.6), 0, 0)
+      const langkah = u > 9.2 && u < 11 ? Math.sin(u * 9) * 0.5 : 0
+      const lihat = smooth(5.3, 6.0, u) * (1 - smooth(8.8, 9.3, u)), tunjuk = smooth(5.8, 6.5, u) * (1 - smooth(8.4, 9.0, u))
+      anak.userData.kakiK.rotation.z = langkah; anak.userData.kakiKa.rotation.z = -langkah
+      anak.userData.lenganB.rotation.z = -langkah * 0.6
+      anak.userData.kepala.rotation.z = lihat * 0.55
+      anak.userData.badan.rotation.z = -bungkuk * 0.5 + lihat * 0.08
+      anak.userData.lenganD.rotation.z = langkah * 0.6 - bungkuk * 1.1 + tunjuk * 2.3
+      anak.position.y = Math.abs(langkah) * 0.04
+    }
+    return g
+  }
+}
+function bulanSiap(ctx) {
+  const sabit = ctx.model.userData.sabit
+  // cahaya Matahari: purnama = dari arah kita (Bulan terang bulat), sabit = dari belakang-samping (hanya tepinya yang terang)
+  const L = sabit ? TELESKOP_ARAH.clone().multiplyScalar(0.62).add(new THREE.Vector3(0, 0, 0.78)).normalize() : TELESKOP_ARAH.clone().negate().add(new THREE.Vector3(0, 0.1, 0.15)).normalize()
+  const bulan = bulanCahaya(L)
+  ctx.bulanPusat = OKULER.clone().addScaledVector(TELESKOP_ARAH, BULAN_JARAK)
+  bulan.position.copy(ctx.bulanPusat)
+  const pendar = sinar('#FFF4D6', sabit ? 7 : 10, 'sinar', sabit ? 0.18 : 0.4); pendar.position.copy(ctx.bulanPusat)
+  ctx.model.add(pendar, bulan)
+  ctx.bulan = bulan; ctx.pendar = pendar; ctx.Lmodel = L
+  ctx.bulanLangit = new THREE.Vector3(-1.6, 1.15, 0).addScaledVector(BULAN_LANGIT, BULAN_JARAK)
+  ctx.tirai = tiraiLensa(ctx.scene)
+  ctx.latarWarna = [new THREE.Color(GELAP), new THREE.Color(MALAM)]
+}
+function bulanGerak(t, ctx) {
+  const u = t % BULAN_SIKLUS, L = (v) => ctx.model.localToWorld(v.clone())
+  const angkasa = u < 4.5 || u >= 19.2, lensa = u >= 12.8 && u < 19.2
+  ctx.bulan.rotation.y = t * 0.03
+  ctx.bulan.material.uniforms.L.value.copy(ctx.Lmodel).transformDirection(ctx.model.matrixWorld)
+  ctx.model.userData.teleskop.visible = !lensa && !angkasa
+  ctx.scene.background.copy(ctx.latarWarna[angkasa || lensa ? 0 : 1])
+  const menatap = !angkasa && u < 8.6
+  const M = menatap ? ctx.bulanLangit : ctx.bulanPusat
+  ctx.bulan.position.copy(M); ctx.pendar.position.copy(M)
+  if (angkasa) {
+    // Bulan di angkasa gelap, kamera mengitari pelan
+    const a = Math.sin(t * 0.15) * 0.25, dari = M.clone().addScaledVector(TELESKOP_ARAH, -14).add(new THREE.Vector3(0, Math.sin(a) * 3, Math.sin(a) * 4))
+    ctx.cam.position.copy(L(dari)); ctx.cam.lookAt(L(M))
+  } else if (menatap) {
+    // dari belakang bahu si anak: anak di kiri bawah, Bulan di langit
+    const dari = new THREE.Vector3(-4.4, 0.4, 2.0), ke = dari.clone().lerp(new THREE.Vector3(-1.6, 0.75, 0), 0.5).addScaledVector(BULAN_LANGIT, 1.6)
+    ctx.cam.position.copy(L(dari)); ctx.cam.lookAt(L(ke))
+  } else if (!lensa) {
+    const dekat = smooth(11.6, 12.8, u)
+    const dari = new THREE.Vector3(-0.4, 1.5, 6.4).lerp(new THREE.Vector3(OKULER.x - 0.55, OKULER.y + 0.15, 0.9), dekat)
+    const ke = new THREE.Vector3(-0.3, 0.95, 0).lerp(new THREE.Vector3(OKULER.x - 0.1, OKULER.y + 0.02, 0), dekat)
+    ctx.cam.position.copy(L(dari)); ctx.cam.lookAt(L(ke))
+  } else {
+    // di dalam teleskop: pandangan mendekat ke Bulan
+    const zoom = smooth(13.2, 17.5, u)
+    const mata = OKULER.clone().addScaledVector(TELESKOP_ARAH, (BULAN_JARAK - 2) * 0.78 * zoom)
+    ctx.cam.position.copy(L(mata)); ctx.cam.lookAt(L(M.clone().add(new THREE.Vector3(0, -0.35 * zoom, 0.25 * zoom))))
+  }
+  const r = u < 4.0 ? 2 : u < 4.5 ? 0.75 * (1 - smooth(4.0, 4.5, u)) : u < 5.0 ? 2 * smooth(4.5, 5.0, u)
+    : u < 12.3 ? 2 : u < 12.8 ? 0.75 * (1 - smooth(12.3, 12.8, u)) : u < 18.6 ? 0.44 * smooth(12.8, 13.4, u) : u < 19.2 ? 0.44 * (1 - smooth(18.6, 19.2, u)) : 2 * smooth(19.2, 19.8, u)
+  ctx.tirai.material.uniforms.r.value = r
+  const maju = new THREE.Vector3(0, 0, -1).applyQuaternion(ctx.cam.quaternion)
+  ctx.tirai.position.copy(ctx.cam.position).addScaledVector(maju, 0.2); ctx.tirai.quaternion.copy(ctx.cam.quaternion)
 }
 
 /* ---------- resep ---------- */
@@ -985,6 +1258,35 @@ const RESEP = {
   }),
   'Modul pendarat': adegan(modulPendarat, { latar: '#6B3326', malam: false, siap: kameraDi([0, 2.6, 9.5], [0, 1.2, 0]), bintang: { n: 200 } }),
   'Piring terbang': adegan(piringTerbang, { latar: MALAM, siap: kameraDi([0, 2.4, 9.8], [0, 1.4, 0]), terang: 0.5 }),
+  'Planet bercincin': adegan(planetCincin({ r: 1.3, garis: ['#F6B77A', '#E8925A', '#F9CFA0', '#D9784A', '#F3BE8C'], bintik: '#C8603A', cincin: '#F2C9E8', miring: 0.45, bulan: [[0.12, 2.9, 0.5, '#B9B2C8'], [0.08, 3.4, 0.32, '#C9C0B2']] }), {
+    terang: 0.95, gerak: kameraOrbit(10.5, 1.8, 0.12),
+  }),
+  Saturnus: adegan(planetCincin({ r: 1.3, garis: ['#F2E1B0', '#D9BE7E', '#F6E8C2', '#C9A867', '#EEDCAA', '#D4B77A'], bintik: '#FFF6DA', cincin: '#E8D3A0', miring: 0.47, bulan: [[0.16, 3.1, 0.35, '#E3A24A'], [0.08, 2.6, 0.55, '#DEDCD9']] }), {
+    terang: 0.95, gerak: kameraOrbit(10.5, 1.7, 0.12),
+  }),
+  Uranus: adegan(planetCincin({ r: 1.2, garis: ['#A8EAF0', '#94E0E6', '#B9F2F5', '#9CE4EA'], bintik: '#C9F7FA', cincin: '#CFF6F8', miring: 1.7, bulan: [[0.1, 2.7, 0.4, '#B3A79C'], [0.09, 3.2, 0.28, '#9C9086']] }), {
+    terang: 0.95, gerak: kameraOrbit(10, 1.3, 0.12),
+  }),
+  'Penjelajah Mars': adegan(penjelajahMars, { malam: false, siap: kameraDi([1.9, 1.5, 5.6], [-0.1, 0.55, 0]), bintang: { n: 700 } }),
+  Andromeda: adegan(andromeda, {
+    gerak: (t, ctx) => {
+      const a = t * 0.1, r = 7.8 + Math.sin(t * 0.2) * 0.6, y = 2.2 + Math.sin(t * 0.15) * 1.2
+      ctx.cam.position.copy(ctx.model.localToWorld(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r)))
+      ctx.cam.lookAt(ctx.model.localToWorld(new THREE.Vector3(0, 0, 0)))
+    },
+  }),
+  'Lubang hitam': adegan(lubangHitam, {
+    gerak: (t, ctx) => {
+      const a = t * 0.08
+      ctx.cam.position.copy(ctx.model.localToWorld(new THREE.Vector3(Math.sin(a) * 8, 2.2 + Math.sin(t * 0.2) * 0.6, Math.cos(a) * 8)))
+      ctx.cam.lookAt(ctx.model.localToWorld(new THREE.Vector3(0, 0, 0)))
+      // cincin cahaya selalu menghadap kamera
+      const c = ctx.model.userData.cincin, q = new THREE.Quaternion()
+      c.parent.getWorldQuaternion(q); c.quaternion.copy(q.invert().multiply(ctx.cam.quaternion))
+    },
+  }),
+  'Bulan purnama': adegan(bulanAdegan(false), { latar: GELAP, terang: 0.55, siap: bulanSiap, gerak: bulanGerak }),
+  'Bulan sabit': adegan(bulanAdegan(true), { latar: GELAP, terang: 0.55, siap: bulanSiap, gerak: bulanGerak }),
 }
 export const NAMA_3D = Object.keys(RESEP)
 export function resep(item) { return RESEP[item.nama] ?? null }

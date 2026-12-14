@@ -12,7 +12,8 @@ const Planet3D = lazy(() => import('../three/Planet3D.jsx')) // Three.js dimuat 
 const Model3D = lazy(() => import('../three/Model3D.jsx')) // hewan, kendaraan, benda: model 3D beranimasi di kartu besar
 const ADA_3D = ['hewan', 'kendaraan', 'benda']
 // benda angkasa dengan adegan 3D sendiri (planet, bulan, bintang memakai Planet3D); nama harus sama dengan resep di three/model/angkasa.js
-const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Satelit', 'Bima Sakti', 'Astronot', 'Meteor', 'Komet', 'Parabola', 'Stasiun luar angkasa', 'Observatorium', 'Modul pendarat', 'Piring terbang', 'Roket', 'Teleskop', 'Wahana antariksa'])
+const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Satelit', 'Bima Sakti', 'Astronot', 'Meteor', 'Komet', 'Parabola', 'Stasiun luar angkasa', 'Observatorium', 'Modul pendarat', 'Piring terbang', 'Roket', 'Teleskop', 'Wahana antariksa',
+  'Planet bercincin', 'Saturnus', 'Uranus', 'Penjelajah Mars', 'Andromeda', 'Lubang hitam', 'Bulan purnama', 'Bulan sabit'])
 
 /* Kenal kata (#/kata): kosakata bergambar untuk si kecil 1–3 tahun.
    Kenalan = satu gambar besar, diucapkan namanya (+ suara asli hewan), ketuk gambarnya untuk dengar lagi, geser/ketuk panah

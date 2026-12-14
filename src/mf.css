@@ -682,3 +682,13 @@ a.mf-card:active,button.mf-card:active,.mf-card.is-interactive:active{transform:
 /* target ketuk minimal 44px untuk jari kecil */
 .mf-brand{min-height:44px;min-width:44px}
 .mf-steps li a{display:inline-block;padding-block:9px;margin-block:-4px}
+
+/* kerangka (skeleton) saat halaman dimuat: blok redup dengan kilau yang lewat pelan */
+.mf-sk{ position:relative; overflow:hidden; background:rgba(255,243,214,.10); }
+.mf-sk--terang{ background:rgba(27,35,70,.08); }
+.mf-sk::after{ content:""; position:absolute; inset:0; transform:translateX(-100%);
+  background:linear-gradient(100deg, transparent 20%, rgba(255,243,214,.16) 50%, transparent 80%);
+  animation:mf-sk-kilau 1.4s var(--mf-smooth) infinite; }
+.mf-sk--terang::after{ background:linear-gradient(100deg, transparent 20%, rgba(255,255,255,.7) 50%, transparent 80%); }
+@keyframes mf-sk-kilau{ to{ transform:translateX(100%); } }
+@media (prefers-reduced-motion: reduce){ .mf-sk::after{ animation:none; } }

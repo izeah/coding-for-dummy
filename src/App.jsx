@@ -20,6 +20,7 @@ import Mandi from './pages/Mandi.jsx'
 import Kue from './pages/Kue.jsx'
 import Tangram from './pages/Tangram.jsx'
 // Kenal kata memuat 700 kata + gambarnya, jadi dimuat terpisah saat dibuka
+import { KataKerangka } from './Kerangka.jsx'
 const Kata = lazy(() => import('./pages/Kata.jsx'))
 
 // ponytail: hash router 5 baris, ganti ke react-router kalau butuh nested route / loader
@@ -97,7 +98,7 @@ export default function App() {
   else if (route === '/mandi') page = <Mandi />
   else if (route === '/kue') page = <Kue />
   else if (route === '/tangram') page = <Tangram />
-  else if (route === '/kata' || route.startsWith('/kata/')) page = <Suspense fallback={<div className="mf-wrap py-24 text-center mf-note text-[22px]">sebentar ya…</div>}><Kata route={route} /></Suspense>
+  else if (route === '/kata' || route.startsWith('/kata/')) page = <Suspense fallback={<KataKerangka route={route} />}><Kata route={route} /></Suspense>
   else if (route === '/pola') page = <UrutanPola />
   else if (route === '/robot') page = <Robot />
 

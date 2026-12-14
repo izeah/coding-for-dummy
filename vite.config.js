@@ -18,7 +18,7 @@ const swAssets = () => ({
     const list = [
       ...Object.keys(bundle).filter((f) => !f.endsWith('.map')).map((f) => `/${f}`),
       ...['suara', 'musik', 'sfx', 'preview', 'kata/gambar', 'kata/suara-hewan', 'kata/suara-hewan-ai', 'kata/suara-kendaraan', 'kata/suara-benda'].flatMap((d) => files(d).map((f) => `/${f}`)),
-      '/audio-ada.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
+      '/audio-ada.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/favicon.svg', '/favicon.ico',
     ]
     this.emitFile({ type: 'asset', fileName: 'sw-assets.json', source: JSON.stringify(list) })
     this.emitFile({ type: 'asset', fileName: 'audio-ada.json', source: JSON.stringify(audioAda()) })
