@@ -13,7 +13,7 @@ const Model3D = lazy(() => import('../three/Model3D.jsx')) // hewan, kendaraan, 
 const ADA_3D = ['hewan', 'kendaraan', 'benda']
 // benda angkasa dengan adegan 3D sendiri (planet, bulan, bintang memakai Planet3D); nama harus sama dengan resep di three/model/angkasa.js
 const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Satelit', 'Bima Sakti', 'Astronot', 'Meteor', 'Komet', 'Parabola', 'Stasiun luar angkasa', 'Observatorium', 'Modul pendarat', 'Piring terbang', 'Roket', 'Teleskop', 'Wahana antariksa',
-  'Planet bercincin', 'Saturnus', 'Uranus', 'Penjelajah Mars', 'Andromeda', 'Lubang hitam', 'Bulan purnama', 'Bulan sabit', 'Galaksi', 'Pesawat ulang-alik'])
+  'Planet bercincin', 'Saturnus', 'Uranus', 'Penjelajah Mars', 'Andromeda', 'Lubang hitam', 'Bulan purnama', 'Bulan sabit', 'Galaksi', 'Pesawat ulang-alik', 'Asteroid', 'Bendera di Bulan'])
 
 /* Kenal kata (#/kata): kosakata bergambar untuk si kecil 1–3 tahun.
    Kenalan = satu gambar besar, diucapkan namanya (+ suara asli hewan), ketuk gambarnya untuk dengar lagi, geser/ketuk panah
@@ -22,6 +22,8 @@ const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Sa
    dan warna latar gambar juga diacak, jadi tiap kartu terasa baru. */
 
 const GOAL = 5
+// kata dari kategori luar angkasa (juga di mode Campur semua, lewat it.kat)
+const isAngkasa = (kat, it) => (it.kat ?? kat).id === 'angkasa'
 const WARNA = ['var(--mf-sun)', 'var(--mf-mint)', 'var(--mf-coral)', 'var(--mf-ungu)', 'var(--mf-blush)']
 const rnd = (a) => a[Math.floor(Math.random() * a.length)]
 
@@ -156,6 +158,7 @@ function Kenalan({ kat }) {
   const [bicara, setBicara] = useState(false)
   const gaya = useMemo(() => ({ masuk: rnd(MASUK), warna: rnd(WARNA), tilt: rnd(TILTS) }), [n]) // eslint-disable-line react-hooks/exhaustive-deps
   const it = kat.items[i]
+  const angkasa = isAngkasa(kat, it) // benda angkasa: latar langit gelap berbintang, bukan warna acak
   const dir = useRef(1)
 
   const putar = () => {
@@ -192,9 +195,9 @@ function Kenalan({ kat }) {
             aria-label={`${cap(it.nama)}. Ketuk untuk dengar lagi`}
           >
             {/* lingkaran warna di belakang gambar, berdenyut saat bersuara */}
-            <motion.span className="absolute inset-[6%] rounded-full" style={{ background: gaya.warna, opacity: 0.85 }} animate={bicara ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ repeat: bicara ? Infinity : 0, duration: 0.6 }} aria-hidden="true" />
+            <motion.span className={`absolute inset-[6%] rounded-full ${angkasa ? 'mf-angkasa' : ''}`} style={angkasa ? undefined : { background: gaya.warna, opacity: 0.85 }} animate={bicara ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ repeat: bicara ? Infinity : 0, duration: 0.6 }} aria-hidden="true" />
             {bicara && [0, 0.5].map((d) => (
-              <motion.span key={d} className="absolute inset-[6%] rounded-full border-4" style={{ borderColor: gaya.warna }} initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 1.35, opacity: 0 }} transition={{ repeat: Infinity, duration: 1.2, delay: d }} aria-hidden="true" />
+              <motion.span key={d} className="absolute inset-[6%] rounded-full border-4" style={{ borderColor: angkasa ? 'rgba(150,180,255,.8)' : gaya.warna }} initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 1.35, opacity: 0 }} transition={{ repeat: Infinity, duration: 1.2, delay: d }} aria-hidden="true" />
             ))}
             <motion.span className="relative block size-[78%]" {...gaya.masuk}>
               <motion.span className="block size-full" animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}>
@@ -312,7 +315,9 @@ function Cari({ kat }) {
                     whileHover={{ y: -6, rotate: 0 }}
                     whileTap={{ scale: 0.9 }}
                   >
-                    <span className="absolute inset-[12%] rounded-full opacity-60" style={{ background: q.warna[k] }} aria-hidden="true" />
+                    {isAngkasa(kat, kat.items[j])
+                      ? <span className="mf-angkasa absolute inset-[8%] rounded-full" aria-hidden="true" />
+                      : <span className="absolute inset-[12%] rounded-full opacity-60" style={{ background: q.warna[k] }} aria-hidden="true" />}
                     <Gambar item={kat.items[j]} hidup={right} className="relative size-full" />
                     {right && <Burst fire={1} count={10} radius={130} />}
                   </motion.button>

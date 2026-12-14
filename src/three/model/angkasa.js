@@ -2,7 +2,7 @@ import { THREE, bahan, unik, kotak, tabung, bola, kerucut, donat, putar, pipa, g
 
 /* Adegan 3D untuk benda angkasa di Kenal kata (kartu besar): aurora, bintang jatuh, meteorit, nebula, satelit, Bima Sakti,
    astronot, meteor, komet, parabola, stasiun luar angkasa, observatorium, modul pendarat, piring terbang,
-   roket, teleskop, wahana antariksa, planet bercincin, Saturnus, Uranus, penjelajah Mars, Andromeda, lubang hitam, bulan purnama, bulan sabit, galaksi, pesawat ulang-alik.
+   roket, teleskop, wahana antariksa, planet bercincin, Saturnus, Uranus, penjelajah Mars, Andromeda, lubang hitam, bulan purnama, bulan sabit, galaksi, pesawat ulang-alik, asteroid, bendera di Bulan.
    Semua dibangun dengan kode Three.js. Cahaya (api, ekor komet, sinyal, sinar UFO) memakai sprite dan bahan "additive"
    supaya tampak menyala di langit gelap. Bintang latar ditaruh langsung di scene (bukan di model) supaya tidak ikut
    diukur saat model diperkecil ke ukuran kartu. Semua menghadap kamera serong depan seperti model lain. */
@@ -1232,6 +1232,136 @@ function galaksiUmum() {
   return g
 }
 
+/* ---------- revisi 7: asteroid dan bendera di Bulan ---------- */
+
+// Asteroid: batu besar tak beraturan penuh kawah yang berputar pelan di angkasa gelap, ditemani batu-batu kecil
+function batuKawah(r, seed, warna = '#7A6D62') {
+  const geo = new THREE.IcosahedronGeometry(r, 5), rnd = acak(seed), p = geo.attributes.position, v = new THREE.Vector3()
+  const kawah = Array.from({ length: 16 }, () => ({ arah: new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize(), besar: 0.08 + rnd() * 0.22, dalam: 0.04 + rnd() * 0.06 }))
+  const bentuk = [new THREE.Vector3(1.35, 0.85, 1.0), new THREE.Vector3(rnd(), rnd(), rnd()).normalize()]
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    const n = v.clone().normalize()
+    let s = 1 + Math.sin(n.x * 4 + n.y * 2) * 0.1 + Math.sin(n.z * 5 + n.x) * 0.07 + Math.sin(n.y * 9) * 0.025 + n.dot(bentuk[1]) * 0.12
+    for (const k of kawah) {
+      const d = 1 - n.dot(k.arah) // 0 di tengah kawah
+      const rr = k.besar * k.besar
+      if (d < rr) s -= k.dalam * (1 - d / rr) // cekungan
+      else if (d < rr * 1.6) s += k.dalam * 0.35 * (1 - (d - rr) / (rr * 0.6)) // bibir kawah
+    }
+    v.copy(n).multiplyScalar(r * s).multiply(bentuk[0]); p.setXYZ(i, v.x, v.y, v.z)
+  }
+  geo.computeVertexNormals()
+  const tex = kanvas(512, 256, (c, w, h) => {
+    const rr = acak(seed + 'tex'); c.fillStyle = warna; c.fillRect(0, 0, w, h)
+    for (let k = 0; k < 700; k++) { c.fillStyle = rr() < 0.5 ? `rgba(40,32,28,${0.1 + rr() * 0.2})` : `rgba(200,185,170,${0.08 + rr() * 0.15})`; c.beginPath(); c.arc(rr() * w, rr() * h, 1 + rr() * 6, 0, TAU); c.fill() }
+  })
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0.05 }))
+  m.castShadow = true
+  return m
+}
+function asteroidAdegan() {
+  const besar = batuKawah(1.25, 'asteroid-besar')
+  const rnd = acak('serpih')
+  const kecil = Array.from({ length: 9 }, (_, i) => {
+    const b = batu(0.06 + rnd() * 0.14, i % 2 ? '#6B5A4E' : '#8C7B6B', 'serpih' + i)
+    b.userData = { jarak: 2.2 + rnd() * 1.4, laju: 0.12 + rnd() * 0.15, fase: rnd() * TAU, y: (rnd() - 0.5) * 1.2, putar: 0.5 + rnd() }
+    return b
+  })
+  const matahari = sinar('#FFE9B0', 3.2, 'sinar', 0.5); matahari.position.set(-4.5, 2.6, -5)
+  const g = grup(besar, ...kecil, matahari)
+  g.userData.tick = (t) => {
+    besar.rotation.set(t * 0.18, t * 0.31, t * 0.07)
+    besar.position.y = Math.sin(t * 0.5) * 0.08
+    kecil.forEach((b) => { const d = b.userData, a = d.fase + t * d.laju; b.position.set(Math.cos(a) * d.jarak, d.y + Math.sin(a * 2) * 0.1, Math.sin(a) * d.jarak * 0.6); b.rotation.set(t * d.putar, t * d.putar * 0.7, 0) })
+  }
+  return g
+}
+
+// Bendera di Bulan: astronot berjalan di permukaan Bulan sambil membawa bendera, menancapkannya (debu Bulan terangkat),
+// lalu mundur dan melambai. Bumi tampak di langit hitam. Benderanya Merah Putih dengan batang mendatar di atas
+// (di Bulan tidak ada angin, jadi bendera dipasang dengan batang supaya terbentang).
+const BENDERA_SIKLUS = 11
+function astronotBerdiri() {
+  const putih = bahan('#F4F5F7', { kasar: 0.5 }), abu = bahan('#9AA3AE', { kasar: 0.5 }), sarung = bahan('#DDE1E7', { kasar: 0.6 })
+  const kaca = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24, -Math.PI / 2, Math.PI, 0, Math.PI * 0.8), bahan('#F2B33D', { logam: 0.95, kasar: 0.12 }))
+  kaca.position.x = 0.07
+  const helm = poros([0, 1.42, 0], bola(0.26, putih, [0, 0, 0]), kaca, tabung(0.18, 0.2, 0.08, abu, [0, -0.25, 0]))
+  const badan = grup(kotak(0.34, 0.5, 0.46, putih, [0, 0.98, 0], null, 0.14), kotak(0.2, 0.55, 0.42, bahan('#E3E6EB'), [-0.26, 1.02, 0], null, 0.06),
+    kotak(0.04, 0.14, 0.22, bahan('#3A4252'), [0.18, 1.0, 0], null, 0.02), ...['#3CFF9E', '#FF4F4F'].map((w, i) => bola(0.02, unik(w, { sinar: w, kuat: 1 }), [0.205, 1.03, -0.05 + i * 0.08])),
+    kotak(0.05, 0.1, 0.12, bahan('#E8403A'), [0.16, 1.17, 0.16], null, 0.01))
+  const kaki = (s) => poros([0, 0.72, s * 0.13], kapsulAntara([0, 0, 0], [0, -0.55, 0], 0.1, putih), kotak(0.26, 0.12, 0.17, bahan('#6E747E'), [0.04, -0.64, 0], null, 0.04))
+  const lengan = (s) => poros([0, 1.18, s * 0.29], kapsulAntara([0, 0, 0], [0, -0.46, 0], 0.075, putih), bola(0.085, sarung, [0, -0.52, 0]))
+  const kakiK = kaki(1), kakiKa = kaki(-1), lenganD = lengan(1), lenganB = lengan(-1)
+  const g = grup(badan, helm, kakiK, kakiKa, lenganD, lenganB)
+  g.userData = { kakiK, kakiKa, lenganD, lenganB, helm }
+  return g
+}
+function benderaModel() {
+  const tex = kanvas(128, 86, (c, w, h) => { c.fillStyle = '#E3262E'; c.fillRect(0, 0, w, h / 2); c.fillStyle = '#FFFFFF'; c.fillRect(0, h / 2, w, h / 2) })
+  // kain sedikit bergelombang (tetap, karena tanpa angin)
+  const geo = new THREE.PlaneGeometry(0.75, 0.5, 16, 4)
+  const p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin((x + 0.375) * 9) * 0.025 * (x + 0.375)) }
+  geo.computeVertexNormals(); geo.translate(0.375, -0.25, 0)
+  const kain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.8 }))
+  kain.position.set(0.02, 1.7, 0)
+  const tiang = tabung(0.018, 0.018, 1.85, bahan('#D7DCE3', { logam: 0.7, kasar: 0.3 }), [0, 0.92, 0], null, 12)
+  const batang = tabung(0.012, 0.012, 0.78, bahan('#D7DCE3', { logam: 0.7 }), [0.39, 1.71, 0], [0, 0, Math.PI / 2], 8)
+  const g = grup(tiang, batang, kain)
+  g.userData.kain = kain
+  return g
+}
+function permukaanBulan() {
+  const tex = kanvas(512, 512, (c, w, h) => {
+    const rnd = acak('debu-bulan'); c.fillStyle = '#8F8C86'; c.fillRect(0, 0, w, h)
+    for (let k = 0; k < 1400; k++) { c.fillStyle = rnd() < 0.5 ? `rgba(80,78,74,${0.08 + rnd() * 0.16})` : `rgba(215,212,205,${0.08 + rnd() * 0.16})`; c.beginPath(); c.arc(rnd() * w, rnd() * h, 1 + rnd() * 5, 0, TAU); c.fill() }
+  })
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 2)
+  const geo = new THREE.PlaneGeometry(12, 7, 120, 70); geo.rotateX(-Math.PI / 2)
+  const p = geo.attributes.position, rnd = acak('kawah-bulan')
+  const kawah = Array.from({ length: 12 }, () => [(rnd() - 0.5) * 11, (rnd() - 0.5) * 5.5 - 0.8, 0.25 + rnd() * 0.7])
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i)
+    let y = Math.sin(x * 0.6 + z * 0.4) * 0.06 + Math.max(0, -z - 1.5) * 0.18
+    for (const [kx, kz, kr] of kawah) { const d = Math.hypot(x - kx, z - kz) / kr; if (d < 1) y -= (1 - d * d) * kr * 0.18; else if (d < 1.4) y += (1 - (d - 1) / 0.4) * kr * 0.06 }
+    p.setY(i, y)
+  }
+  geo.computeVertexNormals()
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }))
+  m.receiveShadow = true
+  return m
+}
+function benderaBulan() {
+  const tanah = permukaanBulan()
+  const orang = astronotBerdiri()
+  const bendera = benderaModel()
+  const debu = semburan({ n: 50, warna: ['#E8E5DF', '#BDB9B2', '#8E8A84'], umur: 1.4, besar: [0.1, 0.45], sebar: 0.25, jenis: 'awan', opacity: 0.7, tambah: THREE.NormalBlending })
+  const jejak = Array.from({ length: 8 }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.11), new THREE.MeshBasicMaterial({ color: '#77736D', transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(-2.6 + i * 0.3, 0.012, i % 2 ? -0.13 : 0.13); return m })
+  const bumiLangit = bumi(0.5); bumiLangit.position.set(0.9, 2.0, -3.2)
+  const g = grup(tanah, ...jejak, orang, bendera, debu, bumiLangit)
+  const TANCAP_X = 0.35
+  g.userData.tick = (t, dt) => {
+    const u = t % BENDERA_SIKLUS
+    const jalan = smooth(0, 3, u), mundur = smooth(5.6, 6.6, u)
+    const x = -2.7 + jalan * (TANCAP_X - 0.45 + 2.7) - mundur * 0.55
+    const melangkah = (u < 3 || (u > 5.6 && u < 6.6)) ? Math.sin(u * 7) : 0
+    orang.position.set(x, Math.abs(melangkah) * 0.06, 0) // langkah melompat-lompat ringan seperti di Bulan
+    orang.userData.kakiK.rotation.z = melangkah * 0.45; orang.userData.kakiKa.rotation.z = -melangkah * 0.45
+    // bendera: dibawa di tangan kanan, diangkat, lalu ditancapkan ke tanah (tiang masuk 0,25 ke dalam tanah)
+    const angkat = smooth(3.0, 3.6, u), tancap = smooth(3.7, 4.3, u)
+    const by = u < 3 ? 0.05 + Math.abs(melangkah) * 0.06 : u < 4.3 ? 0.05 + angkat * 0.25 - tancap * 0.55 : -0.25
+    bendera.position.set(u < 3 ? x + 0.45 : TANCAP_X, by, 0.3)
+    bendera.rotation.z = -0.25 * (1 - smooth(3.0, 3.6, u))
+    orang.userData.lenganD.rotation.z = u < 4.6 ? 0.55 + angkat * 0.5 - tancap * 0.25 : (u > 6.6 ? 2.6 + Math.sin(u * 8) * 0.35 : 0.2) // melambai setelah bendera berdiri
+    orang.userData.lenganB.rotation.z = -melangkah * 0.4
+    orang.userData.helm.rotation.y = u > 6.6 ? -0.5 : 0
+    jejak.forEach((j) => { j.material.opacity = j.position.x < x - 0.1 && u < 9.5 ? 0.55 : 0 })
+    if (dt && u > 4.0 && u < 4.5) debu.userData.pancar(dt, new THREE.Vector3(TANCAP_X, 0.05, 0.3), 70, [0, 0.4, 0])
+  }
+  return g
+}
+
 /* ---------- resep ---------- */
 const GELAP = '#03040C', MALAM = '#0A1430'
 const adegan = (buat, o = {}) => ({
@@ -1354,7 +1484,7 @@ const RESEP = {
       ctx.cam.lookAt(ctx.model.localToWorld(new THREE.Vector3(0, 1.3, 0)))
     },
   }),
-  'Modul pendarat': adegan(modulPendarat, { latar: '#6B3326', malam: false, siap: kameraDi([0, 2.6, 9.5], [0, 1.2, 0]), bintang: { n: 200 } }),
+  'Modul pendarat': adegan(modulPendarat, { malam: false, siap: kameraDi([0, 2.6, 9.5], [0, 1.2, 0]), bintang: { n: 900 } }),
   'Piring terbang': adegan(piringTerbang, { latar: MALAM, siap: kameraDi([0, 2.4, 9.8], [0, 1.4, 0]), terang: 0.5 }),
   'Planet bercincin': adegan(planetCincin({ r: 1.3, garis: ['#F6B77A', '#E8925A', '#F9CFA0', '#D9784A', '#F3BE8C'], bintik: '#C8603A', cincin: '#F2C9E8', miring: 0.45, bulan: [[0.12, 2.9, 0.5, '#B9B2C8'], [0.08, 3.4, 0.32, '#C9C0B2']] }), {
     terang: 0.95, gerak: kameraOrbit(10.5, 1.8, 0.12),
@@ -1380,6 +1510,8 @@ const RESEP = {
       ctx.cam.lookAt(ctx.model.localToWorld(new THREE.Vector3(0, 0, 0)))
     },
   }),
+  Asteroid: adegan(asteroidAdegan, { terang: 0.9, gerak: kameraOrbit(7.5, 1.0, 0.1) }),
+  'Bendera di Bulan': adegan(benderaBulan, { malam: false, siap: kameraDi([0.5, 1.5, 5.6], [-0.1, 1.0, 0]), bintang: { n: 900 } }),
   'Lubang hitam': adegan(lubangHitam, {
     gerak: (t, ctx) => {
       const a = t * 0.08
