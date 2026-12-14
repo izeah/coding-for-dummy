@@ -1,6 +1,7 @@
 // Service worker: aplikasi bisa dibuka tanpa internet setelah kunjungan pertama.
 // Daftar file dibuat saat build (sw-assets.json): kode, rekaman suara, musik, sfx, cuplikan, ikon.
-const CACHE = 'cfd-v3'
+// naikkan versinya kalau ada file lama yang harus dibuang dari perangkat (mis. rekaman yang diganti dengan nama sama)
+const CACHE = 'cfd-v4'
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {

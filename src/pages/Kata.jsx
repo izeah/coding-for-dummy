@@ -12,7 +12,7 @@ const Planet3D = lazy(() => import('../three/Planet3D.jsx')) // Three.js dimuat 
 const Model3D = lazy(() => import('../three/Model3D.jsx')) // hewan, kendaraan, benda: model 3D beranimasi di kartu besar
 const ADA_3D = ['hewan', 'kendaraan', 'benda']
 // benda angkasa dengan adegan 3D sendiri (planet, bulan, bintang memakai Planet3D); nama harus sama dengan resep di three/model/angkasa.js
-const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Satelit', 'Bima Sakti', 'Astronot', 'Meteor', 'Komet', 'Parabola', 'Stasiun luar angkasa', 'Observatorium', 'Modul pendarat', 'Piring terbang'])
+const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Satelit', 'Bima Sakti', 'Astronot', 'Meteor', 'Komet', 'Parabola', 'Stasiun luar angkasa', 'Observatorium', 'Modul pendarat', 'Piring terbang', 'Roket', 'Teleskop', 'Wahana antariksa'])
 
 /* Kenal kata (#/kata): kosakata bergambar untuk si kecil 1–3 tahun.
    Kenalan = satu gambar besar, diucapkan namanya (+ suara asli hewan), ketuk gambarnya untuk dengar lagi, geser/ketuk panah
@@ -86,7 +86,8 @@ function GambarInti({ item, hidup = true, tigaD = false, kat = null, className =
    kalau belum ada diucapkan suara bawaan perangkat; untuk hewan disusul rekaman aslinya (kata/suara-hewan), atau efek suara
    buatan AI (kata/suara-hewan-ai) sebagai cadangan kalau rekaman asli hewan itu belum ada */
 const kalimat = (kat, it) => [kat.kalimat(it), kat.bunyi(it)].filter(Boolean).join(' ')
-const rekaman = (kat, it, soal) => ({ file: `kata/suara/${(it.kat ?? kat).id}-${slug(it.nama)}${soal ? '-mana' : ''}`, teks: soal ? kat.tanya(it) : kalimat(kat, it) })
+// it.rekaman: nama file pengganti, dipakai kalau rekaman diganti (file baru = cache lama di perangkat tidak terpakai)
+const rekaman = (kat, it, soal) => ({ file: `kata/suara/${(it.kat ?? kat).id}-${it.rekaman ?? slug(it.nama)}${soal ? '-mana' : ''}`, teks: soal ? kat.tanya(it) : kalimat(kat, it) })
 function ucapkan(kat, it, { soal = false } = {}) {
   const parts = [rekaman(kat, it, soal)]
   if (!soal && it.suara) parts.push({ file: `kata/suara-hewan/${it.suara}`, cadangan: `kata/suara-hewan-ai/${it.suara}` })

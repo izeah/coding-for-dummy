@@ -111,7 +111,8 @@ export default [
   O('Observatorium', 'rumah teleskop besar', 'observatorium'),
   O('Helm astronot', 'pelindung kepala astronot', 'helm'),
   O('Wahana antariksa', 'robot penjelajah planet', 'wahana'),
-  O('Modul pendarat', 'mendarat di Mars', 'pendarat'),
+  // rekaman: nama file suara sendiri (rekaman lama "mendarat di Bulan" mungkin masih tersimpan di cache perangkat)
+  { ...O('Modul pendarat', 'mendarat di Mars', 'pendarat'), rekaman: 'modul-pendarat-mars' },
   O('Bendera di Bulan', 'tanda pernah ke Bulan', 'bendera'),
   E('Planet bercincin', 'seperti Saturnus', '🪐'),
 ]
