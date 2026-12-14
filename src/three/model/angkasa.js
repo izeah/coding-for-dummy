@@ -2,7 +2,7 @@ import { THREE, bahan, unik, kotak, tabung, bola, kerucut, donat, putar, pipa, g
 
 /* Adegan 3D untuk benda angkasa di Kenal kata (kartu besar): aurora, bintang jatuh, meteorit, nebula, satelit, Bima Sakti,
    astronot, meteor, komet, parabola, stasiun luar angkasa, observatorium, modul pendarat, piring terbang,
-   roket, teleskop, wahana antariksa, planet bercincin, Saturnus, Uranus, penjelajah Mars, Andromeda, lubang hitam, bulan purnama, bulan sabit, galaksi, pesawat ulang-alik, asteroid, bendera di Bulan.
+   roket, teleskop, wahana antariksa, planet bercincin, Saturnus, Uranus, penjelajah Mars, Andromeda, lubang hitam, bulan purnama, bulan sabit, galaksi, pesawat ulang-alik, asteroid, bendera di Bulan, sabuk asteroid, Alfa Centauri.
    Semua dibangun dengan kode Three.js. Cahaya (api, ekor komet, sinyal, sinar UFO) memakai sprite dan bahan "additive"
    supaya tampak menyala di langit gelap. Bintang latar ditaruh langsung di scene (bukan di model) supaya tidak ikut
    diukur saat model diperkecil ke ukuran kartu. Semua menghadap kamera serong depan seperti model lain. */
@@ -1362,6 +1362,101 @@ function benderaBulan() {
   return g
 }
 
+/* ---------- revisi 8: sabuk asteroid dan Alfa Centauri ---------- */
+
+// permukaan bintang: tekstur bintik (granulasi) dengan tepi lebih gelap (limb darkening), menyala sendiri
+function bolaBintang(r, warna, seed) {
+  const [dasar, gelap, terang] = warna
+  const tex = kanvas(512, 256, (c, w, h) => {
+    const rnd = acak(seed); c.fillStyle = dasar; c.fillRect(0, 0, w, h)
+    for (let k = 0; k < 2600; k++) { const x = rnd() * w, y = rnd() * h, s = 1 + rnd() * 4; for (const dx of [-w, 0, w]) { c.fillStyle = rnd() < 0.5 ? gelap : terang; c.globalAlpha = 0.18 + rnd() * 0.2; c.beginPath(); c.arc(x + dx, y, s, 0, TAU); c.fill() } }
+    c.globalAlpha = 1
+  })
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), new THREE.ShaderMaterial({
+    uniforms: { peta: { value: tex } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform sampler2D peta; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+      void main(){ float mu = max(dot(normalize(vN), normalize(vV)), 0.0); vec3 c = texture2D(peta, vUv).rgb * (0.55 + 0.6 * pow(mu, 0.5));
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  }))
+  return m
+}
+// pendar bintang yang tenang (tidak berkerlip): dua sprite lembut
+function pendarBintang(warna, besar) {
+  return grup(sinar(warna, besar, 'sinar', 0.55), sinar(warna, besar * 2.2, 'awan', 0.25))
+}
+
+// Sabuk asteroid: Matahari di tengah, ratusan batu beragam bentuk dan ukuran mengitarinya di antara orbit Mars dan Jupiter.
+// Batu yang lebih dekat Matahari bergerak lebih cepat (seperti hukum Kepler), dan tiap batu berputar sendiri.
+function sabukAsteroid() {
+  const matahari = grup(bolaBintang(0.55, ['#FFC23A', '#F07A1A', '#FFF2A0'], 'matahari-sabuk'), pendarBintang('#FFC861', 2.6))
+  const cahaya = new THREE.PointLight('#FFF1D6', 14, 0, 1.2)
+  const rnd = acak('sabuk-asteroid')
+  const bentuk = [0, 1, 2].map((k) => { const b = batu(1, '#8C7B6B', 'sabuk-bentuk' + k); return b.geometry })
+  const bahanBatu = new THREE.MeshStandardMaterial({ color: '#7E7064', roughness: 0.95, metalness: 0.05 })
+  const N = 260
+  const data = Array.from({ length: N * 3 }, () => {
+    const r = 2.3 + Math.pow(rnd(), 1.3) * 1.2 * (rnd() < 0.5 ? 1 : 0.85)
+    return { r, a: rnd() * TAU, y: (rnd() - 0.5) * 0.28, s: 0.014 + Math.pow(rnd(), 4) * 0.075, sumbu: new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), putar: 0.5 + rnd() * 2, warna: 0.55 + rnd() * 0.35 }
+  })
+  const grupBatu = bentuk.map((geo, k) => {
+    const m = new THREE.InstancedMesh(geo, bahanBatu, N)
+    const c = new THREE.Color()
+    for (let i = 0; i < N; i++) { const d = data[k * N + i]; m.setColorAt(i, c.setRGB(d.warna, d.warna * 0.95, d.warna * 0.9)) }
+    m.frustumCulled = false
+    return m
+  })
+  const orbitGaris = (r, warna) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.006, r + 0.006, 160), new THREE.MeshBasicMaterial({ color: warna, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m }
+  const mars = marsBola(0.16), jupiter = planetGaris(0.38, ['#EFE0C8', '#B9825A', '#E2C49C', '#A86E48', '#F2E3CB'], { bintik: '#C9553A' })
+  const g = grup(matahari, cahaya, ...grupBatu, orbitGaris(1.6, '#FF8A5C'), orbitGaris(4.4, '#E8C49C'), mars, jupiter)
+  const o = new THREE.Object3D()
+  g.userData.tick = (t) => {
+    matahari.children[0].rotation.y = t * 0.05
+    grupBatu.forEach((m, k) => {
+      for (let i = 0; i < N; i++) {
+        const d = data[k * N + i], a = d.a + t * 0.9 * Math.pow(d.r / 2.3, -1.5) * 0.35
+        o.position.set(Math.cos(a) * d.r, d.y, Math.sin(a) * d.r)
+        o.quaternion.setFromAxisAngle(d.sumbu, t * d.putar)
+        o.scale.set(d.s * 1.3, d.s, d.s * 0.9)
+        o.updateMatrix(); m.setMatrixAt(i, o.matrix)
+      }
+      m.instanceMatrix.needsUpdate = true
+    })
+    const am = t * 0.45, aj = t * 0.08 + 2
+    mars.position.set(Math.cos(am) * 1.6, 0, Math.sin(am) * 1.6); mars.rotation.y = t * 0.5
+    jupiter.position.set(Math.cos(aj) * 4.4, 0, Math.sin(aj) * 4.4)
+  }
+  return g
+}
+
+// Alfa Centauri: dua bintang mirip Matahari (A kuning lebih besar, B jingga) saling mengitari titik tengahnya,
+// dan Proxima Centauri, bintang katai merah kecil, jauh di luar dan bergerak pelan. Pendarnya tenang, tanpa kerlip.
+function alfaCentauri() {
+  const A = grup(bolaBintang(0.5, ['#FFE48A', '#E0A92E', '#FFF8D6'], 'alfa-a'), pendarBintang('#FFE08A', 2.2))
+  const B = grup(bolaBintang(0.38, ['#FFB45A', '#D9731E', '#FFE0B0'], 'alfa-b'), pendarBintang('#FFAE5C', 1.7))
+  const P = grup(bolaBintang(0.13, ['#FF5A40', '#A82A18', '#FF9A80'], 'proxima'), pendarBintang('#FF5A40', 0.75))
+  const lintas = (rx, rz, warna, op = 0.22) => {
+    const pts = Array.from({ length: 129 }, (_, i) => { const a = (i / 128) * TAU; return new THREE.Vector3(Math.cos(a) * rx, 0, Math.sin(a) * rz) })
+    return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: warna, transparent: true, opacity: op }))
+  }
+  const orbitA = lintas(0.75, 0.6, '#FFE08A'), orbitB = lintas(1.05, 0.84, '#FFAE5C'), orbitP = lintas(2.7, 2.2, '#FF7A60', 0.15)
+  const pasangan = grup(A, B, orbitA, orbitB)
+  const g = grup(pasangan, P, orbitP)
+  g.rotation.x = 0.25
+  g.userData.tick = (t) => {
+    const a = t * 0.5
+    // keduanya mengitari titik tengah bersama; B lebih ringan jadi lintasannya lebih besar dan selalu di seberang A
+    A.position.set(Math.cos(a) * 0.75, 0, Math.sin(a) * 0.6)
+    B.position.set(-Math.cos(a) * 1.05, 0, -Math.sin(a) * 0.84)
+    A.children[0].rotation.y = t * 0.15; B.children[0].rotation.y = t * 0.2; P.children[0].rotation.y = t * 0.3
+    const ap = t * 0.06 + 0.8
+    P.position.set(Math.cos(ap) * 2.7, 0, Math.sin(ap) * 2.2)
+  }
+  return g
+}
+
 /* ---------- resep ---------- */
 const GELAP = '#03040C', MALAM = '#0A1430'
 const adegan = (buat, o = {}) => ({
@@ -1512,6 +1607,8 @@ const RESEP = {
   }),
   Asteroid: adegan(asteroidAdegan, { terang: 0.9, gerak: kameraOrbit(7.5, 1.0, 0.1) }),
   'Bendera di Bulan': adegan(benderaBulan, { malam: false, siap: kameraDi([0.5, 1.5, 5.6], [-0.1, 1.0, 0]), bintang: { n: 900 } }),
+  'Sabuk asteroid': adegan(sabukAsteroid, { terang: 0.35, gerak: kameraOrbit(12.5, 5.0, 0.08) }),
+  'Alfa Centauri': adegan(alfaCentauri, { gerak: kameraOrbit(9.5, 2.6, 0.1) }),
   'Lubang hitam': adegan(lubangHitam, {
     gerak: (t, ctx) => {
       const a = t * 0.08
