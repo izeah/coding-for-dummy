@@ -4,7 +4,7 @@ Semua suara di aplikasi diputar dari file MP3 di `public/suara/`. Ada **156 file
 
 Pakai **satu suara yang sama untuk semua file**, supaya si kecil tidak bingung mendengar "satu" dan "empat" dengan suara berbeda.
 
-**Status sekarang:** 109 file pertama sudah dibuat dengan **ElevenLabs** memakai suara anak **Lunetta** (bagian A); 47 file bagian 15–18 (Sortir mainan, Mandi Bito, Bikin kue, Tangram) juga sudah dibuat dengan suara yang sama (satu take). Semua hasil generate juga tersimpan di flow [coding for dummy · suara anak (Lunetta)](https://elevenlabs.io/app/flows/TRteCkGFJytlEwVIp5Z1) di akun ElevenLabs-mu. Tiap kalimat dibuat 2 take; yang terpasang di aplikasi adalah take pertama.
+**Status sekarang:** 109 file pertama sudah dibuat dengan **ElevenLabs** memakai suara anak **Lunetta** (bagian A); 47 file bagian 15–18 (Sortir mainan, Mandi Bito, Bikin kue, Tangram) juga sudah dibuat dengan suara yang sama (satu take). 8 suara bahan dan hiasan kue yang baru (`kue-pengembang`, `kue-vanili`, `kue-coklat`, `kue-garam`, `kue-beri`, `kue-kiwi`, `kue-permen`, `kue-urut`) dibuat dengan suara, model, dan pasca-proses yang sama di flow `CAgJT4DPwnZS3F2oAj0w` (satu take). Semua hasil generate juga tersimpan di flow [coding for dummy · suara anak (Lunetta)](https://elevenlabs.io/app/flows/TRteCkGFJytlEwVIp5Z1) di akun ElevenLabs-mu. Tiap kalimat dibuat 2 take; yang terpasang di aplikasi adalah take pertama.
 
 ---
 
@@ -327,6 +327,14 @@ Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan
 | `kue-ceri` | Ceri! | `cheerful and excited, very clear` | `[excited] Ceri!` | ceri ditaruh pertama kali |
 | `kue-bintang` | Bintang! | `cheerful and excited, very clear` | `[excited] Bintang!` | bintang ditaruh pertama kali |
 | `kue-jadi` | Kuenya sudah jadi! Selamat makan! | `happy and proud, warm` | `[happy] Kuenya sudah jadi! Selamat makan!` | hiasan terakhir terpasang (atau "Sudah jadi" diketuk), sebelum pujian |
+| `kue-pengembang` | Pengembang kue! | `cheerful and excited, very clear` | `[excited] Pengembang kue!` | pengembang kue dimasukkan pertama kali |
+| `kue-vanili` | Vanili! | `cheerful and excited, very clear` | `[excited] Vanili!` | vanili dimasukkan pertama kali |
+| `kue-coklat` | Coklat bubuk! | `cheerful and excited, very clear` | `[excited] Coklat bubuk!` | coklat bubuk dimasukkan pertama kali |
+| `kue-garam` | Garam, sedikit saja! | `cheerful, then speaking slowly` | `[excited] Garam, [slowly] sedikit saja!` | garam dimasukkan pertama kali |
+| `kue-beri` | Beri! | `cheerful and excited, very clear` | `[excited] Beri!` | beri ditaruh pertama kali di kue |
+| `kue-kiwi` | Kiwi! | `cheerful and excited, very clear` | `[excited] Kiwi!` | kiwi ditaruh pertama kali |
+| `kue-permen` | Permen! | `cheerful and excited, very clear` | `[excited] Permen!` | permen ditaruh pertama kali |
+| `kue-urut` | Ikuti urutan di kartu, ya. | `warm and gentle, encouraging` | `[warmly] Ikuti urutan di kartu, ya.` | bahan dimasukkan tidak sesuai nomor urut di kartu resep |
 
 ### 18. Tangram (13 file)
 
