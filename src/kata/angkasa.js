@@ -111,7 +111,7 @@ export default [
   O('Observatorium', 'rumah teleskop besar', 'observatorium'),
   O('Helm astronot', 'pelindung kepala astronot', 'helm'),
   O('Wahana antariksa', 'robot penjelajah planet', 'wahana'),
-  O('Modul pendarat', 'mendarat di Bulan', 'pendarat'),
+  O('Modul pendarat', 'mendarat di Mars', 'pendarat'),
   O('Bendera di Bulan', 'tanda pernah ke Bulan', 'bendera'),
   E('Planet bercincin', 'seperti Saturnus', '🪐'),
 ]
