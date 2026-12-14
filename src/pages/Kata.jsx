@@ -11,6 +11,8 @@ import Tubuh from '../kata/Tubuh.jsx'
 const Planet3D = lazy(() => import('../three/Planet3D.jsx')) // Three.js dimuat hanya saat kartu planet besar tampil
 const Model3D = lazy(() => import('../three/Model3D.jsx')) // hewan, kendaraan, benda: model 3D beranimasi di kartu besar
 const ADA_3D = ['hewan', 'kendaraan', 'benda']
+// benda angkasa dengan adegan 3D sendiri (planet, bulan, bintang memakai Planet3D); nama harus sama dengan resep di three/model/angkasa.js
+const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Satelit', 'Bima Sakti', 'Astronot', 'Meteor', 'Komet', 'Parabola', 'Stasiun luar angkasa', 'Observatorium', 'Modul pendarat', 'Piring terbang'])
 
 /* Kenal kata (#/kata): kosakata bergambar untuk si kecil 1–3 tahun.
    Kenalan = satu gambar besar, diucapkan namanya (+ suara asli hewan), ketuk gambarnya untuk dengar lagi, geser/ketuk panah
@@ -62,7 +64,7 @@ function GambarInti({ item, hidup = true, tigaD = false, kat = null, className =
   const [gagal, setGagal] = useState(false)
   // kartu besar hewan, kendaraan, dan benda: model 3D yang bergerak; gambar 2D tampil selama memuat dan kalau 3D gagal
   const katId = item.kat?.id ?? kat
-  if (tigaD && ADA_3D.includes(katId)) {
+  if (tigaD && (ADA_3D.includes(katId) || (katId === 'angkasa' && ANGKASA_3D.has(item.nama)))) {
     const datar = <Gambar item={item} hidup={hidup} className={className} />
     return <Suspense fallback={datar}><Model3D item={item} kat={katId} className={className} fallback={datar} /></Suspense>
   }

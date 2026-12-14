@@ -15,6 +15,7 @@ const MODUL = {
   kendaraan: () => import('./model/kendaraan.js'),
   benda: () => import('./model/benda.js'),
   hewan: () => import('./model/hewan.js'),
+  angkasa: () => import('./model/angkasa.js'),
 }
 export const punya3D = (kat) => !!MODUL[kat]
 
@@ -123,7 +124,7 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
       try { obj.userData.tick?.(0, 0) } catch { /* animasi yang butuh panggung baru jalan di loop */ } // posisi awal bagian bergerak, supaya ukuran model benar
       const model = rapikan(obj, r.ukuran ?? 2)
       const pg = panggung(r.panggung ?? 'meja', r)
-      if (pg.latar) scene.background = new THREE.Color(pg.latar)
+      if (r.latar ?? pg.latar) scene.background = new THREE.Color(r.latar ?? pg.latar)
       scene.add(pg.grup)
       const putaran = new THREE.Group() // diputar jari / pelan-pelan; panggung ikut supaya arah jalan tetap cocok
       putaran.add(pg.grup, model)
