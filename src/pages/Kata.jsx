@@ -206,7 +206,7 @@ function Kenalan({ kat }) {
                 </motion.span>
               </motion.span>
             </motion.span>
-            <Burst fire={aksi.k} count={10} radius={150} />
+            {!angkasa && <Burst fire={aksi.k} count={10} radius={150} />} {/* angkasa: tanpa semburan bintang, latarnya sudah berbintang */}
           </button>
           <AnimatePresence>
             {bicara && kat.bunyi(it) && (
@@ -319,7 +319,7 @@ function Cari({ kat }) {
                       ? <span className="mf-angkasa absolute inset-[8%] rounded-full" aria-hidden="true" />
                       : <span className="absolute inset-[12%] rounded-full opacity-60" style={{ background: q.warna[k] }} aria-hidden="true" />}
                     <Gambar item={kat.items[j]} hidup={right} className="relative size-full" />
-                    {right && <Burst fire={1} count={10} radius={130} />}
+                    {right && !isAngkasa(kat, kat.items[j]) && <Burst fire={1} count={10} radius={130} />}
                   </motion.button>
                 )
               })}
