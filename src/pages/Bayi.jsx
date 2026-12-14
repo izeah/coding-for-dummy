@@ -95,12 +95,12 @@ function Angka() {
 
 /* ---------- Ketuk: tiap ketukan langsung memicu sesuatu (event → aksi) ---------- */
 const BENDA = [
-  { k: 'lampu', emoji: '💡', label: 'Lampu' },
-  { k: 'guk', emoji: '🐶', label: 'Anjing', bunyi: 'guk guk!', move: { rotate: [0, -14, 14, -8, 0], scale: [1, 1.15, 1] } },
-  { k: 'meong', emoji: '🐱', label: 'Kucing', bunyi: 'meong!', move: { scale: [1, 1.25, 0.9, 1], rotate: [0, 6, -6, 0] } },
-  { k: 'cicit', emoji: '🐦', label: 'Burung', bunyi: 'cit cit cit!', move: { y: [0, -40, 0, -18, 0], rotate: [0, -10, 0] } },
-  { k: 'tutut', emoji: '🚗', label: 'Mobil', bunyi: 'tut tut!', move: { x: [0, 36, -30, 0], rotate: [0, -4, 4, 0] } },
-  { k: 'kwek', emoji: '🦆', label: 'Bebek', bunyi: 'kwek kwek!', move: { rotate: [0, -12, 12, -12, 12, 0], y: [0, -6, 0, -6, 0] } },
+  { k: 'lampu', emoji: '💡', label: 'Lampu' }, // lampu: cukup suara "Nyala!" / "Mati.", tanpa bunyi sakelar
+  { k: 'guk', emoji: '🐶', label: 'Anjing', asli: 'kata/suara-hewan/anjing', bunyi: 'guk guk!', move: { rotate: [0, -14, 14, -8, 0], scale: [1, 1.15, 1] } },
+  { k: 'meong', emoji: '🐱', label: 'Kucing', asli: 'kata/suara-hewan/kucing', bunyi: 'meong!', move: { scale: [1, 1.25, 0.9, 1], rotate: [0, 6, -6, 0] } },
+  { k: 'cicit', emoji: '🐦', label: 'Burung', asli: 'kata/suara-hewan/burung', bunyi: 'cit cit cit!', move: { y: [0, -40, 0, -18, 0], rotate: [0, -10, 0] } },
+  { k: 'tutut', emoji: '🚗', label: 'Mobil', asli: 'kata/suara-kendaraan/mobil', bunyi: 'tut tut!', move: { x: [0, 36, -30, 0], rotate: [0, -4, 4, 0] } },
+  { k: 'kwek', emoji: '🦆', label: 'Bebek', asli: 'kata/suara-hewan/bebek', bunyi: 'kwek kwek!', move: { rotate: [0, -12, 12, -12, 12, 0], y: [0, -6, 0, -6, 0] } },
 ]
 
 function Ubin({ b, n, nyala, onTap }) {
@@ -150,7 +150,9 @@ function Ketuk() {
   const tap = (k) => {
     const n = (hit[k] || 0) + 1
     setHit((h) => ({ ...h, [k]: n }))
-    say(k === 'lampu' ? (n % 2 ? 'bayi-nyala' : 'bayi-mati') : `bayi-${k}`)
+    // suara ElevenLabs dulu ("Guk guk!", "Tut tut!"), lalu suara aslinya (gonggongan, klakson); lampu hanya "Nyala!" / "Mati."
+    const asli = BENDA.find((b) => b.k === k)?.asli
+    say(k === 'lampu' ? (n % 2 ? 'bayi-nyala' : 'bayi-mati') : `bayi-${k}`, ...(asli ? [{ file: asli }] : []))
   }
 
   return (

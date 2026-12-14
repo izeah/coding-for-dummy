@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Bito di atas kotak biru tua (sama dengan ikon aplikasi), supaya tetap terlihat di tab terang maupun gelap -->
+  <defs><radialGradient id="l" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#2C3C7A"/><stop offset="1" stop-color="#141E42"/></radialGradient></defs>
+  <rect width="64" height="64" rx="14" fill="url(#l)"/>
+  <g transform="translate(5.5 1.5) scale(.44)">
+    <path d="M60 32V14" stroke="#EAD08C" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="60" cy="11" r="9" fill="#FFD45C"/>
+    <path d="M60 28c30 0 52 19 52 46s-22 48-52 48S8 101 8 74 30 28 60 28z" fill="#FBEAB8"/>
+    <g transform="translate(60 78)">
+      <ellipse cx="-14" cy="-4" rx="7" ry="9" fill="#3A3350"/>
+      <circle cx="-12" cy="-7.5" r="2.6" fill="#FFF3D6"/>
+      <ellipse cx="14" cy="-4" rx="7" ry="9" fill="#3A3350"/>
+      <circle cx="16" cy="-7.5" r="2.6" fill="#FFF3D6"/>
+      <path d="M-10 7q10 13 20 0z" fill="#3A3350"/>
+      <circle cx="-23" cy="9" r="6" fill="#FF8C7A" opacity=".7"/>
+      <circle cx="23" cy="9" r="6" fill="#FF8C7A" opacity=".7"/>
+    </g>
+  </g>
+</svg>

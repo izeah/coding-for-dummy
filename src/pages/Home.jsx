@@ -163,8 +163,8 @@ function Pilih() {
             tag="DI BAWAH 2 TAHUN"
             title="Mode bayi: sentuh angka"
             text="Satu angka besar per layar. Ketuk di mana aja, angkanya memantul dan bersuara."
-            points={['Nggak ada salah atau benar', 'Geser kiri-kanan buat ganti angka', 'Warna cerah, tombol besar']}
-            actions={[['#/bayi', 'Main mode bayi']]}
+            points={['Nggak ada salah atau benar', 'Geser kiri-kanan buat ganti angka', 'Warna cerah, tombol besar', 'Kenal kata: hewan, buah, kendaraan, bersuara']}
+            actions={[['#/bayi', 'Main mode bayi'], ['#/kata', 'Kenal kata', true]]}
             scene={<BabyScene />}
           />
           <AgeCard
@@ -271,6 +271,7 @@ const PETA = [
   ['Mandi Bito', 'Sikat gigi, sabun, bilas, keringkan. Urutannya penting, supaya Bito bersih dan wangi!', '#/mandi'],
   ['Bikin kue', 'Ikuti kartu resep: dua telur, satu gula. Takarannya berubah, langkahnya sama. Itulah resep dan masukan!', '#/kue'],
   ['Tangram', 'Geser potongan segitiga dan kotak ke bayangannya sampai jadi kucing, rumah, atau unta. Gambar besar dipecah jadi bagian kecil: itu dekomposisi!', '#/tangram'],
+  ['Kenal kata', '700 kata bergambar dan bersuara: hewan, luar angkasa, buah, kendaraan, benda di rumah, anggota tubuh, dan warna. Hewan dan kendaraannya 3D dan bergerak. Setelah kenal, main "Mana kucing?"', '#/kata'],
 ].map((p, i) => [...p, `/preview/${String(i + 1).padStart(2, '0')}.jpg`])
 
 /* Peta belajar: judul di atas, lalu daftar permainan di kanan dan cuplikan layarnya di kiri.

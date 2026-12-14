@@ -4,7 +4,7 @@ Semua suara di aplikasi diputar dari file MP3 di `public/suara/`. Ada **156 file
 
 Pakai **satu suara yang sama untuk semua file**, supaya si kecil tidak bingung mendengar "satu" dan "empat" dengan suara berbeda.
 
-**Status sekarang:** 109 file pertama sudah dibuat dengan **ElevenLabs** memakai suara anak **Lunetta** (bagian A); 47 file bagian 15–18 (Sortir mainan, Mandi Bito, Bikin kue, Tangram) juga sudah dibuat dengan suara yang sama (satu take). Semua hasil generate juga tersimpan di flow [coding for dummy · suara anak (Lunetta)](https://elevenlabs.io/app/flows/TRteCkGFJytlEwVIp5Z1) di akun ElevenLabs-mu. Tiap kalimat dibuat 2 take; yang terpasang di aplikasi adalah take pertama.
+**Status sekarang:** 109 file pertama sudah dibuat dengan **ElevenLabs** memakai suara anak **Lunetta** (bagian A); 47 file bagian 15–18 (Sortir mainan, Mandi Bito, Bikin kue, Tangram) juga sudah dibuat dengan suara yang sama (satu take). 8 suara bahan dan hiasan kue yang baru (`kue-pengembang`, `kue-vanili`, `kue-coklat`, `kue-garam`, `kue-beri`, `kue-kiwi`, `kue-permen`, `kue-urut`) dibuat dengan suara, model, dan pasca-proses yang sama di flow `CAgJT4DPwnZS3F2oAj0w` (satu take). Semua hasil generate juga tersimpan di flow [coding for dummy · suara anak (Lunetta)](https://elevenlabs.io/app/flows/TRteCkGFJytlEwVIp5Z1) di akun ElevenLabs-mu. Tiap kalimat dibuat 2 take; yang terpasang di aplikasi adalah take pertama.
 
 ---
 
@@ -306,12 +306,12 @@ Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jad
 
 ### 17. Bikin kue (17 file)
 
-Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan aduk, dan hitungan hiasan memakai ulang `angka-1` sampai `angka-3`. Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara saat bahan dimasukkan: ketukan pertama untuk satu bahan, nama bahan lalu `angka-1`; ketukan berikutnya, `angka-2`, `angka-3`. Hiasan sama: ketukan pertama nama hiasan lalu `angka-1`. Di akhir resep: `kue-jadi`, lalu `benar-*`.
+Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan aduk, dan hitungan hiasan memakai ulang `angka-1` sampai `angka-3`. Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara saat bahan dimasukkan: ketukan pertama untuk satu bahan, nama bahan lalu `angka-1`; ketukan berikutnya, `angka-2`, `angka-3`. Hiasan sama: ketukan pertama nama hiasan lalu `angka-1`. Di akhir resep cukup `kue-jadi` (tanpa `benar-*`).
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
 | `kue-resep` | Ayo bikin kue! Ikuti kartu resepnya, ya. | `excited, then speaking slowly` | `[excited] Ayo bikin kue! [slowly] Ikuti kartu resepnya, ya.` | ronde "Ikuti resep" dimulai |
-| `kue-hias` | Ayo hias kuenya sesuka hatimu! | `excited, then speaking slowly` | `[excited] Ayo hias kuenya [slowly] sesuka hatimu!` | ronde "Hias bebas" dimulai, dan saat tombol "Sudah jadi" diketuk sebelum ada hiasan |
+| `kue-hias` | Ayo hias kuenya sesuka hatimu! | `excited` | `[excited] Ayo hias kuenya sesuka hatimu!` (dibuat ulang tanpa `[slowly]`: versi lama tersendat di "sesuka hatimu") | ronde "Hias bebas" dimulai, dan saat tombol "Sudah jadi" diketuk sebelum ada hiasan |
 | `kue-tepung` | Tepung! | `cheerful and excited, very clear` | `[excited] Tepung!` | tepung dimasukkan pertama kali ke mangkuk |
 | `kue-mentega` | Mentega! | `cheerful and excited, very clear` | `[excited] Mentega!` | mentega dimasukkan pertama kali |
 | `kue-susu` | Susu! | `cheerful and excited, very clear` | `[excited] Susu!` | susu dimasukkan pertama kali |
@@ -327,6 +327,14 @@ Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan
 | `kue-ceri` | Ceri! | `cheerful and excited, very clear` | `[excited] Ceri!` | ceri ditaruh pertama kali |
 | `kue-bintang` | Bintang! | `cheerful and excited, very clear` | `[excited] Bintang!` | bintang ditaruh pertama kali |
 | `kue-jadi` | Kuenya sudah jadi! Selamat makan! | `happy and proud, warm` | `[happy] Kuenya sudah jadi! Selamat makan!` | hiasan terakhir terpasang (atau "Sudah jadi" diketuk), sebelum pujian |
+| `kue-pengembang` | Pengembang kue! | `cheerful and excited, very clear` | `[excited] Pengembang kue!` | pengembang kue dimasukkan pertama kali |
+| `kue-vanili` | Vanili! | `cheerful and excited, very clear` | `[excited] Vanili!` | vanili dimasukkan pertama kali |
+| `kue-coklat` | Coklat bubuk! | `cheerful and excited, very clear` | `[excited] Coklat bubuk!` | coklat bubuk dimasukkan pertama kali |
+| `kue-garam` | Garam, sedikit saja! | `cheerful, then speaking slowly` | `[excited] Garam, [slowly] sedikit saja!` | garam dimasukkan pertama kali |
+| `kue-beri` | Beri! | `cheerful and excited, very clear` | `[excited] Beri!` | beri ditaruh pertama kali di kue |
+| `kue-kiwi` | Kiwi! | `cheerful and excited, very clear` | `[excited] Kiwi!` | kiwi ditaruh pertama kali |
+| `kue-permen` | Permen! | `cheerful and excited, very clear` | `[excited] Permen!` | permen ditaruh pertama kali |
+| `kue-urut` | Ikuti urutan di kartu, ya. | `warm and gentle, encouraging` | `[warmly] Ikuti urutan di kartu, ya.` | bahan dimasukkan tidak sesuai nomor urut di kartu resep |
 
 ### 18. Tangram (13 file)
 
@@ -349,6 +357,8 @@ Diputar di halaman Tangram (`#/tangram`). Tiap ronde yang selesai: nama hewan/be
 | `tangram-istana` | Istana! | `cheerful and excited, very clear` | `[excited] Istana!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
 
 ### 19. Mode bayi: Ketuk (7 file)
+
+Urutannya: suara ini dulu, lalu suara asli hewan atau kendaraannya (`public/kata/suara-hewan/`, `public/kata/suara-kendaraan/`). Lampu hanya memutar `bayi-nyala` atau `bayi-mati`, tanpa bunyi sakelar.
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
@@ -425,6 +435,10 @@ Efek pendek di **`public/sfx/`** (MP3). Boleh tumpang tindih. Kalau file belum a
 | `kue-tarik-loyang` | A metal baking tray slid out of an oven: a smooth metallic "shhhrrk" slide with a soft clank at the end, quick, cozy kitchen. | 0,8 dtk | Bikin kue: kue keluar dari oven |
 
 ---
+
+### 22. Kenal kata (1.400 file, terpasang)
+
+Rekaman kata ada di **`public/kata/suara/`**, bukan di `public/suara/`, dan tidak ikut di-cache saat aplikasi dipasang (service worker menyimpannya saat pertama diputar). Suara **Lunetta** (`uQyqjJGSy9EJK7ZcWe4B`), Eleven v4, flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w`, satu take. Tiap kata punya dua klip (kata yang rekamannya pernah diganti memakai nama file sendiri lewat `rekaman` di data katanya, mis. `angkasa-modul-pendarat-mars.mp3`, supaya rekaman lama yang tersimpan di HP tidak terputar lagi): `<kategori>-<nama>.mp3` ("Ini kucing! Kucing bunyinya, meong!") dan `<kategori>-<nama>-mana.mp3` ("Mana kucing?"). Naskahnya dibuat dari `src/kata/index.js`; cara memotong dan sumbernya ada di [public/kata/SUMBER.md](public/kata/SUMBER.md). Suara hewan: rekaman asli di `public/kata/suara-hewan/<kunci>.mp3` diputar lebih dulu (49 hewan: 25 dari Wikimedia Commons, 24 dari BBC Sound Effects dengan lisensi RemArc yang tidak untuk komersial). Kalau belum ada, game memutar cadangan di `public/kata/suara-hewan-ai/<kunci>.mp3`, efek suara buatan AI dari ElevenLabs (`eleven_text_to_sound_v3`). Daftar lengkapnya ada di SUMBER.md.
 
 ## Pasang & cek
 
