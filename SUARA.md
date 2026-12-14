@@ -358,6 +358,8 @@ Diputar di halaman Tangram (`#/tangram`). Tiap ronde yang selesai: nama hewan/be
 
 ### 19. Mode bayi: Ketuk (7 file)
 
+Urutannya: suara ini dulu, lalu suara asli hewan atau kendaraannya (`public/kata/suara-hewan/`, `public/kata/suara-kendaraan/`). Lampu hanya memutar `bayi-nyala` atau `bayi-mati`, tanpa bunyi sakelar.
+
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
 | `bayi-nyala` | Nyala! | `cheerful and excited, very clear` | `[excited] Nyala!` | lampu diketuk lalu menyala |

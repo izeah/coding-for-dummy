@@ -95,7 +95,7 @@ function Angka() {
 
 /* ---------- Ketuk: tiap ketukan langsung memicu sesuatu (event → aksi) ---------- */
 const BENDA = [
-  { k: 'lampu', emoji: '💡', label: 'Lampu', asli: 'kata/suara-benda/sakelar' },
+  { k: 'lampu', emoji: '💡', label: 'Lampu' }, // lampu: cukup suara "Nyala!" / "Mati.", tanpa bunyi sakelar
   { k: 'guk', emoji: '🐶', label: 'Anjing', asli: 'kata/suara-hewan/anjing', bunyi: 'guk guk!', move: { rotate: [0, -14, 14, -8, 0], scale: [1, 1.15, 1] } },
   { k: 'meong', emoji: '🐱', label: 'Kucing', asli: 'kata/suara-hewan/kucing', bunyi: 'meong!', move: { scale: [1, 1.25, 0.9, 1], rotate: [0, 6, -6, 0] } },
   { k: 'cicit', emoji: '🐦', label: 'Burung', asli: 'kata/suara-hewan/burung', bunyi: 'cit cit cit!', move: { y: [0, -40, 0, -18, 0], rotate: [0, -10, 0] } },
@@ -150,9 +150,9 @@ function Ketuk() {
   const tap = (k) => {
     const n = (hit[k] || 0) + 1
     setHit((h) => ({ ...h, [k]: n }))
-    // suara aslinya dulu (gonggongan, klakson, klik sakelar), lalu kata yang diucapkan
+    // suara ElevenLabs dulu ("Guk guk!", "Tut tut!"), lalu suara aslinya (gonggongan, klakson); lampu hanya "Nyala!" / "Mati."
     const asli = BENDA.find((b) => b.k === k)?.asli
-    say(...(asli ? [{ file: asli }] : []), k === 'lampu' ? (n % 2 ? 'bayi-nyala' : 'bayi-mati') : `bayi-${k}`)
+    say(k === 'lampu' ? (n % 2 ? 'bayi-nyala' : 'bayi-mati') : `bayi-${k}`, ...(asli ? [{ file: asli }] : []))
   }
 
   return (
