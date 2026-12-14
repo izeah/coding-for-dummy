@@ -306,12 +306,12 @@ Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jad
 
 ### 17. Bikin kue (17 file)
 
-Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan aduk, dan hitungan hiasan memakai ulang `angka-1` sampai `angka-3`. Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara saat bahan dimasukkan: ketukan pertama untuk satu bahan, nama bahan lalu `angka-1`; ketukan berikutnya, `angka-2`, `angka-3`. Hiasan sama: ketukan pertama nama hiasan lalu `angka-1`. Di akhir resep: `kue-jadi`, lalu `benar-*`.
+Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan aduk, dan hitungan hiasan memakai ulang `angka-1` sampai `angka-3`. Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara saat bahan dimasukkan: ketukan pertama untuk satu bahan, nama bahan lalu `angka-1`; ketukan berikutnya, `angka-2`, `angka-3`. Hiasan sama: ketukan pertama nama hiasan lalu `angka-1`. Di akhir resep cukup `kue-jadi` (tanpa `benar-*`).
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
 | `kue-resep` | Ayo bikin kue! Ikuti kartu resepnya, ya. | `excited, then speaking slowly` | `[excited] Ayo bikin kue! [slowly] Ikuti kartu resepnya, ya.` | ronde "Ikuti resep" dimulai |
-| `kue-hias` | Ayo hias kuenya sesuka hatimu! | `excited, then speaking slowly` | `[excited] Ayo hias kuenya [slowly] sesuka hatimu!` | ronde "Hias bebas" dimulai, dan saat tombol "Sudah jadi" diketuk sebelum ada hiasan |
+| `kue-hias` | Ayo hias kuenya sesuka hatimu! | `excited` | `[excited] Ayo hias kuenya sesuka hatimu!` (dibuat ulang tanpa `[slowly]`: versi lama tersendat di "sesuka hatimu") | ronde "Hias bebas" dimulai, dan saat tombol "Sudah jadi" diketuk sebelum ada hiasan |
 | `kue-tepung` | Tepung! | `cheerful and excited, very clear` | `[excited] Tepung!` | tepung dimasukkan pertama kali ke mangkuk |
 | `kue-mentega` | Mentega! | `cheerful and excited, very clear` | `[excited] Mentega!` | mentega dimasukkan pertama kali |
 | `kue-susu` | Susu! | `cheerful and excited, very clear` | `[excited] Susu!` | susu dimasukkan pertama kali |

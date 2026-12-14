@@ -754,13 +754,13 @@ function Kue({ round, onWin, bebas }) {
     good(); setTops((a) => [...a, t]); sfx('kue-topping', c)
     if (bebas) return
     say(...(c === 1 ? [`kue-${t}`] : []), `angka-${c}`)
-    if (c === r.n) go(() => { setPhase('done'); say('kue-jadi', `benar-${pick(3)}`); onWin() }, 700)
+    if (c === r.n) go(() => { setPhase('done'); say('kue-jadi') /* cukup "Kuenya sudah jadi! Selamat makan!", tanpa pujian benar-* */; onWin() }, 700)
   }
   const selesai = () => {
     if (busy.current || phase !== 'hias') return
     if (!tops.length) return void say('kue-hias')
     busy.current = true
-    setPhase('done'); say('kue-jadi', `benar-${pick(3)}`); onWin()
+    setPhase('done'); say('kue-jadi') /* cukup "Kuenya sudah jadi! Selamat makan!", tanpa pujian benar-* */; onWin()
   }
 
   const done = phase === 'done'
