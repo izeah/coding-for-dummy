@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Burst, Finish, MusicButton, Reveal, SHAKE, Stars, TILTS, idle, say, sfx, shuffle } from '../ui.jsx'
 import { KATEGORI, cap, kode, slug, tumpukan } from '../kata/index.js'
 import Angkasa from '../kata/Angkasa.jsx'
@@ -42,7 +42,23 @@ const GERAK = [
 
 /* gambar kata: ilustrasi 3D (Fluent Emoji, MIT) untuk yang punya emoji; gambar SVG sendiri untuk benda angkasa, warna,
    buah dan kendaraan yang tidak punya emoji, dan anggota tubuh */
-export function Gambar({ item, hidup = true, tigaD = false, kat = null, className = '' }) {
+// Pengaman: kalau satu gambar gagal digambar, yang tampil huruf depannya saja, bukan seluruh halaman jadi kosong.
+class Aman extends Component {
+  state = { error: false }
+  static getDerivedStateFromError() { return { error: true } }
+  componentDidCatch(e) { console.warn('Gambar kata gagal', e) }
+  componentDidUpdate(prev) { if (prev.item !== this.props.item && this.state.error) this.setState({ error: false }) }
+  render() {
+    const { item, className } = this.props
+    if (this.state.error) return <span className={`grid place-items-center font-display font-bold leading-none ${className}`} style={{ fontSize: 'min(24vw, 120px)' }} aria-hidden="true">{item.emoji ?? item.nama[0]}</span>
+    return this.props.children
+  }
+}
+export function Gambar(props) {
+  return <Aman item={props.item} className={props.className ?? ''}><GambarInti {...props} /></Aman>
+}
+
+function GambarInti({ item, hidup = true, tigaD = false, kat = null, className = '' }) {
   const [gagal, setGagal] = useState(false)
   // kartu besar hewan, kendaraan, dan benda: model 3D yang bergerak; gambar 2D tampil selama memuat dan kalau 3D gagal
   const katId = item.kat?.id ?? kat
@@ -52,7 +68,7 @@ export function Gambar({ item, hidup = true, tigaD = false, kat = null, classNam
   }
   if (item.warna) return <Warna item={item} hidup={hidup} className={className} />
   if (item.tubuh) return <Tubuh item={item} hidup={hidup} className={className} />
-  if (item.gambar) return <Buah item={item} hidup={hidup} className={className} />
+  if (typeof item.gambar === 'object') return <Buah item={item} hidup={hidup} className={className} /> // benda angkasa juga punya `gambar`, tapi berupa nama (string) untuk Angkasa.jsx
   if (item.kendaraan) return <Kendaraan item={item} hidup={hidup} className={className} />
   if (!item.emoji) {
     const svg = <Angkasa item={item} hidup={hidup} className={className} />
