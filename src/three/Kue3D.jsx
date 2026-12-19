@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 /* Kue 3D (Three.js) yang baru keluar dari oven: loyang logam berbentuk sesuai resep (bulat, kotak, hati, bintang, bunga),
    bolu dengan kulit atas kecokelatan dan sisi keemasan, uap panas, lalu krim (dengan lelehan di pinggir) dan hiasan 3D
@@ -158,7 +159,13 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
     const garis = outline(shape)
 
     // loyang logam: dasar + dinding (cincin dengan lubang)
-    const logam = std(0xc9d0e0, { metalness: 0.85, roughness: 0.32 })
+    // pantulan ruangan hanya untuk loyang, supaya warnanya perak seperti di oven (Panggang3D), bukan abu-abu gelap
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    const ruang = new RoomEnvironment()
+    const pantul = pmrem.fromScene(ruang, 0.04).texture
+    ruang.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.() })
+    pmrem.dispose()
+    const logam = std(0xc9d0e0, { metalness: 0.85, roughness: 0.32, envMap: pantul, envMapIntensity: 0.45 })
     const dasar = new THREE.Mesh(extrude(scaled(garis, 1.12), 0.05), logam)
     dasar.receiveShadow = true; dasar.castShadow = true
     kue.add(dasar)
@@ -297,6 +304,7 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
       cancelAnimationFrame(raf)
       ro.disconnect()
       api.current = null
+      pantul.dispose()
       scene.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x?.dispose?.()) })
       renderer.dispose()
       renderer.domElement.remove()
