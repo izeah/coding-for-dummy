@@ -4,6 +4,7 @@ import { Burst, GameShell, SHAKE, SPARK, idle, pick, preload, say, sfx, shuffle,
 import { sleep } from './Robot.jsx'
 
 const Kue3D = lazy(() => import('../three/Kue3D.jsx')) // kue 3D setelah keluar oven (Three.js dimuat terpisah)
+const Panggang3D = lazy(() => import('../three/Panggang3D.jsx')) // adonan dituang ke loyang, lalu loyang masuk oven (3D)
 
 const INK = '#1B2346'
 const CREAM = '#FFF3D6'
@@ -731,14 +732,17 @@ function Kue({ round, onWin, bebas }) {
     if (busy.current || phase !== 'loyang') return
     if (s !== r.shape) return bad(s, [`salah-${pick(2)}`, 'kue-loyang'])
     good(); setPan(true); sfx('benar', 0)
-    go(() => { setPhase('oven'); say('kue-oven') })
+    later(() => sfx('kue-tuang'), 1000) // adonan mulai mengalir dari mangkuk (garis waktu Panggang3D)
+    go(() => { setPhase('oven'); say('kue-oven') }, 3400)
   }
   const bake = () => {
     if (busy.current || phase !== 'oven') return
     setPhase('panggang'); sfx('benar', 0)
-    ovenSnd.current = sfx('kue-oven-nyala', undefined, { loop: true })
-    later(() => { ovenSnd.current?.stop(0.1); ovenSnd.current = null; sfx('kue-oven-ting'); setTing(true) }, 2300)
-    go(() => { setTing(false); setPhase('hias'); sfx('kue-tarik-loyang'); say('kue-hias-resep') }, 2700)
+    // waktunya mengikuti Panggang3D: loyang didorong masuk (0–1,2 dtk), pintu menutup dan oven menyala (1,2–1,8), matang (4,2)
+    later(() => sfx('kue-tarik-loyang'), 200)
+    later(() => { ovenSnd.current = sfx('kue-oven-nyala', undefined, { loop: true }) }, 1700)
+    later(() => { ovenSnd.current?.stop(0.1); ovenSnd.current = null; sfx('kue-oven-ting'); setTing(true) }, 4200)
+    go(() => { setTing(false); setPhase('hias'); sfx('kue-tarik-loyang'); say('kue-hias-resep') }, 5000)
   }
   const pickKrim = (k) => {
     if (busy.current || phase !== 'hias') return
@@ -769,12 +773,15 @@ function Kue({ round, onWin, bebas }) {
   const shk = (id) => (wrong?.id === id ? wrong.t : 0)
   const tk = (id) => `${id}${shk(id) || ''}`
 
-  const scene = phase === 'hias' || done ? 'kue' : phase === 'oven' || phase === 'panggang' ? 'oven' : pan ? 'loyang' : 'mangkuk'
+  // setelah loyang dipilih, satu adegan 3D yang sama dipakai dari menuang adonan sampai kue matang di oven
+  const scene = phase === 'hias' || done ? 'kue' : pan ? 'dapur' : 'mangkuk'
+  const tahap = phase === 'loyang' ? 'tuang' : phase === 'oven' ? 'siap' : ting ? 'matang' : 'panggang'
+  const dapur2D = phase === 'loyang' ? <Cake shape={shape} coklat={coklat} /> : <Oven shape={shape} baking={phase === 'panggang'} coklat={coklat} />
   const title = bebas
     ? (done ? 'Kuenya cantik sekali!' : <>Hias <span className="mf-hl">kuemu</span> sesukamu!</>)
-    : { bahan: <>Masukkan <span className="mf-hl">bahannya</span>!</>, aduk: <><span className="mf-hl">Aduk</span> adonannya!</>, loyang: <>Pilih <span className="mf-hl">loyang</span>nya!</>, oven: <>Masuk <span className="mf-hl">oven</span>!</>, panggang: 'Tunggu sampai matang…', hias: <><span className="mf-hl">Hias</span> kuenya!</>, done: 'Kuenya sudah jadi!' }[phase]
+    : { bahan: <>Masukkan <span className="mf-hl">bahannya</span>!</>, aduk: <><span className="mf-hl">Aduk</span> adonannya!</>, loyang: pan ? <>Adonan masuk <span className="mf-hl">loyang</span>…</> : <>Pilih <span className="mf-hl">loyang</span>nya!</>, oven: <>Masuk <span className="mf-hl">oven</span>!</>, panggang: 'Tunggu sampai matang…', hias: <><span className="mf-hl">Hias</span> kuenya!</>, done: 'Kuenya sudah jadi!' }[phase]
   const line = done ? 'selamat makan!' : wrong ? (phase === 'bahan' ? 'lihat kartu resepnya ya' : 'cocokkan dengan kartu ya') : {
-    bahan: 'ketuk bahan sesuai kartu', aduk: stirring ? 'terus diaduk…' : 'ketuk atau putar pengaduknya', loyang: 'loyang yang sama dengan kartu', oven: 'ketuk oven', panggang: 'hmm, harum…', hias: bebas ? 'ketuk krim dan hiasan sesukamu' : krim ? 'tambah hiasan sesuai kartu' : 'beri krim dulu',
+    bahan: 'ketuk bahan sesuai kartu', aduk: stirring ? 'terus diaduk…' : 'ketuk atau putar pengaduknya', loyang: pan ? 'dituang pelan-pelan…' : 'loyang yang sama dengan kartu', oven: 'ketuk oven', panggang: 'hmm, harum…', hias: bebas ? 'ketuk krim dan hiasan sesukamu' : krim ? 'tambah hiasan sesuai kartu' : 'beri krim dulu',
   }[phase]
 
   // kartu resep: tiap baris = satu langkah + jumlahnya (masukan)
@@ -813,10 +820,20 @@ function Kue({ round, onWin, bebas }) {
           onPointerMove={(e) => (e.buttons || e.pointerType === 'touch') && poke(300)}
           style={{ touchAction: phase === 'aduk' ? 'none' : undefined, backgroundColor: '#FFE9C7', backgroundImage: 'linear-gradient(rgba(255,107,87,.1) 2px, transparent 2px), linear-gradient(90deg, rgba(255,107,87,.1) 2px, transparent 2px)', backgroundSize: '36px 36px', minHeight: 'clamp(220px,56vw,300px)' }}
         >
-          <motion.div key={scene} className="w-[clamp(190px,50vw,270px)]" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} role="img" aria-label={{ mangkuk: 'Mangkuk adonan', loyang: 'Adonan di loyang', oven: 'Oven', kue: 'Kue' }[scene]}>
+          <motion.div key={scene} className="w-[clamp(190px,50vw,270px)]" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} role="img" aria-label={{ mangkuk: 'Mangkuk adonan', dapur: phase === 'loyang' ? 'Adonan dituang ke loyang' : 'Loyang masuk oven', kue: 'Kue' }[scene]}>
             {scene === 'mangkuk' && <Bowl items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} fx={fx} />}
-            {scene === 'loyang' && <Cake shape={shape} coklat={coklat} />}
-            {scene === 'oven' && <Oven shape={shape} baking={phase === 'panggang'} ting={ting} coklat={coklat} />}
+            {scene === 'dapur' && (
+              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
+                <Suspense fallback={dapur2D}>
+                  <Panggang3D shape={shape} coklat={coklat} tahap={tahap} className="absolute inset-0" fallback={dapur2D} />
+                </Suspense>
+                {ting && (
+                  <motion.span className="pointer-events-none absolute right-[12%] top-1 font-display text-[clamp(20px,5vw,28px)] font-extrabold text-[var(--mf-ink)]" initial={{ opacity: 0, y: 10, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14 }}>
+                    ting!
+                  </motion.span>
+                )}
+              </div>
+            )}
             {scene === 'kue' && (
               <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
                 <Suspense fallback={<Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />}>
