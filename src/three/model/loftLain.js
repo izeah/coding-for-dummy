@@ -53,9 +53,9 @@ export function loft(tulang, bentuk, mat, o = {}) {
   const idx = []
   for (let i = 0; i < R - 1; i++) for (let j = 0; j < S; j++) {
     const a = i * (S + 1) + j, b = a + S + 1
-    idx.push(a, a + 1, b, a + 1, b + 1, b)
+    idx.push(a, b, a + 1, a + 1, b, b + 1) // urutan berlawanan jarum jam dilihat dari luar (normal keluar)
   }
-  if (o.tutup !== false) for (let j = 0; j < S; j++) { idx.push(n - 2, j + 1, j); const a = (R - 1) * (S + 1) + j; idx.push(n - 1, a, a + 1) }
+  if (o.tutup !== false) for (let j = 0; j < S; j++) { idx.push(n - 2, j, j + 1); const a = (R - 1) * (S + 1) + j; idx.push(n - 1, a + 1, a) }
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
@@ -266,3 +266,104 @@ export function helai(titik, mat, o = {}) {
   })
   return gabung(list, mat)
 }
+
+/* ---------- pembantu resep (dipakai hewanLain*.js) ---------- */
+export const fr = (x) => x - Math.floor(x)
+export function hidup(g, tick) { g.userData.tick = tick; tick(0, 0); return g }
+export const mesh = (geo, mat, p = [0, 0, 0], s) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); if (s) m.scale.set(...s); m.castShadow = true; m.receiveShadow = true; return m }
+export const bulat = (r, mat, p, s) => mesh(new THREE.SphereGeometry(r, 24, 16), typeof mat === 'string' ? bahan(mat) : mat, p, s)
+export const cakar = (len, r, c = '#2A2622') => { const m = mesh(new THREE.ConeGeometry(r, len, 8), bahan(c, { kasar: 0.35 }), [0, -len / 2, 0]); m.rotation.x = Math.PI; return m }
+// jarak tempuh dari fungsi kecepatan periodik (dihitung sekali, lalu diinterpolasi)
+export function tempuh(v, periode, n = 400) {
+  const tab = [0]
+  for (let i = 1; i <= n; i++) tab.push(tab[i - 1] + v(((i - 0.5) / n) * periode) * (periode / n))
+  return (t) => { const k = Math.floor(t / periode), f = ((t - k * periode) / periode) * n, i = Math.floor(f); return k * tab[n] + tab[i] + (tab[Math.min(n, i + 1)] - tab[i]) * (f - i) }
+}
+// lintasan telapak dalam satu siklus: menapak (bergeser ke belakang) lalu mengayun ke depan sambil terangkat.
+// Badan maju L / tapak tiap siklus, jadi fase = jarak × tapak / L membuat telapak tetap menapak di tanah.
+export function langkah(fase, panjang, angkat, tapak = 0.6) {
+  const p = fr(fase)
+  if (p < tapak) return { x: panjang / 2 - (p / tapak) * panjang, y: 0, ayun: 0 }
+  const q = (p - tapak) / (1 - tapak)
+  return { x: -panjang / 2 + halus(q) * panjang, y: Math.sin(q * Math.PI) * angkat, ayun: q }
+}
+
+// kaki burung / dinosaurus: paha, betis, tarsus, jari (IK di bidang XY)
+export function kakiBurung({ paha, betis, tarsus, jari, mPaha, mBetis, mTarsus, mJari, cakarC = '#2A2622', jari4 = true, rJari = 0.035, lebarJari = 0.4, taji }) {
+  const { akar, sendi } = rantai([{ len: paha[0], r0: paha[1], r1: paha[2], mat: mPaha }, { len: betis[0], r0: betis[1], r1: betis[2], mat: mBetis }, { len: tarsus[0], r0: tarsus[1], r1: tarsus[2], mat: mTarsus }])
+  const pj = new THREE.Group(); pj.position.y = -tarsus[0]
+  const satuJari = (rx, rz, l) => { const p = new THREE.Group(); p.rotation.set(rx, 0, rz); p.add(tungkai(l, rJari, rJari * 0.6, mJari, 8)); const c = cakar(l * 0.3, rJari * 0.7, cakarC); c.position.y -= l; p.add(c); return p }
+  pj.add(satuJari(0, 0, jari), satuJari(lebarJari, 0, jari * 0.85), satuJari(-lebarJari, 0, jari * 0.85))
+  if (jari4) pj.add(satuJari(0, Math.PI, jari * 0.45))
+  if (taji) { const c = cakar(taji, rJari * 0.8, '#C8B070'); c.rotation.z = -Math.PI / 2 - 0.5; c.position.y = -tarsus[0] * 0.65; sendi[2].add(c) }
+  sendi[2].add(pj)
+  // F: bola telapak relatif pangkal paha; bT: sudut tarsus (0 = tegak, + = condong ke depan); bJ: tekuk jari
+  const atur = (fx, fy, bT = 0.35, bJ = 0) => {
+    const ax = fx - Math.sin(bT) * tarsus[0], ay = fy + Math.cos(bT) * tarsus[0]
+    const [t1, t2] = ik2([0, 0], [ax, ay], paha[0], betis[0], 1)
+    sendi[0].rotation.z = t1; sendi[1].rotation.z = t2; sendi[2].rotation.z = bT - t1 - t2
+    pj.rotation.z = Math.PI / 2 + bJ - bT
+  }
+  return { akar, atur, sendi }
+}
+
+/* kaki dua ruas dengan IK 3D: ruas atas dari pangkal H ke sendi (lutut/siku), ruas bawah dari sendi ke ujung F.
+   kutub = arah tekuk sendi (mis. [0, 1, 1] untuk kaki kadal yang mengangkang). Ujung (telapak) ditaruh di F.
+   Ruas-ruas tidak bersarang: semuanya anak langsung dari grup yang sama dengan H dan F. */
+const _H = new THREE.Vector3(), _F = new THREE.Vector3(), _K = new THREE.Vector3(), _D = new THREE.Vector3(), _P = new THREE.Vector3(), _B = new THREE.Vector3(0, -1, 0)
+export function kaki3d(a, b, [r0, r1, r2], mat, mat2) {
+  const s1 = new THREE.Group(), s2 = new THREE.Group(), ujung = new THREE.Group()
+  s1.add(tungkai(a, r0, r1, mat)); s2.add(tungkai(b, r1, r2, mat2 ?? mat))
+  const atur = (h, f, kutub) => {
+    _H.set(...h); _F.set(...f); _D.subVectors(_F, _H)
+    const d = Math.min(_D.length(), a + b - 1e-3)
+    _D.normalize()
+    const cosA = klem((a * a + d * d - b * b) / (2 * a * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA)
+    _P.set(...kutub); _P.addScaledVector(_D, -_P.dot(_D)).normalize()
+    _K.copy(_H).addScaledVector(_D, a * cosA).addScaledVector(_P, a * sinA)
+    _F.copy(_H).addScaledVector(_D, d)
+    s1.position.copy(_H); s1.quaternion.setFromUnitVectors(_B, _D.subVectors(_K, _H).normalize())
+    s2.position.copy(_K); s2.quaternion.setFromUnitVectors(_B, _D.subVectors(_F, _K).normalize())
+    ujung.position.copy(_F)
+  }
+  return { grup: grupDari(s1, s2, ujung), atur, s1, s2, ujung }
+}
+const grupDari = (...a) => { const g = new THREE.Group(); a.forEach((x) => g.add(x)); return g }
+
+// pita melengkung (bulu ekor ayam, bulu kipas): lembar tipis di sepanjang titik-titik, lebar meruncing
+export function pita(titik, lebar, mat, o = {}) {
+  const kurva = new THREE.CatmullRomCurve3(titik.map(V))
+  const n = o.n ?? 24, pos = [], uv = [], idx = []
+  const tg = new THREE.Vector3(), p = new THREE.Vector3(), samping = V(o.samping ?? [0, 0, 1]), nrm = new THREE.Vector3()
+  for (let i = 0; i <= n; i++) {
+    const u = i / n
+    kurva.getPointAt(u, p); kurva.getTangentAt(u, tg)
+    nrm.crossVectors(tg, samping).normalize(); const sm = new THREE.Vector3().crossVectors(nrm, tg).normalize()
+    const w = (typeof lebar === 'function' ? lebar(u) : lebar * (1 - u * 0.85)) / 2
+    pos.push(p.x - sm.x * w, p.y - sm.y * w, p.z - sm.z * w, p.x + sm.x * w, p.y + sm.y * w, p.z + sm.z * w)
+    uv.push(u, 0, u, 1)
+    if (i < n) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3) }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals()
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true
+  return m
+}
+// helai bulu lepas berbentuk daun (bulu primer sayap, bulu kipas kalkun): bentuk datar di bidang XY, pangkal di asal, ujung ke +X
+export function bulu(pj, lb, mat, o = {}) {
+  const s = new THREE.Shape()
+  s.moveTo(0, -lb * 0.15); s.quadraticCurveTo(pj * 0.5, -lb * 0.55, pj, -lb * (o.ujung ?? 0.1)); s.quadraticCurveTo(pj * 1.02, 0, pj, lb * (o.ujung ?? 0.1)); s.quadraticCurveTo(pj * 0.5, lb * 0.55, 0, lb * 0.15); s.closePath()
+  const geo = new THREE.ShapeGeometry(s, 8)
+  // UV dari posisi supaya tekstur pita warna mengikuti panjang bulu
+  const p = geo.attributes.position, uv = geo.attributes.uv
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / pj, p.getY(i) / lb + 0.5)
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true
+  return m
+}
+// tekstur garis melintang untuk bulu (kalkun: perunggu, pita gelap, ujung pucat); warna dari daftar [posisi 0..1, warna]
+export const teksPita = (kunci, nama) => teks(`pita${nama}`, 128, 16, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, w, 0)
+  kunci.forEach(([p, c]) => g.addColorStop(p, c))
+  x.fillStyle = g; x.fillRect(0, 0, w, h)
+  x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke()
+})

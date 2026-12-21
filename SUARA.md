@@ -288,9 +288,9 @@ Diputar di halaman Sortir mainan (`#/sortir`). Nama warna memakai ulang `kelompo
 | `sortir-balok` | Balok! | `cheerful and excited, very clear` | `[excited] Balok!` | balok muncul di ban, dan saat masuk kotak balok (aturan jenis) |
 | `sortir-beruang` | Boneka beruang! | `cheerful and excited, very clear` | `[excited] Boneka beruang!` | beruang muncul di ban, dan saat masuk kotak beruang (aturan jenis) |
 
-### 16. Mandi Bito (9 file)
+### 16. Mandi Bito (18 file)
 
-Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jadi giliran berikutnya (mode "Ikuti urutan") atau saat alat dipakai dengan benar (mode "Susun sendiri"). Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara tiap langkah: mode Ikuti, nama alat berikutnya; mode Susun, nama alat yang baru dipakai lalu `benar-*`. Di langkah terakhir: nama alat, `mandi-bersih`, lalu `benar-*`.
+Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jadi giliran berikutnya (mode "Ikuti urutan") atau saat alat dipakai dengan benar (mode "Susun sendiri"). Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara tiap langkah: mode Ikuti, nama alat berikutnya; mode Susun, nama alat yang baru dipakai lalu `benar-*`. Di langkah terakhir: nama alat, `mandi-bersih`, lalu `benar-*`. Sejak revisi Desember 21 ada 13 langkah (8 alat baru: buka baju, cuci muka, sampo, gayung, handuk, bedak, baju, sisir) dan 100 urutan acak; di level 4–5 ada satu alat pengecoh, dan kalau alat itu dipilih terdengar `mandi-bukan`. 9 klip baru dibuat 21 Desember 2026 dengan suara Lunetta, model `eleven_v4`, flow `CAgJT4DPwnZS3F2oAj0w` (satu take).
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
@@ -302,6 +302,15 @@ Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jad
 | `mandi-sabun` | Pakai sabun! | `cheerful and excited, very clear` | `[excited] Pakai sabun!` | alat spons sabun |
 | `mandi-bilas` | Bilas pakai shower! | `cheerful and excited, very clear` | `[excited] Bilas pakai shower!` | alat shower |
 | `mandi-kering` | Keringkan rambut! | `cheerful and excited, very clear` | `[excited] Keringkan rambut!` | alat pengering rambut |
+| `mandi-buka` | Buka baju dulu! | `cheerful and excited, very clear` | `[excited] Buka baju dulu!` | alat keranjang baju (buka baju kotor) |
+| `mandi-muka` | Cuci muka! | `cheerful and excited, very clear` | `[excited] Cuci muka!` | alat waslap cuci muka |
+| `mandi-sampo` | Keramas pakai sampo! | `cheerful and excited, very clear` | `[excited] Keramas pakai sampo!` | alat botol sampo |
+| `mandi-gayung` | Bilas rambut pakai gayung! | `cheerful and excited, very clear` | `[excited] Bilas rambut pakai gayung!` | alat gayung |
+| `mandi-handuk` | Keringkan badan pakai handuk! | `cheerful and excited, very clear` | `[excited] Keringkan badan pakai handuk!` | alat handuk |
+| `mandi-bedak` | Pakai bedak! | `cheerful and excited, very clear` | `[excited] Pakai bedak!` | alat bedak bayi |
+| `mandi-baju` | Pakai baju bersih! | `cheerful and excited, very clear` | `[excited] Pakai baju bersih!` | alat kaos bersih |
+| `mandi-sisir` | Sisir rambut! | `cheerful and excited, very clear` | `[excited] Sisir rambut!` | alat sisir |
+| `mandi-bukan` | Yang itu nggak dipakai sekarang. | `warm and gentle, encouraging` | `[warmly] Yang itu nggak dipakai sekarang.` | alat pengecoh dipilih (level 4–5) |
 | `mandi-bersih` | Bito sudah bersih dan wangi! | `happy and proud, warm` | `[happy] Bito sudah bersih dan wangi!` | langkah terakhir selesai, sebelum pujian |
 
 ### 17. Bikin kue (17 file)
@@ -422,6 +431,13 @@ Efek pendek di **`public/sfx/`** (MP3). Boleh tumpang tindih. Kalau file belum a
 | `mandi-shower` | A shower running: steady stream of water falling and splashing on a tiled floor, soft hiss, full and warm, no music, no voice. | 4 dtk, **loop nyala** | Mandi Bito: shower mengguyur (±2,8 dtk) |
 | `mandi-pengering` | A hair dryer blowing warm air: smooth steady whirring motor hum with a soft airy whoosh, close up, constant volume, no clicks. | 3 dtk, **loop nyala** | Mandi Bito: pengering rambut menghembus (±3 dtk) |
 | `mandi-berkilau` | A cheerful "squeaky clean" sparkle: a bright glissando of tiny chimes with a soft bubble pop and a little shiny "ting", rewarding, single phrase. | 1,2 dtk | Mandi Bito: layar sebelum dan sesudah muncul |
+| `mandi-baju` | Putting on and pulling off a soft cotton T-shirt: a quick fabric swish and rustle, gentle and cozy, no voice. | 3 dtk, **loop nyala** | Mandi Bito: buka baju kotor dan pakai baju bersih (±2,4 dtk) |
+| `mandi-muka` | Splashing water on the face with cupped hands: small wet splashes and a soft cloth rubbing, playful, close up, no voice. | 3 dtk, **loop nyala** | Mandi Bito: cuci muka pakai waslap (±2,8 dtk) |
+| `mandi-sampo` | Shampoo lathered into hair: soft squishy foamy scrubbing with tiny bubble pops, gentle rhythm, close up, no voice. | 3 dtk, **loop nyala** | Mandi Bito: sampo dituang dan rambut digosok (±3 dtk) |
+| `mandi-gayung` | Water poured from a plastic scoop over a head: a full splashy "byur" pour onto skin and a tiled floor, repeated gently, no voice. | 3 dtk, **loop nyala** | Mandi Bito: rambut dibilas pakai gayung (±2,8 dtk) |
+| `mandi-handuk` | A fluffy towel rubbing a body dry: soft thick terry-cloth rubbing, warm and cozy, steady rhythm, no voice. | 3 dtk, **loop nyala** | Mandi Bito: badan dihanduki (±2,8 dtk) |
+| `mandi-sisir` | A plastic comb sliding through hair: light quick "srek srek" strokes, clean and tidy, close up, no voice. | 3 dtk, **loop nyala** | Mandi Bito: rambut disisir (±2,6 dtk) |
+| `mandi-bedak` | Baby powder puffed with a soft powder puff: gentle airy "puff puff" pats with a faint powdery whoosh, delicate, no voice. | 3 dtk, **loop nyala** | Mandi Bito: bedak ditepuk-tepuk (±2,6 dtk) |
 | `kue-telur-pecah` | An egg tapped and cracked open on the rim of a bowl: a sharp little "tok-crack", then the yolk and white slide out with a wet slippery "sploosh-plop" into the bowl, cartoonish, close up, no voice. | 1,4 dtk | Bikin kue: telur dipecah (bunyi mulai saat cangkang retak, ±0,55 dtk sesudah diketuk) |
 | `kue-tepung` | Flour poured from a paper bag into a bowl: a soft airy "fshhhh" pour with a gentle powdery "poof" puff of dust at the end, cozy kitchen, no voice. | 1,2 dtk | Bikin kue: tepung ditaburkan |
 | `kue-tuang` | Milk poured from a carton into a bowl: a smooth glugging liquid stream "glug-glug-glooosh" with a small rising watery splash at the end, clean and soft, no voice. | 1,4 dtk | Bikin kue: susu dituang |

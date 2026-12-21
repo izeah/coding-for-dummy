@@ -183,6 +183,46 @@ const P = {
       apung: (m, tt) => { m.position.y = Math.sin(tt * 1.6) * 0.06 },
     }
   },
+  // halaman peternakan: tanah berjerami, pagar kayu, tumpukan jerami, lumbung merah di kejauhan (ayam jago, kalkun)
+  peternakan: (r) => {
+    const rnd = acak('ternak')
+    const t = tanah('#B89A62', (x, w, h) => { bintikTanah('#b89a62', '#8a6e42', 500)(x, w, h); for (let i = 0; i < 160; i++) { x.strokeStyle = i % 2 ? '#E8C870' : '#D4AE52'; x.lineWidth = 1.5; const px = Math.random() * w, py = Math.random() * h, a = Math.random() * TAU; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * 14, py + Math.sin(a) * 14); x.stroke() } }, { ulang: 4 })
+    const kayu = bahan('#A07850', { kasar: 0.95 }), kayu2 = bahan('#8A6440', { kasar: 0.95 })
+    const pagar = arus(Array.from({ length: 12 }, (_, i) => grup(kotak(0.12, 1.1, 0.12, kayu2, [0, 0.55, 0]), kotak(1.5, 0.1, 0.05, kayu, [0.75, 0.8, 0.05]), kotak(1.5, 0.1, 0.05, kayu, [0.75, 0.4, 0.05])).translateX(-PANJANG / 2 + i * 1.5).translateZ(-2.6)))
+    const jerami = bahan('#E2C064', { kasar: 1 })
+    const a = arus([...sebar(5, (q) => grup(kotak(0.9, 0.5, 0.55, jerami, [0, 0.25, 0], null, 0.06)), { zMin: -2.2, zMax: -1.4, rnd }),
+      ...sebar(14, (q, i) => (i % 3 === 0 ? batu(q, 0.7) : rumputTinggi(q, i % 2 ? '#7BAA48' : '#94B254')), { zMin: -1.4, zMax: 2.2, rnd })])
+    const merah = bahan('#B0392E', { kasar: 0.9 }), putih = bahan('#F2EEE4', { kasar: 0.9 })
+    const atap = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 3.2, 3, 1), bahan('#5A4A44', { kasar: 0.9 })); atap.rotation.set(Math.PI / 2, 0, Math.PI / 2); atap.scale.set(1, 1, 0.7); atap.position.y = 2.7
+    const lumbung = grup(kotak(3, 2.2, 3, merah, [0, 1.1, 0], null, 0), atap, kotak(1.1, 1.4, 0.05, putih, [0, 0.7, 1.52], null, 0), kotak(0.12, 1.5, 0.06, putih, [0, 0.72, 1.54], [0, 0, 0.7], 0), kotak(0.12, 1.5, 0.06, putih, [0, 0.72, 1.54], [0, 0, -0.7], 0))
+    const jauh = arus([lumbung.translateX(-4).translateZ(-11), pohon(rnd, 1.3).translateX(1).translateZ(-7.5), pohon(rnd, 1.1).translateX(5).translateZ(-8.5)], 0.35)
+    jauh.g.traverse((o) => { o.castShadow = false })
+    return { grup: grup(t.m, pagar.g, a.g, jauh.g, bayangan(2.4)), latar: '#CFE7F4', tick: (tt) => { const d = jarak(r, tt); t.tick(d); pagar.tick(d); a.tick(d); jauh.tick(d) } }
+  },
+  // kebun berumput: rumput hijau, bunga liar, batu (kadal, kura-kura)
+  kebun: (r) => {
+    const rnd = acak('kebun')
+    const t = tanah('#7FA84A', bintikTanah('#86ad50', '#5f8a36', 900), { ulang: 5 })
+    const bunga = (q) => { const c = ['#F4D03F', '#F2F2F2', '#E87AA8', '#B48AE0'][Math.floor(q() * 4)]; return grup(tabung(0.008, 0.008, 0.22, bahan('#4E8A2E'), [0, 0.11, 0], null, 5), ...Array.from({ length: 5 }, (_, k) => bola(0.025, bahan(c, { kasar: 0.7 }), [Math.cos(k * 1.26) * 0.03, 0.23, Math.sin(k * 1.26) * 0.03], [1, 0.4, 1])), bola(0.018, bahan('#E8A020'), [0, 0.235, 0])) }
+    const a = arus(sebar(26, (q, i) => (i % 5 === 0 ? batu(q, 1 + q() * 1.2) : i % 2 ? bunga(q) : rumputTinggi(q, i % 4 === 1 ? '#5E9A36' : '#74A842')), { zMin: -2.6, zMax: 2.3, hindar: 0.55, rnd }))
+    const jauh = arus(sebar(7, (q, i) => (i % 2 ? pohon(q, 1.1) : grup(bola(0.6, bahan('#4E8E3A', { kasar: 1 }), [0, 0.35, 0], [1.4, 0.8, 1]))), { zMin: -6.5, zMax: -3.6, rnd }), 0.6)
+    return { grup: grup(t.m, a.g, jauh.g, bayangan(2.4)), latar: '#D4EBC6', tick: (tt) => { const d = jarak(r, tt); t.tick(d); a.tick(d); jauh.tick(d) } }
+  },
+  // langit siang tinggi: awan lewat di sekitar, gunung dan lembah hijau jauh di bawah (elang melayang)
+  langit: (r) => {
+    const rnd = acak('langit')
+    const awanM = bahan('#FFFFFF', { kasar: 1 })
+    const awan = arus(Array.from({ length: 9 }, (_, i) => { const c = grup(...Array.from({ length: 5 }, (_, k) => bola(0.4 + rnd() * 0.35, awanM, [(k - 2) * 0.45, rnd() * 0.25, (rnd() - 0.5) * 0.4], [1, 0.7, 1]))); c.position.set(-PANJANG / 2 + i * 2, i % 3 === 0 ? -2.4 : -0.5 + rnd() * 2.6, i % 3 === 0 ? 0 : -3 - rnd() * 3); c.traverse((o) => { o.castShadow = false }); return c }), 1)
+    const gunungM = [bahan('#5E8E4E', { kasar: 1 }), bahan('#4E7A46', { kasar: 1 }), bahan('#6E9A56', { kasar: 1 })]
+    const gunung = arus(Array.from({ length: 10 }, (_, i) => { const h = 3 + rnd() * 3; const g = grup(kerucut(2 + rnd() * 1.5, h, gunungM[i % 3], [0, h / 2, 0], null, 7), kerucut(0.5, 0.6, bahan('#F4F4F4'), [0, h - 0.25, 0], null, 7)); g.position.set(-PANJANG / 2 + i * 1.8, -11, -4 - rnd() * 6); g.traverse((o) => { o.castShadow = false }); return g }), 0.25)
+    const lembah = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), bahan('#7FA85A', { kasar: 1 })); lembah.rotation.x = -Math.PI / 2; lembah.position.y = -11
+    return {
+      grup: grup(lembah, gunung.g, awan.g),
+      latar: '#A8D6F2',
+      tick: (tt) => { const d = jarak(r, tt); awan.tick(d); gunung.tick(d) },
+      apung: (m, tt) => { m.position.y = Math.sin(tt * 0.7) * 0.12 },
+    }
+  },
 }
 
 export function panggungLain(r) { return (P[r.tempat] ?? P.hutan)(r) }

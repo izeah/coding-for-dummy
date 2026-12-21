@@ -517,15 +517,17 @@ function MandiBito({ seq, used, act, acc }) {
 
       {tool === 'gayung' && (
         <g key={key}>
-          {/* gayung (dicerminkan: gagang di kiri) miring menuang air ke kepala */}
-          <motion.g style={{ transformBox: 'view-box', transformOrigin: '36px -12px' }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 1, 0], x: [-30, 0, 0, 0, -30], rotate: [0, 0, 55, 55, 0] }} transition={{ duration: d, times: [0, 0.15, 0.3, 0.82, 1], ease: 'easeInOut' }}>
-            <g transform="translate(66 0) scale(-1 1)">
-              <svg x="10" y="-36" width="44" height="44" viewBox="0 0 100 100"><ToolArt tool="gayung" /></svg>
-            </g>
-          </motion.g>
+          {/* gayung (dicerminkan: gagang di kiri) di kiri atas kepala, miring dari titik tengahnya sendiri sampai mulutnya menghadap kepala */}
+          <g transform="translate(20 -34)">
+            <motion.g style={FB} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 1, 0], x: [-30, 0, 0, 0, -30], rotate: [0, 0, 110, 110, 0] }} transition={{ duration: d, times: [0, 0.15, 0.3, 0.82, 1], ease: 'easeInOut' }}>
+              <g transform="translate(40 0) scale(-1 1)">
+                <svg width="40" height="40" viewBox="0 0 100 100"><ToolArt tool="gayung" /></svg>
+              </g>
+            </motion.g>
+          </g>
           <motion.g initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 1, 1, 0] }} transition={{ duration: d, times: [0, 0.28, 0.34, 0.8, 0.88] }}>
             <g fill="none" stroke={WATER} strokeLinecap="round" opacity=".85">
-              <path d="M50 -6Q58 4 60 26" strokeWidth="7" />
+              <path d="M44 -7Q57 0 60 26" strokeWidth="7" />
               {[0, 1, 2, 3, 4].map((i) => (
                 <motion.path key={i} d={`M60 26Q${40 + i * 10} 50 ${18 + i * 21} 124`} strokeWidth="3" strokeDasharray="7 10"
                   animate={{ strokeDashoffset: [0, -34] }} transition={{ repeat: Infinity, duration: 0.5, ease: 'linear', delay: i * 0.05 }} />

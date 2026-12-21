@@ -1,5 +1,8 @@
 import { THREE, bahan, unik, bola, kerucut, grup, poros, TAU } from './alat.js'
-import { loft, profil, aduk, bahanTitik, teksSisik, teksRambut, teksBulu, teksBintik, teksHalus, tungkai, rantai, mataNyata, pasangMata, gabung, pembatas, ik2, helai, halus, jendela, campur } from './loftLain.js'
+import { loft, profil, aduk, bahanTitik, teksSisik, teksBintik, teksBulu, tungkai, rantai, mataNyata, pasangMata, gabung, pembatas, halus, jendela, fr, hidup, mesh, bulat, cakar, tempuh, langkah, kakiBurung } from './loftLain.js'
+import { RESEP_REPTIL } from './hewanLain2.js'
+import { RESEP_BURUNG } from './hewanLain3.js'
+import { RESEP_MAMALIA_LAIN } from './hewanLain4.js'
 import { panggungLain } from './panggungLain.js'
 
 /* Resep 3D hewan revisi Desember 2026 (20 hewan): bentuk dan cara gerak dibuat mengikuti hewan aslinya.
@@ -10,44 +13,8 @@ import { panggungLain } from './panggungLain.js'
    (r.geser) bisa dihitung dalam satuan panggung: jarak model × 2 / D. */
 
 const sin = Math.sin, cos = Math.cos, PI = Math.PI
-const fr = (x) => x - Math.floor(x)
-function hidup(g, tick) { g.userData.tick = tick; tick(0, 0); return g }
-const mesh = (geo, mat, p = [0, 0, 0], s) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); if (s) m.scale.set(...s); m.castShadow = true; m.receiveShadow = true; return m }
-const bulat = (r, mat, p, s) => mesh(new THREE.SphereGeometry(r, 24, 16), mat, p, s)
-const cakar = (len, r, c = '#2A2622') => kerucut(r, len, bahan(c, { kasar: 0.35 }), [0, -len / 2, 0], [PI, 0, 0], 8)
 // resep dengan panggung buatan panggungLain.js
 const R = (buat, tempat, p = {}) => ({ buat, panggung: 'lain', tempat, tempatLain: panggungLain, ...p })
-// jarak tempuh dari fungsi kecepatan periodik (dihitung sekali, lalu diinterpolasi)
-function tempuh(v, periode, n = 400) {
-  const tab = [0]
-  for (let i = 1; i <= n; i++) tab.push(tab[i - 1] + v(((i - 0.5) / n) * periode) * (periode / n))
-  return (t) => { const k = Math.floor(t / periode), f = ((t - k * periode) / periode) * n, i = Math.floor(f); return k * tab[n] + tab[i] + (tab[Math.min(n, i + 1)] - tab[i]) * (f - i) }
-}
-// lintasan telapak dalam satu siklus: menapak (bergeser ke belakang) lalu mengayun ke depan sambil terangkat
-function langkah(fase, panjang, angkat, tapak = 0.6) {
-  const p = fr(fase)
-  if (p < tapak) return { x: panjang / 2 - (p / tapak) * panjang, y: 0, ayun: 0 }
-  const q = (p - tapak) / (1 - tapak)
-  return { x: -panjang / 2 + halus(q) * panjang, y: sin(q * PI) * angkat, ayun: q }
-}
-
-/* ---------- kaki burung / dinosaurus: paha, betis, tarsus, jari (IK) ---------- */
-function kakiBurung({ paha, betis, tarsus, jari, mPaha, mBetis, mTarsus, mJari, cakarC = '#2A2622', jari4 = true, rJari = 0.035, lebarJari = 0.4 }) {
-  const { akar, sendi } = rantai([{ len: paha[0], r0: paha[1], r1: paha[2], mat: mPaha }, { len: betis[0], r0: betis[1], r1: betis[2], mat: mBetis }, { len: tarsus[0], r0: tarsus[1], r1: tarsus[2], mat: mTarsus }])
-  const pj = poros([0, -tarsus[0], 0])
-  const satuJari = (rx, rz, l) => { const p = new THREE.Group(); p.rotation.set(rx, 0, rz); p.add(tungkai(l, rJari, rJari * 0.6, mJari, 8)); const c = cakar(l * 0.3, rJari * 0.7, cakarC); c.position.y = -l; p.add(c); return p }
-  pj.add(satuJari(0, 0, jari), satuJari(lebarJari, 0, jari * 0.85), satuJari(-lebarJari, 0, jari * 0.85))
-  if (jari4) pj.add(satuJari(0, PI, jari * 0.45))
-  sendi[2].add(pj)
-  // F: bola telapak relatif pangkal paha; bT: sudut tarsus (0 = tegak ke bawah, + = condong ke depan); bJ: tekuk jari
-  const atur = (fx, fy, bT = 0.35, bJ = 0) => {
-    const ax = fx - sin(bT) * tarsus[0], ay = fy + cos(bT) * tarsus[0]
-    const [t1, t2] = ik2([0, 0], [ax, ay], paha[0], betis[0], 1)
-    sendi[0].rotation.z = t1; sendi[1].rotation.z = t2; sendi[2].rotation.z = bT - t1 - t2
-    pj.rotation.z = PI / 2 + bJ - bT
-  }
-  return { akar, atur }
-}
 
 /* ======================= DINOSAURUS (Tyrannosaurus rex) =======================
    Badan mendatar seperti jungkat-jungkit di atas pinggul, ekor kaku lurus ke belakang sebagai penyeimbang, kepala
@@ -249,4 +216,5 @@ export const RESEP_LAIN = {
   dinosaurus: R(trex, 'purba', { geser: (t) => (0.95 / (1.3 * 0.6)) * t * (2 / 5.3), kamera: 'serong', jarak: 1.0 }),
   penguin: (() => { const st = { periode: 11 }; const v = (t) => { const c = t % st.periode; const turun = halus((c - 6) / 0.6) * (1 - halus((c - 9.4) / 0.7)); return 0.3 * (1 - turun) + 1.3 * (turun > 0.98 ? 1 : 0) }; const d = tempuh(v, st.periode); return R(() => penguin(st), 'es', { geser: (t) => d(t) * (2 / 1.45), kamera: 'serong' }) })(),
   'ikan buntal': { buat: ikanBuntal, panggung: 'laut', kamera: 'serong', jarak: 1.1 },
+  ...RESEP_REPTIL, ...RESEP_BURUNG, ...RESEP_MAMALIA_LAIN,
 }
