@@ -196,6 +196,8 @@ const P = {
   // panggung tempat hidup hewan revisi (hewanLain.js): dibangun panggungLain.js menurut r.tempat (purba, hutan, dahan, es, pantai, sungai, kolam, lantai, malam)
   lain: (r) => r.tempatLain(r),
   // [panggung-tambahan-buah]
+  // talenan kayu di meja bertaplak: dibangun resep buah sendiri (buah.js)
+  buah: (r) => r.alas(r),
 }
 
 function di(o, p) { o.position.set(...p); return o }

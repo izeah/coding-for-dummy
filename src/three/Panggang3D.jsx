@@ -12,7 +12,8 @@ import { extrude, outline } from './Kue3D.jsx'
    4. matang    : lampu padam, bintang "ting" muncul di atas oven
    Semua gerak dihitung dari satu garis waktu T (detik). Tiap tahap punya rentang di garis waktu; T berjalan sampai
    ujung tahap yang sedang aktif lalu menunggu, jadi gerakan selalu nyambung walau tahapnya berganti cepat.
-   Props: shape, coklat, tahap ('tuang' | 'siap' | 'panggang' | 'matang'),
+   Props: shape, coklat, warna (opsional { mentah, kulit, sisi } dari warnaMatang di kueData.js; menggantikan coklat),
+   tahap ('tuang' | 'siap' | 'panggang' | 'matang'),
    waktu (opsional: kunci garis waktu di detik tertentu, untuk pratinjau diam). */
 
 export const WAKTU = { tuang: [0, 3.4], siap: [3.4, 4.8], panggang: [4.8, 9.0], matang: [9.0, 10.2] }
@@ -39,7 +40,7 @@ function kotakBulat(x0, y0, x1, y1, r, path = new THREE.Shape()) {
   return path
 }
 
-export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 'tuang', waktu, className = '', fallback = null }) {
+export default function Panggang3D({ shape = 'bulat', coklat = false, warna = null, tahap = 'tuang', waktu, className = '', fallback = null }) {
   const box = useRef(null)
   const tahapRef = useRef(tahap)
   tahapRef.current = tahap
@@ -158,9 +159,10 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 't
     scene.add(loyang)
     add(extrude(scaled(garis, 1.12), 0.05), logam, 0, 0, 0, loyang)
     add(extrude(scaled(garis, 1.14), 0.42, 0.02, scaled(garis, 1.04)), logam, 0, 0, 0, loyang)
-    const mentah = new THREE.Color(coklat ? 0x8a5a3c : 0xf0cc6a)
-    const kulitC = new THREE.Color(coklat ? 0x4a2614 : 0xb8742e)
-    const sisiC = new THREE.Color(coklat ? 0x6b3e22 : 0xe8b05b)
+    // warna adonan resep (pandan hijau, red velvet merah, ...) bila ada; tanpa itu: polos atau coklat
+    const mentah = new THREE.Color(warna?.mentah ?? (coklat ? 0x8a5a3c : 0xf0cc6a))
+    const kulitC = new THREE.Color(warna?.kulit ?? (coklat ? 0x4a2614 : 0xb8742e))
+    const sisiC = new THREE.Color(warna?.sisi ?? (coklat ? 0x6b3e22 : 0xe8b05b))
     const atasM = std(mentah.clone(), { roughness: 0.28 })
     const sisiM = std(mentah.clone(), { roughness: 0.3 })
     const adonanG = new THREE.Group()
@@ -336,9 +338,10 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 't
       scene.environment?.dispose()
       scene.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x?.dispose?.()) })
       renderer.dispose()
+      renderer.forceContextLoss() // lepaskan konteks WebGL segera (tiap ronde membuat adegan baru; HP membatasi jumlahnya)
       renderer.domElement.remove()
     }
-  }, [shape, coklat])
+  }, [shape, coklat, warna?.mentah]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (gagal) return fallback
   return <div ref={box} className={className} />

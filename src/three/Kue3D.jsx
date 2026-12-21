@@ -5,7 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 /* Kue 3D (Three.js) yang baru keluar dari oven: loyang logam berbentuk sesuai resep (bulat, kotak, hati, bintang, bunga),
    bolu dengan kulit atas kecokelatan dan sisi keemasan, uap panas, lalu krim (dengan lelehan di pinggir) dan hiasan 3D
    yang jatuh satu per satu. Kue berputar pelan di atas meja putar dan bisa diputar dengan jari.
-   Props: shape, coklat, krim (warna hex atau null), tops (daftar kunci hiasan), panas (tampilkan uap). */
+   Props: shape, coklat, warna (opsional { kulit, sisi } dari warnaMatang di kueData.js), krim (warna hex atau null), tops (daftar kunci hiasan), panas (tampilkan uap). */
 
 const TAU = Math.PI * 2
 
@@ -114,7 +114,7 @@ export function hiasan(t) {
 // letak hiasan di atas kue (sama dengan SLOT 2D: viewBox 100, pusat 50,54)
 const SLOT = [[40, 49], [60, 49], [50, 64], [50, 54], [34, 62], [66, 62], [50, 40]].map(([x, y]) => [(x - 50) / 40, (y - 54) / 40])
 
-export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, tops = [], panas = true, className = '', fallback = null }) {
+export default function Kue3D({ shape = 'bulat', coklat = false, warna = null, krim = null, tops = [], panas = true, className = '', fallback = null }) {
   const box = useRef(null)
   const api = useRef(null)
   const [gagal, setGagal] = useState(false)
@@ -174,8 +174,8 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
     kue.add(dinding)
 
     // bolu: grup material 0 = permukaan atas/bawah (kulit kecokelatan), 1 = sisi (keemasan)
-    const kulit = std(coklat ? 0x4a2614 : 0xb8742e, { roughness: 0.85 })
-    const sisi = std(coklat ? 0x6b3e22 : 0xe8b05b, { roughness: 0.9 })
+    const kulit = std(warna?.kulit ?? (coklat ? 0x4a2614 : 0xb8742e), { roughness: 0.85 })
+    const sisi = std(warna?.sisi ?? (coklat ? 0x6b3e22 : 0xe8b05b), { roughness: 0.9 })
     const bolu = new THREE.Mesh(extrude(scaled(garis, 0.92), 0.5, 0.1), [kulit, sisi])
     bolu.position.y = 0.05
     bolu.castShadow = true; bolu.receiveShadow = true
@@ -307,9 +307,10 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
       pantul.dispose()
       scene.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x?.dispose?.()) })
       renderer.dispose()
+      renderer.forceContextLoss() // lepaskan konteks WebGL segera (tiap ronde membuat adegan baru; HP membatasi jumlahnya)
       renderer.domElement.remove()
     }
-  }, [shape, coklat]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shape, coklat, warna?.kulit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { api.current?.krim(krim) }, [krim])
   useEffect(() => { api.current?.tops(tops) }, [tops])

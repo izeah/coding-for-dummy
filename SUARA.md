@@ -1,6 +1,6 @@
 # Panduan suara
 
-Semua suara di aplikasi diputar dari file MP3 di `public/suara/`. Ada **156 file**, semuanya sudah terpasang (termasuk bagian 15–18: Sortir mainan, Mandi Bito, Bikin kue, Tangram). Selain itu ada **17 trek musik latar** (bagian 20, `public/musik/`) dan **23 efek suara** (bagian 21, `public/sfx/`), semuanya sudah terpasang. Semuanya dibuat dengan ElevenLabs (flow `0mnDkRkk3sJ94fA4PwWC`), satu take per klip dan belum diaudisi telinga manusia; kalau ada yang kurang pas, minta generate ulang. Nama file harus **persis** seperti di tabel (huruf kecil, pakai tanda `-`), karena kode memanggil file berdasarkan namanya.
+Semua suara di aplikasi diputar dari file MP3 di `public/suara/`. Ada **329 file**, semuanya sudah terpasang (termasuk bagian 15–18: Sortir mainan, Mandi Bito, Bikin kue, Tangram). Selain itu ada **17 trek musik latar** (bagian 20, `public/musik/`) dan **30 efek suara** (bagian 21, `public/sfx/`), semuanya sudah terpasang. Semuanya dibuat dengan ElevenLabs (flow `0mnDkRkk3sJ94fA4PwWC`), satu take per klip dan belum diaudisi telinga manusia; kalau ada yang kurang pas, minta generate ulang. Nama file harus **persis** seperti di tabel (huruf kecil, pakai tanda `-`), karena kode memanggil file berdasarkan namanya.
 
 Pakai **satu suara yang sama untuk semua file**, supaya si kecil tidak bingung mendengar "satu" dan "empat" dengan suara berbeda.
 
@@ -313,9 +313,11 @@ Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jad
 | `mandi-bukan` | Yang itu nggak dipakai sekarang. | `warm and gentle, encouraging` | `[warmly] Yang itu nggak dipakai sekarang.` | alat pengecoh dipilih (level 4–5) |
 | `mandi-bersih` | Bito sudah bersih dan wangi! | `happy and proud, warm` | `[happy] Bito sudah bersih dan wangi!` | langkah terakhir selesai, sebelum pujian |
 
-### 17. Bikin kue (17 file)
+### 17. Bikin kue (161 file)
 
 Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan aduk, dan hitungan hiasan memakai ulang `angka-1` sampai `angka-3`. Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara saat bahan dimasukkan: ketukan pertama untuk satu bahan, nama bahan lalu `angka-1`; ketukan berikutnya, `angka-2`, `angka-3`. Hiasan sama: ketukan pertama nama hiasan lalu `angka-1`. Di akhir resep cukup `kue-jadi` (tanpa `benar-*`).
+
+Revisi Desember: 100 resep kue sungguhan dan 36 bahan baru (data di `src/pages/kueData.js`). 136 klip baru dibuat dengan ElevenLabs suara Lunetta (`eleven_v4`, flow `CAgJT4DPwnZS3F2oAj0w`, satu take, pasca-proses sama): nama tiap bahan baru (`kue-<bahan>`) dan ajakan tiap kue (`kue-resep-<kue>`, "Ayo bikin …!"). Ronde "Ikuti resep" kini dibuka dengan `kue-resep-<kue>` lalu `kue-urut` (menggantikan `kue-resep`). Nama asing ditulis seperti diucapkan: madeleine → "madlen", chiffon → "sifon", klappertaart → "klapertart". Bahan stroberi memakai ulang `kue-stroberi`.
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
@@ -344,10 +346,148 @@ Diputar di halaman Bikin kue (`#/kue`). Hitungan takaran bahan, hitungan ketukan
 | `kue-kiwi` | Kiwi! | `cheerful and excited, very clear` | `[excited] Kiwi!` | kiwi ditaruh pertama kali |
 | `kue-permen` | Permen! | `cheerful and excited, very clear` | `[excited] Permen!` | permen ditaruh pertama kali |
 | `kue-urut` | Ikuti urutan di kartu, ya. | `warm and gentle, encouraging` | `[warmly] Ikuti urutan di kartu, ya.` | bahan dimasukkan tidak sesuai nomor urut di kartu resep |
+| `kue-pandan` | Pandan! | `cheerful and excited, very clear` | `[excited] Pandan!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-pisang` | Pisang! | `cheerful and excited, very clear` | `[excited] Pisang!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-keju` | Keju! | `cheerful and excited, very clear` | `[excited] Keju!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-krimkeju` | Keju krim! | `cheerful and excited, very clear` | `[excited] Keju krim!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-wortel` | Wortel! | `cheerful and excited, very clear` | `[excited] Wortel!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-kayumanis` | Kayu manis! | `cheerful and excited, very clear` | `[excited] Kayu manis!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-jahe` | Jahe! | `cheerful and excited, very clear` | `[excited] Jahe!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-kacang` | Kacang! | `cheerful and excited, very clear` | `[excited] Kacang!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-kismis` | Kismis! | `cheerful and excited, very clear` | `[excited] Kismis!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-bluberi` | Bluberi! | `cheerful and excited, very clear` | `[excited] Bluberi!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-labu` | Labu kuning! | `cheerful and excited, very clear` | `[excited] Labu kuning!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-kelapa` | Kelapa parut! | `cheerful and excited, very clear` | `[excited] Kelapa parut!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-santan` | Santan! | `cheerful and excited, very clear` | `[excited] Santan!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-yogurt` | Yogurt! | `cheerful and excited, very clear` | `[excited] Yogurt!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-madu` | Madu! | `cheerful and excited, very clear` | `[excited] Madu!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-minyak` | Minyak! | `cheerful and excited, very clear` | `[excited] Minyak!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-matcha` | Bubuk matcha! | `cheerful and excited, very clear` | `[excited] Bubuk matcha!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-ubi` | Ubi ungu! | `cheerful and excited, very clear` | `[excited] Ubi ungu!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-nangka` | Nangka! | `cheerful and excited, very clear` | `[excited] Nangka!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-gulamerah` | Gula merah! | `cheerful and excited, very clear` | `[excited] Gula merah!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-lemon` | Lemon! | `cheerful and excited, very clear` | `[excited] Lemon!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-jeruk` | Jeruk! | `cheerful and excited, very clear` | `[excited] Jeruk!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-apel` | Apel! | `cheerful and excited, very clear` | `[excited] Apel!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-nanas` | Nanas! | `cheerful and excited, very clear` | `[excited] Nanas!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-kopi` | Kopi! | `cheerful and excited, very clear` | `[excited] Kopi!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-kurma` | Kurma! | `cheerful and excited, very clear` | `[excited] Kurma!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-pewarna` | Pewarna merah! | `cheerful and excited, very clear` | `[excited] Pewarna merah!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-tapioka` | Tepung tapioka! | `cheerful and excited, very clear` | `[excited] Tepung tapioka!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-ragi` | Ragi! | `cheerful and excited, very clear` | `[excited] Ragi!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-keping` | Keping coklat! | `cheerful and excited, very clear` | `[excited] Keping coklat!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-oat` | Oat! | `cheerful and excited, very clear` | `[excited] Oat!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-kentang` | Kentang! | `cheerful and excited, very clear` | `[excited] Kentang!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-skm` | Susu kental manis! | `cheerful and excited, very clear` | `[excited] Susu kental manis!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-rempah` | Bumbu rempah! | `cheerful and excited, very clear` | `[excited] Bumbu rempah!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-tape` | Tape singkong! | `cheerful and excited, very clear` | `[excited] Tape singkong!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-jagung` | Jagung! | `cheerful and excited, very clear` | `[excited] Jagung!` | bahan ini dimasukkan pertama kali ke mangkuk |
+| `kue-resep-kue-mentega-kering` | Ayo bikin kue mentega kering! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue mentega kering!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-kelapa` | Ayo bikin kue kelapa! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue kelapa!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-pisang-oat` | Ayo bikin kue pisang oat! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue pisang oat!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kastengel` | Ayo bikin kastengel! | `cheerful and excited, very clear` | `[excited] Ayo bikin kastengel!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-lidah-kucing` | Ayo bikin lidah kucing! | `cheerful and excited, very clear` | `[excited] Ayo bikin lidah kucing!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-gulung` | Ayo bikin bolu gulung! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu gulung!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-sus` | Ayo bikin kue sus! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue sus!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-oat-madu` | Ayo bikin kue oat madu! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue oat madu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-sagu-keju` | Ayo bikin kue sagu keju! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue sagu keju!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-lapis-surabaya` | Ayo bikin lapis surabaya! | `cheerful and excited, very clear` | `[excited] Ayo bikin lapis surabaya!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-semprit` | Ayo bikin kue semprit! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue semprit!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-putri-salju` | Ayo bikin putri salju! | `cheerful and excited, very clear` | `[excited] Ayo bikin putri salju!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-nastar` | Ayo bikin nastar! | `cheerful and excited, very clear` | `[excited] Ayo bikin nastar!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-kacang` | Ayo bikin kue kacang! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue kacang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-pai-apel` | Ayo bikin pai apel! | `cheerful and excited, very clear` | `[excited] Ayo bikin pai apel!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-lapis-legit` | Ayo bikin lapis legit! | `cheerful and excited, very clear` | `[excited] Ayo bikin lapis legit!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-lapis-legit-pandan` | Ayo bikin lapis legit pandan! | `cheerful and excited, very clear` | `[excited] Ayo bikin lapis legit pandan!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bika-ambon` | Ayo bikin bika ambon! | `cheerful and excited, very clear` | `[excited] Ayo bikin bika ambon!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-gula-merah` | Ayo bikin bolu gula merah! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu gula merah!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-labu-kuning` | Ayo bikin bolu labu kuning! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu labu kuning!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-kelapa` | Ayo bikin bolu kelapa! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu kelapa!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-chiffon-kopi` | Ayo bikin sifon kopi! | `cheerful and excited, very clear` | `[excited] Ayo bikin sifon kopi!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-brownies-pisang` | Ayo bikin brownies pisang! | `cheerful and excited, very clear` | `[excited] Ayo bikin brownies pisang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-brownies-ubi-ungu` | Ayo bikin brownies ubi ungu! | `cheerful and excited, very clear` | `[excited] Ayo bikin brownies ubi ungu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-madeleine` | Ayo bikin madlen! | `cheerful and excited, very clear` | `[excited] Ayo bikin madlen!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-pai-susu` | Ayo bikin pai susu! | `cheerful and excited, very clear` | `[excited] Ayo bikin pai susu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-tart-keju` | Ayo bikin tart keju! | `cheerful and excited, very clear` | `[excited] Ayo bikin tart keju!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-tart-coklat` | Ayo bikin tart coklat! | `cheerful and excited, very clear` | `[excited] Ayo bikin tart coklat!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-keju-panggang` | Ayo bikin kue keju panggang! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue keju panggang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cheesecake-jepang` | Ayo bikin cheesecake jepang! | `cheerful and excited, very clear` | `[excited] Ayo bikin cheesecake jepang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-coklat` | Ayo bikin bolu coklat! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu coklat!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-pandan` | Ayo bikin bolu pandan! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu pandan!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-keju` | Ayo bikin bolu keju! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu keju!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-jeruk` | Ayo bikin bolu jeruk! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu jeruk!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-chiffon-jeruk` | Ayo bikin sifon jeruk! | `cheerful and excited, very clear` | `[excited] Ayo bikin sifon jeruk!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-madu` | Ayo bikin bolu madu! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu madu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-kopi` | Ayo bikin bolu kopi! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu kopi!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-matcha` | Ayo bikin bolu matcha! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu matcha!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-ubi-ungu` | Ayo bikin bolu ubi ungu! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu ubi ungu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-nangka` | Ayo bikin bolu nangka! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu nangka!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-stroberi` | Ayo bikin bolu stroberi! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu stroberi!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-yogurt` | Ayo bikin bolu yogurt! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu yogurt!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-mentega` | Ayo bikin kue mentega! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue mentega!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-susu` | Ayo bikin bolu susu! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu susu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-jagung` | Ayo bikin bolu jagung! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu jagung!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-santan` | Ayo bikin bolu santan! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu santan!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-brownies-keju` | Ayo bikin brownies keju! | `cheerful and excited, very clear` | `[excited] Ayo bikin brownies keju!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-brownies-kacang` | Ayo bikin brownies kacang! | `cheerful and excited, very clear` | `[excited] Ayo bikin brownies kacang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-brownies-matcha` | Ayo bikin brownies matcha! | `cheerful and excited, very clear` | `[excited] Ayo bikin brownies matcha!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-keju` | Ayo bikin muffin keju! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin keju!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-stroberi` | Ayo bikin muffin stroberi! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin stroberi!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-labu` | Ayo bikin muffin labu! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin labu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cupcake-vanila` | Ayo bikin cupcake vanila! | `cheerful and excited, very clear` | `[excited] Ayo bikin cupcake vanila!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cupcake-coklat` | Ayo bikin cupcake coklat! | `cheerful and excited, very clear` | `[excited] Ayo bikin cupcake coklat!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cupcake-pandan` | Ayo bikin cupcake pandan! | `cheerful and excited, very clear` | `[excited] Ayo bikin cupcake pandan!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cupcake-pisang` | Ayo bikin cupcake pisang! | `cheerful and excited, very clear` | `[excited] Ayo bikin cupcake pisang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cupcake-jeruk` | Ayo bikin cupcake jeruk! | `cheerful and excited, very clear` | `[excited] Ayo bikin cupcake jeruk!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-kayu-manis` | Ayo bikin kue kayu manis! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue kayu manis!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bingka-labu` | Ayo bikin bingka labu! | `cheerful and excited, very clear` | `[excited] Ayo bikin bingka labu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-zebra` | Ayo bikin bolu zebra! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu zebra!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-chiffon-coklat` | Ayo bikin sifon coklat! | `cheerful and excited, very clear` | `[excited] Ayo bikin sifon coklat!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-vanila` | Ayo bikin bolu vanila! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu vanila!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-chiffon-pandan` | Ayo bikin sifon pandan! | `cheerful and excited, very clear` | `[excited] Ayo bikin sifon pandan!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-pisang` | Ayo bikin bolu pisang! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu pisang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-marmer` | Ayo bikin bolu marmer! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu marmer!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-tape` | Ayo bikin bolu tape! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu tape!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-prol-tape` | Ayo bikin prol tape! | `cheerful and excited, very clear` | `[excited] Ayo bikin prol tape!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-lemon` | Ayo bikin bolu lemon! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu lemon!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-kurma` | Ayo bikin bolu kurma! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu kurma!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-apel-kayu-manis` | Ayo bikin kue apel kayu manis! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue apel kayu manis!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-nanas` | Ayo bikin bolu nanas! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu nanas!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cheesecake-bluberi` | Ayo bikin cheesecake bluberi! | `cheerful and excited, very clear` | `[excited] Ayo bikin cheesecake bluberi!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-brownies` | Ayo bikin brownies! | `cheerful and excited, very clear` | `[excited] Ayo bikin brownies!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-bluberi` | Ayo bikin muffin bluberi! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin bluberi!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-coklat` | Ayo bikin muffin coklat! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin coklat!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-pisang` | Ayo bikin muffin pisang! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin pisang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-apel` | Ayo bikin muffin apel! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin apel!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-oat` | Ayo bikin muffin oat! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin oat!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-wortel` | Ayo bikin muffin wortel! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin wortel!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-muffin-jagung` | Ayo bikin muffin jagung! | `cheerful and excited, very clear` | `[excited] Ayo bikin muffin jagung!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cupcake-stroberi` | Ayo bikin cupcake stroberi! | `cheerful and excited, very clear` | `[excited] Ayo bikin cupcake stroberi!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-pai-labu` | Ayo bikin pai labu! | `cheerful and excited, very clear` | `[excited] Ayo bikin pai labu!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-tart-stroberi` | Ayo bikin tart stroberi! | `cheerful and excited, very clear` | `[excited] Ayo bikin tart stroberi!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bingka-kentang` | Ayo bikin bingka kentang! | `cheerful and excited, very clear` | `[excited] Ayo bikin bingka kentang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-lumpur` | Ayo bikin kue lumpur! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue lumpur!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-klappertaart` | Ayo bikin klapertart! | `cheerful and excited, very clear` | `[excited] Ayo bikin klapertart!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-scone-kismis` | Ayo bikin scone kismis! | `cheerful and excited, very clear` | `[excited] Ayo bikin scone kismis!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-donat-panggang` | Ayo bikin donat panggang! | `cheerful and excited, very clear` | `[excited] Ayo bikin donat panggang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-roti-kayu-manis` | Ayo bikin roti kayu manis! | `cheerful and excited, very clear` | `[excited] Ayo bikin roti kayu manis!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-roti-pisang` | Ayo bikin roti pisang! | `cheerful and excited, very clear` | `[excited] Ayo bikin roti pisang!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-jahe` | Ayo bikin kue jahe! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue jahe!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-jahe` | Ayo bikin bolu jahe! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu jahe!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-coklat-chip` | Ayo bikin kue coklat chip! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue coklat chip!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-oat-kismis` | Ayo bikin kue oat kismis! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue oat kismis!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-pisang-keju` | Ayo bikin bolu pisang keju! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu pisang keju!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-coklat-keju` | Ayo bikin bolu coklat keju! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu coklat keju!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-bolu-marmer-pandan` | Ayo bikin bolu marmer pandan! | `cheerful and excited, very clear` | `[excited] Ayo bikin bolu marmer pandan!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-kue-wortel` | Ayo bikin kue wortel! | `cheerful and excited, very clear` | `[excited] Ayo bikin kue wortel!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-red-velvet` | Ayo bikin red velvet! | `cheerful and excited, very clear` | `[excited] Ayo bikin red velvet!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
+| `kue-resep-cupcake-red-velvet` | Ayo bikin cupcake red velvet! | `cheerful and excited, very clear` | `[excited] Ayo bikin cupcake red velvet!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
 
-### 18. Tangram (13 file)
+### 18. Tangram (33 file)
 
 Diputar di halaman Tangram (`#/tangram`). Tiap ronde yang selesai: nama hewan/benda (`tangram-kucing`, dst.), lalu `benar-*` (sebelum ronde berikutnya). Ronde pertama tiap mode diawali satu kalimat pembuka (`tangram-hewan` atau `tangram-benda`). Petunjuk `tangram-coba` diputar sekali per ronde bila anak diam sekitar 12 detik (satu potongan berdenyut dan bayangannya menyala). Layar akhir memakai ulang `hore`. Potongan yang menempel hanya berbunyi nada kecil, tanpa rekaman.
+
+Sejak ada 100 gambar per mode, 95 hewan tambahan (`src/pages/tangramHewan.js`) tidak memakai file baru di sini: nama hewannya diputar dari rekaman Kenal kata yang sudah ada (`public/kata/suara/hewan-<nama>.mp3`, "Ini kuda!", suara Lunetta yang sama), ditandai `suara: 'kata:hewan-<nama>'` di datanya. Benda tambahan memakai `tangram-<id>` di tabel ini atau rekaman Kenal kata dengan cara yang sama.
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
@@ -364,6 +504,26 @@ Diputar di halaman Tangram (`#/tangram`). Tiap ronde yang selesai: nama hewan/be
 | `tangram-pesawat` | Pesawat! | `cheerful and excited, very clear` | `[excited] Pesawat!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
 | `tangram-roket` | Roket! | `cheerful and excited, very clear` | `[excited] Roket!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
 | `tangram-istana` | Istana! | `cheerful and excited, very clear` | `[excited] Istana!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian) |
+| `tangram-pohon` | Pohon! | `cheerful and excited, very clear` | `[excited] Pohon!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-gunung` | Gunung! | `cheerful and excited, very clear` | `[excited] Gunung!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-awan` | Awan! | `cheerful and excited, very clear` | `[excited] Awan!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-bintang` | Bintang! | `cheerful and excited, very clear` | `[excited] Bintang!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-es-krim` | Es krim! | `cheerful and excited, very clear` | `[excited] Es krim!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-layang-layang` | Layang-layang! | `cheerful and excited, very clear` | `[excited] Layang-layang!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-tenda` | Tenda! | `cheerful and excited, very clear` | `[excited] Tenda!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-pohon-cemara` | Pohon cemara! | `cheerful and excited, very clear` | `[excited] Pohon cemara!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-piala` | Piala! | `cheerful and excited, very clear` | `[excited] Piala!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-cangkir` | Cangkir! | `cheerful and excited, very clear` | `[excited] Cangkir!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-kincir-angin` | Kincir angin! | `cheerful and excited, very clear` | `[excited] Kincir angin!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-mercusuar` | Mercusuar! | `cheerful and excited, very clear` | `[excited] Mercusuar!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-kue-ulang-tahun` | Kue ulang tahun! | `cheerful and excited, very clear` | `[excited] Kue ulang tahun!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-lampu-lalu-lintas` | Lampu lalu lintas! | `cheerful and excited, very clear` | `[excited] Lampu lalu lintas!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-bendera` | Bendera! | `cheerful and excited, very clear` | `[excited] Bendera!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-monas` | Monas! | `cheerful and excited, very clear` | `[excited] Monas!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-perosotan` | Perosotan! | `cheerful and excited, very clear` | `[excited] Perosotan!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-robot` | Robot! | `cheerful and excited, very clear` | `[excited] Robot!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-manusia-salju` | Manusia salju! | `cheerful and excited, very clear` | `[excited] Manusia salju!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+| `tangram-bianglala` | Bianglala! | `cheerful and excited, very clear` | `[excited] Bianglala!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
 
 ### 19. Mode bayi: Ketuk (7 file)
 
@@ -413,7 +573,7 @@ ffmpeg -y -i musik-beranda.wav -af "loudnorm=I=-20:TP=-2:LRA=7" -ar 44100 -ac 2 
 | `musik-kue` | Bikin kue | Cozy bakery kitchen music, around 104 BPM, upright piano and accordion with brushed snare, warm waltz-like swing, playful whisk-and-stir rhythm, sweet and homey. |
 | `musik-tangram` | Tangram | Calm puzzle-solving music, around 88 BPM, soft piano and clean acoustic guitar, clear simple melody with small pieces fitting into place, soft music-box sparkle, peaceful and focused. |
 
-### 21. Efek suara (23 file)
+### 21. Efek suara (30 file)
 
 Efek pendek di **`public/sfx/`** (MP3). Boleh tumpang tindih. Kalau file belum ada, aplikasi memakai nada synth lama. Untuk `pilih` dan `benar`, nadanya otomatis naik-turun mengikuti langkah (playbackRate pentatonik), jadi satu nada dasar saja sudah cukup. Buat di ElevenLabs **Sound Effects**, atur durasi sesuai tabel, **loop mati** (kecuali baris yang tertulis **loop nyala**: dua ujungnya harus menyambung mulus tanpa jeda, tanpa klik, tanpa awal atau akhir yang menonjol), lalu pasang dengan `ffmpeg -y -i x.wav -af "loudnorm=I=-18:TP=-2:LRA=7" -ar 44100 -ac 1 -b:a 128k public/sfx/x.mp3`.
 

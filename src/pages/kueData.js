@@ -74,7 +74,7 @@ const RESEP = [
   'lidah kucing | mentega gula ; telur ; tepung vanili |',
   'bolu gulung | telur gula ; tepung ; mentega vanili |',
   'kue sus | mentega susu ; tepung garam ; telur |',
-  'kue oat madu | mentega madu ; oat tepung ; kismis | madu',
+  'kue oat madu | mentega madu ; oat tepung ; kismis | madu oat',
   'kue sagu keju | mentega gula ; telur ; tapioka keju | keju',
   'lapis surabaya | telur gula ; tepung ; mentega coklat | coklat',
   'kue semprit | mentega gula ; telur ; tepung susu vanili |',
@@ -89,10 +89,10 @@ const RESEP = [
   'bolu labu kuning | telur gula ; tepung pengembang ; labu minyak | labu',
   'bolu kelapa | telur gula ; tepung pengembang ; santan ; kelapa | kelapa',
   'chiffon kopi | telur gula ; tepung pengembang ; kopi minyak | kopi',
-  'brownies pisang | mentega coklat ; gula telur ; pisang ; tepung | pisang',
-  'brownies ubi ungu | mentega coklat ; gula telur ; ubi ; tepung | ubi',
+  'brownies pisang | mentega coklat ; gula telur ; pisang ; tepung | pisang coklat',
+  'brownies ubi ungu | mentega coklat ; gula telur ; ubi ; tepung | ubi coklat',
   'madeleine | telur gula ; tepung pengembang ; mentega lemon madu | lemon',
-  'pai susu | tepung mentega gula ; telur ; susu skm vanili | skm',
+  'pai susu | tepung mentega gula ; telur ; susu skm vanili | susu',
   'tart keju | tepung mentega gula ; telur ; krimkeju susu | krimkeju',
   'tart coklat | tepung mentega gula ; telur ; susu coklat | coklat',
   'kue keju panggang | krimkeju gula ; telur ; tepung ; susu vanili lemon | krimkeju',
@@ -113,13 +113,13 @@ const RESEP = [
   'bolu susu | telur gula ; tepung pengembang ; susu skm mentega | susu',
   'bolu jagung | telur gula ; tepung pengembang ; jagung santan minyak | jagung',
   'bolu santan | telur gula ; tepung pengembang ; santan mentega vanili | santan',
-  'brownies keju | mentega coklat ; gula telur ; tepung garam ; keju | keju',
-  'brownies kacang | mentega coklat ; gula telur ; tepung garam ; kacang | kacang',
+  'brownies keju | mentega coklat ; gula telur ; tepung garam ; keju | keju coklat',
+  'brownies kacang | mentega coklat ; gula telur ; tepung garam ; kacang | kacang coklat',
   'brownies matcha | mentega gula ; telur ; tepung matcha garam ; keping | matcha',
   'muffin keju | tepung pengembang garam ; telur susu mentega ; keju | keju',
   'muffin stroberi | tepung gula pengembang ; telur yogurt minyak ; stroberi | stroberi',
   'muffin labu | tepung gula pengembang kayumanis ; labu telur minyak | labu',
-  'cupcake vanila | mentega gula ; telur ; tepung pengembang ; susu vanili |',
+  'cupcake vanila | mentega gula ; telur ; tepung pengembang ; susu vanili | vanili',
   'cupcake coklat | mentega gula ; telur ; tepung coklat pengembang ; susu | coklat',
   'cupcake pandan | mentega gula ; telur ; tepung pengembang ; santan pandan | pandan',
   'cupcake pisang | mentega gula ; telur ; tepung pengembang ; pisang susu | pisang',
@@ -128,7 +128,7 @@ const RESEP = [
   'bingka labu | telur gula ; labu ; tepung ; santan mentega | labu',
   'bolu zebra | telur gula ; tepung pengembang ; minyak susu vanili coklat | coklat',
   'chiffon coklat | telur gula ; tepung coklat pengembang ; minyak susu | coklat',
-  'bolu vanila | telur gula ; tepung pengembang garam ; susu mentega vanili |',
+  'bolu vanila | telur gula ; tepung pengembang garam ; susu mentega vanili | vanili',
   'chiffon pandan | telur gula ; tepung pengembang garam ; santan pandan minyak | pandan',
   'bolu pisang | mentega gula ; telur ; tepung pengembang kayumanis ; pisang susu | pisang',
   'bolu marmer | mentega gula ; telur ; tepung pengembang ; susu vanili coklat | coklat',
@@ -136,7 +136,7 @@ const RESEP = [
   'prol tape | telur gula ; tape skm mentega ; tepung ; keju | tape',
   'bolu lemon | mentega gula ; telur ; tepung pengembang garam ; lemon yogurt | lemon',
   'bolu kurma | mentega gulamerah ; telur ; tepung pengembang kayumanis ; kurma susu | kurma',
-  'kue apel kayu manis | mentega gula ; telur ; tepung pengembang kayumanis ; susu ; apel | apel',
+  'kue apel kayu manis | mentega gula ; telur ; tepung pengembang kayumanis ; susu ; apel | apel kayumanis',
   'bolu nanas | mentega gulamerah ; telur gula ; tepung pengembang ; susu ; nanas | nanas',
   'cheesecake bluberi | krimkeju gula ; telur ; tepung ; yogurt vanili ; bluberi | bluberi',
   'brownies | mentega coklat ; gula telur ; tepung garam ; vanili keping | coklat',
@@ -160,7 +160,7 @@ const RESEP = [
   'kue jahe | mentega gulamerah madu ; telur ; tepung jahe kayumanis | jahe',
   'bolu jahe | mentega gulamerah ; telur madu ; tepung jahe kayumanis pengembang ; susu | jahe',
   'kue coklat chip | mentega gula gulamerah ; telur vanili ; tepung pengembang garam ; keping | keping',
-  'kue oat kismis | mentega gulamerah ; telur vanili ; tepung oat kayumanis pengembang ; kismis | oat',
+  'kue oat kismis | mentega gulamerah ; telur vanili ; tepung oat kayumanis pengembang ; kismis | oat kismis',
   'bolu pisang keju | mentega gula ; telur ; tepung pengembang ; pisang susu ; keju | pisang keju',
   'bolu coklat keju | telur gula ; tepung coklat pengembang ; susu mentega ; keju | coklat keju',
   'bolu marmer pandan | mentega gula ; telur ; tepung pengembang ; santan pandan coklat | pandan coklat',
@@ -186,16 +186,15 @@ export const inti = (k) => {
   return [...new Set([k.grup[0][0], UTAMA.find((u) => semua.includes(u)), ...k.khas].filter(Boolean))]
 }
 /* Kumpulan kue per level: kue yang bahannya lebih sedikit di level awal (diurutkan dari jumlah bahan),
-   masing-masing 20 kue. Kue yang bahan wajibnya lebih banyak dari jatah level itu digeser ke level berikutnya. */
+   masing-masing 20 kue. Tiap level mengambil 20 kue pertama yang belum terpakai dan bahan wajibnya muat di jatah level itu. */
 export const LEVEL = (() => {
   const urut = KUE.map((k, i) => ({ i, n: k.grup.flat().length, w: inti(k).length })).sort((a, b) => a.n - b.n || a.w - b.w || a.i - b.i)
-  const lv = [[], [], [], [], []]
-  let l = 0
-  for (const x of urut) {
-    while (l < 4 && (lv[l].length >= 20 || x.w > N_JENIS[l])) l++
-    lv[l].push(x.i)
-  }
-  return lv
+  const pakai = new Set()
+  return N_JENIS.map((nj, l) => {
+    const isi = urut.filter((x) => !pakai.has(x.i) && (l === 4 || x.w <= nj)).slice(0, 20).map((x) => x.i)
+    isi.forEach((i) => pakai.add(i))
+    return isi
+  })
 })()
 
 /* warna adonan setelah rata: adonan polos kuning muda, lalu tiap bahan pewarna mencampurkan warnanya
