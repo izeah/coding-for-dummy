@@ -10,7 +10,7 @@ import Tubuh from '../kata/Tubuh.jsx'
 
 const Planet3D = lazy(() => import('../three/Planet3D.jsx')) // Three.js dimuat hanya saat kartu planet besar tampil
 const Model3D = lazy(() => import('../three/Model3D.jsx')) // hewan, kendaraan, benda: model 3D beranimasi di kartu besar
-const ADA_3D = ['hewan', 'kendaraan', 'benda']
+const ADA_3D = ['hewan', 'kendaraan', 'benda', 'buah']
 // benda angkasa dengan adegan 3D sendiri (planet, bulan, bintang memakai Planet3D); nama harus sama dengan resep di three/model/angkasa.js
 const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Satelit', 'Bima Sakti', 'Astronot', 'Meteor', 'Komet', 'Parabola', 'Stasiun luar angkasa', 'Observatorium', 'Modul pendarat', 'Piring terbang', 'Roket', 'Teleskop', 'Wahana antariksa',
   'Planet bercincin', 'Saturnus', 'Uranus', 'Penjelajah Mars', 'Andromeda', 'Lubang hitam', 'Bulan purnama', 'Bulan sabit', 'Galaksi', 'Pesawat ulang-alik', 'Asteroid', 'Bendera di Bulan', 'Sabuk asteroid', 'Alfa Centauri'])

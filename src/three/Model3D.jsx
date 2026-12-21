@@ -16,6 +16,7 @@ const MODUL = {
   benda: () => import('./model/benda.js'),
   hewan: () => import('./model/hewan.js'),
   angkasa: () => import('./model/angkasa.js'),
+  buah: () => import('./model/buah.js'),
 }
 export const punya3D = (kat) => !!MODUL[kat]
 
