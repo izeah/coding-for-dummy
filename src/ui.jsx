@@ -77,10 +77,11 @@ export const sound = {
 }
 
 /* Tunggu sampai suara terakhir (dan semua sambungannya) selesai. Dibatasi 6 detik: AudioContext yang
-   tertahan (tab di latar iOS, belum ada ketukan) tidak pernah selesai, dan permainan jangan sampai macet. */
-export const idle = () => Promise.race([
+   tertahan (tab di latar iOS, belum ada ketukan) tidak pernah selesai, dan permainan jangan sampai macet.
+   Rangkaian yang memang panjang (mis. nama + suara asli hewan di Tangram) boleh minta batas lebih lama: idle(16000). */
+export const idle = (batas = 6000) => Promise.race([
   (async () => { let p; do { p = last; await p } while (p !== last) })(),
-  new Promise((r) => setTimeout(r, 6000)),
+  new Promise((r) => setTimeout(r, batas)),
 ])
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -451,9 +452,10 @@ export function GameShell({ eyebrow, modes, note, goal = 5 }) {
   const restart = (m = mode) => { epoch.current++; setMode(m); setScore(0) }
   // ronde berikutnya baru mulai setelah suara pujian selesai, supaya tidak terpotong
   // Urutan: pujian diucapkan sampai habis, baru perayaan 2 dtk (selesai-level), baru ronde berikutnya.
-  const win = () => {
+  // onWin(ms) = tunggu suara sampai paling lama ms (bawaan 6 dtk); argumen selain angka diabaikan
+  const win = (batas) => {
     const my = epoch.current
-    Promise.all([sleep(1000), idle()])
+    Promise.all([sleep(1000), idle(typeof batas === 'number' ? batas : undefined)])
       .then(() => { if (my !== epoch.current) return; sfx('selesai-level'); return sleep(2000) })
       .then(() => { if (my === epoch.current) setScore((s) => s + 1) })
   }

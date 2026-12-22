@@ -6,7 +6,7 @@
 | Gambar benda angkasa, warna, buah dan kendaraan tanpa emoji, dan anak untuk anggota tubuh | `src/kata/Angkasa.jsx`, `Warna.jsx`, `Buah.jsx`, `Kendaraan.jsx`, `Tubuh.jsx` | Digambar sendiri sebagai SVG di kode | sama dengan repo ini |
 | Rekaman suara 700 kata, 1.400 klip (`<kategori>-<nama>.mp3` untuk kenalan, `<kategori>-<nama>-mana.mp3` untuk soal Cari) | `public/kata/suara/` | ElevenLabs, suara **Lunetta** (voice ID `uQyqjJGSy9EJK7ZcWe4B`), model Eleven v4, dibuat di flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w` milik akun pemilik repo | Hasil generate akun berbayar ElevenLabs (boleh dipakai komersial sesuai syarat ElevenLabs) |
 | Rekaman asli hewan (49 hewan) | `public/kata/suara-hewan/` | 25 dari Wikimedia Commons, 24 dari BBC Sound Effects (rincian di bawah). Selalu diputar lebih dulu. | per file, di bawah; BBC = RemArc, bukan untuk komersial |
-| Efek suara hewan buatan AI, cadangan (45 file; sekarang hanya terpakai untuk koala, yang belum punya rekaman asli) | `public/kata/suara-hewan-ai/` | ElevenLabs, rincian di bawah. Hanya diputar kalau rekaman asli hewan itu belum ada di `public/kata/suara-hewan/`. | syarat ElevenLabs |
+| Efek suara hewan buatan AI, cadangan (93 file; terpakai untuk 49 hewan yang belum punya rekaman asli: koala dan 48 hewan Tangram/Kenal kata yang ditambahkan 22 Des 2026) | `public/kata/suara-hewan-ai/` | ElevenLabs, rincian di bawah. Hanya diputar kalau rekaman asli hewan itu belum ada di `public/kata/suara-hewan/`. | syarat ElevenLabs |
 
 ## Rekaman asli dari Wikimedia Commons (25 file)
 
@@ -82,17 +82,19 @@ Game Ketuk memutar suara asli dulu, lalu kata yang diucapkan. Anjing, kucing, bu
 | `public/kata/suara-kendaraan/mobil.mp3` | [07063159](https://sound-effects.bbcrewind.co.uk/search?q=07063159) | Renault 5 - car horn. |
 | `public/kata/suara-benda/sakelar.mp3` | [07027125](https://sound-effects.bbcrewind.co.uk/search?q=07027125) | Household: Light Switch, wall mounted, electric operated. |
 
-## Efek suara hewan buatan AI, cadangan (45 file di `public/kata/suara-hewan-ai/`)
+## Efek suara hewan buatan AI, cadangan (93 file di `public/kata/suara-hewan-ai/`)
 
 **Bukan rekaman hewan sungguhan.** 45 file ini dibuat dengan AI di ElevenLabs, model efek suara `eleven_text_to_sound_v3`, flow ElevenLabs `CAgJT4DPwnZS3F2oAj0w` milik akun pemilik repo, satu generasi per hewan dari deskripsi teks pendek berbahasa Inggris (mis. "Domestic cow mooing once, long low moo, close-mic, farm"). Dipakai sebagai cadangan karena Wikimedia Commons menolak unduhan (HTTP 429, terlalu banyak permintaan) dari alamat cloud tempat fitur ini dibuat. Lisensi: hasil generate akun berbayar ElevenLabs (boleh dipakai komersial sesuai syarat ElevenLabs).
 
 File: `sapi`, `babi`, `koala`, `harimau`, `singa`, `katak`, `monyet`, `ayam`, `penguin`, `burung`, `anak-ayam`, `bebek`, `elang`, `burung-hantu`, `serigala`, `babi-hutan`, `kuda`, `lebah`, `nyamuk`, `jangkrik`, `ular`, `lumba-lumba`, `paus`, `buaya`, `macan-tutul`, `zebra`, `gorila`, `gajah`, `kuda-nil`, `unta`, `kerbau`, `domba`, `kambing`, `rusa`, `ayam-jago`, `kalkun`, `merak`, `burung-beo`, `angsa`, `merpati`, `soang`, `keledai`, `anjing-laut`, `lalat`, `gagak` (semua `.mp3`).
 
+Tambahan 22 Des 2026 (48 file, flow dan model yang sama, `prompt_influence` 0,6, `loudnorm=I=-18:TP=-2:LRA=7`; prompt lengkap di SUARA.md bagian 18c): `ikan`, `kelinci`, `kupu-kupu`, `siput`, `cacing`, `ulat`, `kepik`, `panda`, `ubur-ubur`, `hiu`, `semut`, `ikan-hias`, `ikan-buntal`, `paus-biru`, `cumi-cumi`, `kura-kura`, `kumbang`, `kecoak`, `udang`, `kelelawar`, `gurita`, `kepiting`, `kalajengking`, `kadal`, `tupai`, `landak`, `flamingo`, `burung-dodo`, `rakun`, `sigung`, `luak`, `berang-berang`, `bever`, `laba-laba`, `mamut`, `jerapah`, `dinosaurus`, `brontosaurus`, `badak`, `kanguru`, `bison`, `banteng`, `llama`, `rusa-besar`, `orang-utan`, `beruang-kutub`, `kungkang`, `lobster`. Hewan yang hampir diam diberi bunyi gerak alaminya (kepak, gemerisik, gelembung); hewan punah (dinosaurus, brontosaurus, mamut, burung dodo) memakai bunyi perkiraan. `hamster` memakai ulang rekaman `tikus` dan `anjing pudel` memakai ulang `anjing`.
+
 Untuk memakai rekaman asli, taruh file bernama sama di `public/kata/suara-hewan/` (cadangannya boleh dibiarkan) lalu tambahkan barisnya ke tabel rekaman asli di atas.
 
 ## Mengganti suara hewan
 
-Nama file mengikuti kunci `suara` di `src/kata/hewan.js` (50 hewan, mis. `kucing.mp3`, `ayam-jago.mp3`). Setelah nama hewan disebut, game memutar `public/kata/suara-hewan/<kunci>.mp3` (rekaman asli); kalau belum ada, `public/kata/suara-hewan-ai/<kunci>.mp3` (cadangan AI). Tambah file lalu build ulang, dan catat sumber serta lisensinya di sini. Potongan 3 detik terbaik dan penyamaan volume: jendela 3 detik dengan energi terbesar, fade masuk 0,05 dtk dan keluar 0,3 dtk, `loudnorm=I=-18:TP=-2:LRA=11`, mono 44,1 kHz, 64 kbps.
+Nama file mengikuti kunci `suara` di `src/kata/hewan.js` (semua 100 hewan, mis. `kucing.mp3`, `ayam-jago.mp3`). Setelah nama hewan disebut, game memutar `public/kata/suara-hewan/<kunci>.mp3` (rekaman asli); kalau belum ada, `public/kata/suara-hewan-ai/<kunci>.mp3` (cadangan AI). Tambah file lalu build ulang, dan catat sumber serta lisensinya di sini. Potongan 3 detik terbaik dan penyamaan volume: jendela 3 detik dengan energi terbesar, fade masuk 0,05 dtk dan keluar 0,3 dtk, `loudnorm=I=-18:TP=-2:LRA=11`, mono 44,1 kHz, 64 kbps.
 
 ## Membuat ulang rekaman kata
 

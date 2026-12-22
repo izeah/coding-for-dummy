@@ -1,6 +1,6 @@
 # Panduan suara
 
-Semua suara di aplikasi diputar dari file MP3 di `public/suara/`. Ada **329 file**, semuanya sudah terpasang (termasuk bagian 15–18: Sortir mainan, Mandi Bito, Bikin kue, Tangram). Selain itu ada **17 trek musik latar** (bagian 20, `public/musik/`) dan **30 efek suara** (bagian 21, `public/sfx/`), semuanya sudah terpasang. Semuanya dibuat dengan ElevenLabs (flow `0mnDkRkk3sJ94fA4PwWC`), satu take per klip dan belum diaudisi telinga manusia; kalau ada yang kurang pas, minta generate ulang. Nama file harus **persis** seperti di tabel (huruf kecil, pakai tanda `-`), karena kode memanggil file berdasarkan namanya.
+Semua suara di aplikasi diputar dari file MP3 di `public/suara/`. Ada **429 file**, semuanya sudah terpasang (termasuk bagian 15–18: Sortir mainan, Mandi Bito, Bikin kue, Tangram; 100 di antaranya klip hewan Tangram `tangram-hewan-*`). Selain itu ada **17 trek musik latar** (bagian 20, `public/musik/`) dan **30 efek suara** (bagian 21, `public/sfx/`), semuanya sudah terpasang. Semuanya dibuat dengan ElevenLabs (flow `0mnDkRkk3sJ94fA4PwWC`), satu take per klip dan belum diaudisi telinga manusia; kalau ada yang kurang pas, minta generate ulang. Nama file harus **persis** seperti di tabel (huruf kecil, pakai tanda `-`), karena kode memanggil file berdasarkan namanya.
 
 Pakai **satu suara yang sama untuk semua file**, supaya si kecil tidak bingung mendengar "satu" dan "empat" dengan suara berbeda.
 
@@ -483,11 +483,11 @@ Revisi Desember: 100 resep kue sungguhan dan 36 bahan baru (data di `src/pages/k
 | `kue-resep-red-velvet` | Ayo bikin red velvet! | `cheerful and excited, very clear` | `[excited] Ayo bikin red velvet!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
 | `kue-resep-cupcake-red-velvet` | Ayo bikin cupcake red velvet! | `cheerful and excited, very clear` | `[excited] Ayo bikin cupcake red velvet!` | ronde "Ikuti resep" dimulai dengan kue ini (lalu `kue-urut`) |
 
-### 18. Tangram (33 file)
+### 18. Tangram (133 file)
 
-Diputar di halaman Tangram (`#/tangram`). Tiap ronde yang selesai: nama hewan/benda (`tangram-kucing`, dst.), lalu `benar-*` (sebelum ronde berikutnya). Ronde pertama tiap mode diawali satu kalimat pembuka (`tangram-hewan` atau `tangram-benda`). Petunjuk `tangram-coba` diputar sekali per ronde bila anak diam sekitar 12 detik (satu potongan berdenyut dan bayangannya menyala). Layar akhir memakai ulang `hore`. Potongan yang menempel hanya berbunyi nada kecil, tanpa rekaman.
+Diputar di halaman Tangram (`#/tangram`). Tiap ronde **benda** yang selesai: nama benda (`tangram-rumah`, dst.), lalu `benar-*` (sebelum ronde berikutnya). Tiap ronde **hewan** yang selesai (sejak 22 Des 2026, permintaan Faiz): tanpa pujian, cukup `tangram-hewan-<id>` ("Kucing! Kucing bersuara meong, meong.", tabel 18b) lalu suara asli hewan itu (`public/kata/suara-hewan/<kunci>.mp3`, cadangannya efek AI `public/kata/suara-hewan-ai/<kunci>.mp3`; kunci dari kolom ke-4 `src/kata/hewan.js`). Ronde berikutnya menunggu rangkaian ini selesai (paling lama 16 detik). Ronde pertama tiap mode diawali satu kalimat pembuka (`tangram-hewan` atau `tangram-benda`). Petunjuk `tangram-coba` diputar sekali per ronde bila anak diam sekitar 12 detik (satu potongan berdenyut dan bayangannya menyala). Layar akhir memakai ulang `hore`. Potongan yang menempel hanya berbunyi nada kecil, tanpa rekaman.
 
-Sejak ada 100 gambar per mode, 95 hewan tambahan (`src/pages/tangramHewan.js`) tidak memakai file baru di sini: nama hewannya diputar dari rekaman Kenal kata yang sudah ada (`public/kata/suara/hewan-<nama>.mp3`, "Ini kuda!", suara Lunetta yang sama), ditandai `suara: 'kata:hewan-<nama>'` di datanya. Benda tambahan memakai `tangram-<id>` di tabel ini atau rekaman Kenal kata dengan cara yang sama.
+Sejak ada 100 gambar per mode, 95 hewan tambahan (`src/pages/tangramHewan.js`) dulu tidak memakai file baru di sini: nama hewannya diputar dari rekaman Kenal kata yang sudah ada (`public/kata/suara/hewan-<nama>.mp3`, "Ini kuda!", suara Lunetta yang sama), ditandai `suara: 'kata:hewan-<nama>'` di datanya. Benda tambahan memakai `tangram-<id>` di tabel ini atau rekaman Kenal kata dengan cara yang sama.
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
@@ -524,6 +524,169 @@ Sejak ada 100 gambar per mode, 95 hewan tambahan (`src/pages/tangramHewan.js`) t
 | `tangram-robot` | Robot! | `cheerful and excited, very clear` | `[excited] Robot!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
 | `tangram-manusia-salju` | Manusia salju! | `cheerful and excited, very clear` | `[excited] Manusia salju!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
 | `tangram-bianglala` | Bianglala! | `cheerful and excited, very clear` | `[excited] Bianglala!` | semua potongan benda menempel, gambar jadi utuh (sebelum pujian); flow `CAgJT4DPwnZS3F2oAj0w`, satu take |
+
+
+#### 18b. Hewan Tangram: nama + deskripsi suara (100 file)
+
+Satu klip per hewan Tangram (5 hewan pertama `tangramData.js` + 95 `tangramHewan.js`), `public/suara/tangram-hewan-<id>.mp3`. Suara Lunetta, Eleven v4, flow `CAgJT4DPwnZS3F2oAj0w`, satu take, pasca-proses seperti bagian lain. Deskripsi suara dibuat jujur: hewan yang hampir tidak bersuara disebut begitu, hewan punah disebut "tidak ada yang tahu pasti". Kalau klip belum ada, game memutar nama dari rekaman lama (`tangram-<id>` atau Kenal kata). Klip `tangram-kucing`, `tangram-ikan`, `tangram-bebek`, `tangram-kelinci`, `tangram-unta` di atas tidak dipakai lagi di mode hewan (disimpan sebagai cadangan).
+
+| File | Teks | Teks ElevenLabs |
+|---|---|---|
+| `tangram-hewan-kucing` | Kucing! Kucing bersuara meong, meong. | `[excited] Kucing! [happy] Kucing bersuara meong, meong.` |
+| `tangram-hewan-ikan` | Ikan! Ikan hampir tidak bersuara. Di dalam air terdengar gelembung, blub, blub. | `[excited] Ikan! [softly] Ikan hampir tidak bersuara. Di dalam air terdengar gelembung, blub, blub.` |
+| `tangram-hewan-bebek` | Bebek! Bebek bersuara kwek, kwek. | `[excited] Bebek! [happy] Bebek bersuara kwek, kwek.` |
+| `tangram-hewan-kelinci` | Kelinci! Kelinci hampir tidak bersuara. Kadang ia mengentakkan kakinya, duk, duk. | `[excited] Kelinci! [softly] Kelinci hampir tidak bersuara. Kadang ia mengentakkan kakinya, duk, duk.` |
+| `tangram-hewan-unta` | Unta! Unta bersuara menggeram berat dan panjang, grooo. | `[excited] Unta! [happy] Unta bersuara menggeram berat dan panjang, grooo.` |
+| `tangram-hewan-kupu-kupu` | Kupu-kupu! Kupu-kupu tidak bersuara. Sayapnya mengepak pelan sekali. | `[excited] Kupu-kupu! [softly] Kupu-kupu tidak bersuara. Sayapnya mengepak pelan sekali.` |
+| `tangram-hewan-siput` | Siput! Siput tidak bersuara. Ia merayap pelan sekali, tanpa bunyi. | `[excited] Siput! [softly] Siput tidak bersuara. Ia merayap pelan sekali, tanpa bunyi.` |
+| `tangram-hewan-cacing` | Cacing! Cacing tidak bersuara. Ia menggeliat pelan di dalam tanah. | `[excited] Cacing! [softly] Cacing tidak bersuara. Ia menggeliat pelan di dalam tanah.` |
+| `tangram-hewan-ulat` | Ulat! Ulat tidak bersuara, tapi kalau makan daun terdengar kriuk, kriuk kecil. | `[excited] Ulat! [softly] Ulat tidak bersuara, tapi kalau makan daun terdengar kriuk, kriuk kecil.` |
+| `tangram-hewan-kepik` | Kepik! Kepik tidak bersuara. Kalau terbang, sayapnya berdengung pelan, nggg. | `[excited] Kepik! [softly] Kepik tidak bersuara. Kalau terbang, sayapnya berdengung pelan, nggg.` |
+| `tangram-hewan-rubah` | Rubah! Rubah bisa menyalak nyaring, kaing, kaing. | `[excited] Rubah! [happy] Rubah bisa menyalak nyaring, kaing, kaing.` |
+| `tangram-hewan-beruang` | Beruang! Beruang menggeram keras, grrr. | `[excited] Beruang! [happy] Beruang menggeram keras, grrr.` |
+| `tangram-hewan-panda` | Panda! Panda bersuara mengembik seperti kambing, dan kadang mendengus. | `[excited] Panda! [happy] Panda bersuara mengembik seperti kambing, dan kadang mendengus.` |
+| `tangram-hewan-koala` | Koala! Koala jantan bersuara mendengus berat, seperti mendengkur keras. | `[excited] Koala! [happy] Koala jantan bersuara mendengus berat, seperti mendengkur keras.` |
+| `tangram-hewan-tikus` | Tikus! Tikus bersuara mencicit, cit, cit. | `[excited] Tikus! [happy] Tikus bersuara mencicit, cit, cit.` |
+| `tangram-hewan-ubur-ubur` | Ubur-ubur! Ubur-ubur tidak bersuara. Ia mengambang pelan di dalam air. | `[excited] Ubur-ubur! [softly] Ubur-ubur tidak bersuara. Ia mengambang pelan di dalam air.` |
+| `tangram-hewan-paus` | Paus! Paus bernyanyi panjang di dalam laut, uuuu. | `[excited] Paus! [happy] Paus bernyanyi panjang di dalam laut, uuuu.` |
+| `tangram-hewan-hiu` | Hiu! Hiu tidak bersuara. Ia berenang diam-diam di dalam laut. | `[excited] Hiu! [softly] Hiu tidak bersuara. Ia berenang diam-diam di dalam laut.` |
+| `tangram-hewan-lalat` | Lalat! Lalat berdengung, nging, nging. | `[excited] Lalat! [happy] Lalat berdengung, nging, nging.` |
+| `tangram-hewan-semut` | Semut! Semut terlalu kecil, suaranya tidak terdengar. Ia berjalan berbaris. | `[excited] Semut! [softly] Semut terlalu kecil, suaranya tidak terdengar. Ia berjalan berbaris.` |
+| `tangram-hewan-lebah` | Lebah! Lebah berdengung, nguuung. | `[excited] Lebah! [happy] Lebah berdengung, nguuung.` |
+| `tangram-hewan-anak-ayam` | Anak ayam! Anak ayam bersuara ciap, ciap. | `[excited] Anak ayam! [happy] Anak ayam bersuara ciap, ciap.` |
+| `tangram-hewan-katak` | Katak! Katak bersuara kwok, kwok. | `[excited] Katak! [happy] Katak bersuara kwok, kwok.` |
+| `tangram-hewan-monyet` | Monyet! Monyet bersuara riuh, uu, uu, aa, aa. | `[excited] Monyet! [happy] Monyet bersuara riuh, uu, uu, aa, aa.` |
+| `tangram-hewan-burung` | Burung! Burung berkicau, cuit, cuit. | `[excited] Burung! [happy] Burung berkicau, cuit, cuit.` |
+| `tangram-hewan-merpati` | Merpati! Merpati bersuara pelan, kur, kur. | `[excited] Merpati! [happy] Merpati bersuara pelan, kur, kur.` |
+| `tangram-hewan-burung-gagak` | Burung gagak! Burung gagak bersuara kaak, kaak. | `[excited] Burung gagak! [happy] Burung gagak bersuara kaak, kaak.` |
+| `tangram-hewan-ayam` | Ayam! Ayam bersuara petok, petok. | `[excited] Ayam! [happy] Ayam bersuara petok, petok.` |
+| `tangram-hewan-ikan-hias` | Ikan hias! Ikan hias tidak bersuara. Di akuarium terdengar gelembung, blub, blub. | `[excited] Ikan hias! [softly] Ikan hias tidak bersuara. Di akuarium terdengar gelembung, blub, blub.` |
+| `tangram-hewan-ikan-buntal` | Ikan buntal! Ikan buntal hampir tidak bersuara. Kalau takut, badannya menggembung seperti bola. | `[excited] Ikan buntal! [softly] Ikan buntal hampir tidak bersuara. Kalau takut, badannya menggembung seperti bola.` |
+| `tangram-hewan-lumba-lumba` | Lumba-lumba! Lumba-lumba bersiul dan mencicit, cik, cik. | `[excited] Lumba-lumba! [happy] Lumba-lumba bersiul dan mencicit, cik, cik.` |
+| `tangram-hewan-paus-biru` | Paus biru! Paus biru bersuara sangat rendah, uuuum, terdengar sampai jauh di laut. | `[excited] Paus biru! [happy] Paus biru bersuara sangat rendah, uuuum, terdengar sampai jauh di laut.` |
+| `tangram-hewan-cumi-cumi` | Cumi-cumi! Cumi-cumi tidak bersuara. Ia berenang dengan menyemprotkan air, wusss. | `[excited] Cumi-cumi! [softly] Cumi-cumi tidak bersuara. Ia berenang dengan menyemprotkan air, wusss.` |
+| `tangram-hewan-kura-kura` | Kura-kura! Kura-kura hampir tidak bersuara. Kadang ia mendesis pelan, hhh. | `[excited] Kura-kura! [softly] Kura-kura hampir tidak bersuara. Kadang ia mendesis pelan, hhh.` |
+| `tangram-hewan-kumbang` | Kumbang! Kumbang berdengung keras saat terbang, bzzz. | `[excited] Kumbang! [happy] Kumbang berdengung keras saat terbang, bzzz.` |
+| `tangram-hewan-kecoak` | Kecoak! Kecoak tidak bersuara. Kakinya berlari cepat sekali. | `[excited] Kecoak! [softly] Kecoak tidak bersuara. Kakinya berlari cepat sekali.` |
+| `tangram-hewan-jangkrik` | Jangkrik! Jangkrik berbunyi krik, krik, dari gesekan sayapnya. | `[excited] Jangkrik! [happy] Jangkrik berbunyi krik, krik, dari gesekan sayapnya.` |
+| `tangram-hewan-udang` | Udang! Udang hampir tidak bersuara, tapi ada udang yang berbunyi tek, tek di dalam air. | `[excited] Udang! [softly] Udang hampir tidak bersuara, tapi ada udang yang berbunyi tek, tek di dalam air.` |
+| `tangram-hewan-nyamuk` | Nyamuk! Nyamuk berdengung kecil, nging, nging. | `[excited] Nyamuk! [happy] Nyamuk berdengung kecil, nging, nging.` |
+| `tangram-hewan-ular` | Ular! Ular mendesis, sssss. | `[excited] Ular! [happy] Ular mendesis, sssss.` |
+| `tangram-hewan-anjing` | Anjing! Anjing menggonggong, guk, guk. | `[excited] Anjing! [happy] Anjing menggonggong, guk, guk.` |
+| `tangram-hewan-hamster` | Hamster! Hamster bersuara mencicit kecil, cit, cit. | `[excited] Hamster! [happy] Hamster bersuara mencicit kecil, cit, cit.` |
+| `tangram-hewan-anjing-laut` | Anjing laut! Anjing laut bersuara menggonggong keras, ork, ork. | `[excited] Anjing laut! [happy] Anjing laut bersuara menggonggong keras, ork, ork.` |
+| `tangram-hewan-singa` | Singa! Singa mengaum keras, auuum. | `[excited] Singa! [happy] Singa mengaum keras, auuum.` |
+| `tangram-hewan-penguin` | Penguin! Penguin bersuara nyaring dan riuh, seperti terompet kecil. | `[excited] Penguin! [happy] Penguin bersuara nyaring dan riuh, seperti terompet kecil.` |
+| `tangram-hewan-burung-hantu` | Burung hantu! Burung hantu bersuara hu, hu, di malam hari. | `[excited] Burung hantu! [happy] Burung hantu bersuara hu, hu, di malam hari.` |
+| `tangram-hewan-kelelawar` | Kelelawar! Kelelawar mencicit tinggi, cit, cit. Ada suaranya yang terlalu tinggi untuk telinga kita. | `[excited] Kelelawar! [happy] Kelelawar mencicit tinggi, cit, cit. Ada suaranya yang terlalu tinggi untuk telinga kita.` |
+| `tangram-hewan-elang` | Elang! Elang memekik nyaring, kiiik. | `[excited] Elang! [happy] Elang memekik nyaring, kiiik.` |
+| `tangram-hewan-angsa` | Angsa! Angsa bersuara nyaring seperti terompet, dan mendesis kalau marah. | `[excited] Angsa! [happy] Angsa bersuara nyaring seperti terompet, dan mendesis kalau marah.` |
+| `tangram-hewan-soang` | Soang! Soang bersuara keras, honk, honk. | `[excited] Soang! [happy] Soang bersuara keras, honk, honk.` |
+| `tangram-hewan-gurita` | Gurita! Gurita tidak bersuara. Ia bergerak pelan dengan delapan lengannya. | `[excited] Gurita! [softly] Gurita tidak bersuara. Ia bergerak pelan dengan delapan lengannya.` |
+| `tangram-hewan-kepiting` | Kepiting! Kepiting hampir tidak bersuara. Kakinya berbunyi tik, tik di atas batu. | `[excited] Kepiting! [softly] Kepiting hampir tidak bersuara. Kakinya berbunyi tik, tik di atas batu.` |
+| `tangram-hewan-kalajengking` | Kalajengking! Kalajengking hampir tidak bersuara. Ia berjalan diam-diam dengan ekor terangkat. | `[excited] Kalajengking! [softly] Kalajengking hampir tidak bersuara. Ia berjalan diam-diam dengan ekor terangkat.` |
+| `tangram-hewan-kadal` | Kadal! Kadal hampir tidak bersuara. Ia berlari cepat, sret, sret. | `[excited] Kadal! [softly] Kadal hampir tidak bersuara. Ia berlari cepat, sret, sret.` |
+| `tangram-hewan-tupai` | Tupai! Tupai mencericit cepat, cit, cit, cit. | `[excited] Tupai! [happy] Tupai mencericit cepat, cit, cit, cit.` |
+| `tangram-hewan-landak` | Landak! Landak mendengus kecil sambil mencari makan, hff, hff. | `[excited] Landak! [happy] Landak mendengus kecil sambil mencari makan, hff, hff.` |
+| `tangram-hewan-flamingo` | Flamingo! Flamingo bersuara seperti angsa, honk, honk, ramai sekali. | `[excited] Flamingo! [happy] Flamingo bersuara seperti angsa, honk, honk, ramai sekali.` |
+| `tangram-hewan-merak` | Merak! Merak berteriak nyaring, meee-aauu. | `[excited] Merak! [happy] Merak berteriak nyaring, meee-aauu.` |
+| `tangram-hewan-burung-beo` | Burung beo! Burung beo pandai menirukan suara, bahkan suara kita. | `[excited] Burung beo! [happy] Burung beo pandai menirukan suara, bahkan suara kita.` |
+| `tangram-hewan-burung-dodo` | Burung dodo! Burung dodo sudah punah, jadi tidak ada yang tahu pasti suaranya. Mungkin mirip merpati besar, kur, kur. | `[excited] Burung dodo! [softly] Burung dodo sudah punah, jadi tidak ada yang tahu pasti suaranya. Mungkin mirip merpati besar, kur, kur.` |
+| `tangram-hewan-babi` | Babi! Babi bersuara ngok, ngok. | `[excited] Babi! [happy] Babi bersuara ngok, ngok.` |
+| `tangram-hewan-kalkun` | Kalkun! Kalkun bersuara glu, glu, glu. | `[excited] Kalkun! [happy] Kalkun bersuara glu, glu, glu.` |
+| `tangram-hewan-kuda` | Kuda! Kuda meringkik, hiii hihihi. | `[excited] Kuda! [happy] Kuda meringkik, hiii hihihi.` |
+| `tangram-hewan-zebra` | Zebra! Zebra bersuara seperti menggonggong, kwa-ha, kwa-ha. | `[excited] Zebra! [happy] Zebra bersuara seperti menggonggong, kwa-ha, kwa-ha.` |
+| `tangram-hewan-keledai` | Keledai! Keledai bersuara hii-haa, hii-haa. | `[excited] Keledai! [happy] Keledai bersuara hii-haa, hii-haa.` |
+| `tangram-hewan-domba` | Domba! Domba mengembik, mbeek. | `[excited] Domba! [happy] Domba mengembik, mbeek.` |
+| `tangram-hewan-kambing` | Kambing! Kambing mengembik, mbeeek. | `[excited] Kambing! [happy] Kambing mengembik, mbeeek.` |
+| `tangram-hewan-babi-hutan` | Babi hutan! Babi hutan mendengus keras, ngok, ngok. | `[excited] Babi hutan! [happy] Babi hutan mendengus keras, ngok, ngok.` |
+| `tangram-hewan-sapi` | Sapi! Suara sapi mooo, panjang dan berat. | `[excited] Sapi! [happy] Suara sapi mooo, panjang dan berat.` |
+| `tangram-hewan-rusa` | Rusa! Rusa jantan bersuara menguak keras dan panjang. | `[excited] Rusa! [happy] Rusa jantan bersuara menguak keras dan panjang.` |
+| `tangram-hewan-rakun` | Rakun! Rakun mencicit dan mendengkur kecil, kadang menggeram. | `[excited] Rakun! [happy] Rakun mencicit dan mendengkur kecil, kadang menggeram.` |
+| `tangram-hewan-sigung` | Sigung! Sigung hampir tidak bersuara. Kalau marah, ia mendesis dan mengentakkan kakinya. | `[excited] Sigung! [softly] Sigung hampir tidak bersuara. Kalau marah, ia mendesis dan mengentakkan kakinya.` |
+| `tangram-hewan-luak` | Luak! Luak hampir tidak bersuara. Kadang ia menggeram pelan, grr. | `[excited] Luak! [softly] Luak hampir tidak bersuara. Kadang ia menggeram pelan, grr.` |
+| `tangram-hewan-berang-berang` | Berang-berang! Berang-berang mencicit nyaring, cit, cit, memanggil temannya. | `[excited] Berang-berang! [happy] Berang-berang mencicit nyaring, cit, cit, memanggil temannya.` |
+| `tangram-hewan-bever` | Bever! Bever hampir tidak bersuara. Ekornya menepuk air, plak! | `[excited] Bever! [softly] Bever hampir tidak bersuara. Ekornya menepuk air, plak!` |
+| `tangram-hewan-buaya` | Buaya! Buaya menggeram berat dan rendah, grrr. | `[excited] Buaya! [happy] Buaya menggeram berat dan rendah, grrr.` |
+| `tangram-hewan-harimau` | Harimau! Harimau mengaum keras, auuum. | `[excited] Harimau! [happy] Harimau mengaum keras, auuum.` |
+| `tangram-hewan-macan-tutul` | Macan tutul! Macan tutul menggeram serak, hrr, hrr, hrr. | `[excited] Macan tutul! [happy] Macan tutul menggeram serak, hrr, hrr, hrr.` |
+| `tangram-hewan-serigala` | Serigala! Serigala melolong panjang, auuuu. | `[excited] Serigala! [happy] Serigala melolong panjang, auuuu.` |
+| `tangram-hewan-anjing-pudel` | Anjing pudel! Anjing pudel menggonggong, guk, guk. | `[excited] Anjing pudel! [happy] Anjing pudel menggonggong, guk, guk.` |
+| `tangram-hewan-laba-laba` | Laba-laba! Laba-laba tidak bersuara. Ia membuat jaring diam-diam. | `[excited] Laba-laba! [softly] Laba-laba tidak bersuara. Ia membuat jaring diam-diam.` |
+| `tangram-hewan-gajah` | Gajah! Gajah bersuara keras dari belalainya, prooot. | `[excited] Gajah! [happy] Gajah bersuara keras dari belalainya, prooot.` |
+| `tangram-hewan-mamut` | Mamut! Mamut sudah punah. Mungkin suaranya seperti gajah, keras dan panjang. | `[excited] Mamut! [softly] Mamut sudah punah. Mungkin suaranya seperti gajah, keras dan panjang.` |
+| `tangram-hewan-jerapah` | Jerapah! Jerapah hampir tidak bersuara. Di malam hari, ia bersenandung pelan, hmmm. | `[excited] Jerapah! [softly] Jerapah hampir tidak bersuara. Di malam hari, ia bersenandung pelan, hmmm.` |
+| `tangram-hewan-dinosaurus` | Dinosaurus! Dinosaurus sudah punah, jadi tidak ada yang tahu pasti suaranya. Mungkin menggeram rendah, groaar. | `[excited] Dinosaurus! [softly] Dinosaurus sudah punah, jadi tidak ada yang tahu pasti suaranya. Mungkin menggeram rendah, groaar.` |
+| `tangram-hewan-brontosaurus` | Brontosaurus! Brontosaurus sudah punah. Mungkin suaranya bergemuruh rendah, hmmmm. | `[excited] Brontosaurus! [softly] Brontosaurus sudah punah. Mungkin suaranya bergemuruh rendah, hmmmm.` |
+| `tangram-hewan-kuda-nil` | Kuda nil! Kuda nil bersuara keras, seperti tertawa berat, hoh, hoh, hoh. | `[excited] Kuda nil! [happy] Kuda nil bersuara keras, seperti tertawa berat, hoh, hoh, hoh.` |
+| `tangram-hewan-badak` | Badak! Badak mendengus keras, hmph, hmph. | `[excited] Badak! [happy] Badak mendengus keras, hmph, hmph.` |
+| `tangram-hewan-kanguru` | Kanguru! Kanguru hampir tidak bersuara. Kadang ia berdecak pelan, ck, ck, ck. | `[excited] Kanguru! [softly] Kanguru hampir tidak bersuara. Kadang ia berdecak pelan, ck, ck, ck.` |
+| `tangram-hewan-bison` | Bison! Bison menggeram keras dan berat, grooo. | `[excited] Bison! [happy] Bison menggeram keras dan berat, grooo.` |
+| `tangram-hewan-kerbau` | Kerbau! Kerbau bersuara mooo, berat dan dalam. | `[excited] Kerbau! [happy] Kerbau bersuara mooo, berat dan dalam.` |
+| `tangram-hewan-banteng` | Banteng! Banteng bersuara seperti sapi, mooo, tapi lebih berat. | `[excited] Banteng! [happy] Banteng bersuara seperti sapi, mooo, tapi lebih berat.` |
+| `tangram-hewan-llama` | Llama! Llama bersenandung pelan, hmmm. | `[excited] Llama! [happy] Llama bersenandung pelan, hmmm.` |
+| `tangram-hewan-rusa-besar` | Rusa besar! Rusa besar bersuara mengerang berat, ooohh. | `[excited] Rusa besar! [happy] Rusa besar bersuara mengerang berat, ooohh.` |
+| `tangram-hewan-gorila` | Gorila! Gorila menepuk dadanya, dug, dug, dug, dan bersuara uh, uh. | `[excited] Gorila! [happy] Gorila menepuk dadanya, dug, dug, dug, dan bersuara uh, uh.` |
+| `tangram-hewan-orang-utan` | Orang utan! Orang utan jantan bersuara memanggil panjang dan keras dari dalam hutan. | `[excited] Orang utan! [happy] Orang utan jantan bersuara memanggil panjang dan keras dari dalam hutan.` |
+| `tangram-hewan-beruang-kutub` | Beruang kutub! Beruang kutub mendengus dan menggeram, grrr. | `[excited] Beruang kutub! [happy] Beruang kutub mendengus dan menggeram, grrr.` |
+| `tangram-hewan-kungkang` | Kungkang! Kungkang hampir tidak bersuara, kadang mencicit pelan. | `[excited] Kungkang! [softly] Kungkang hampir tidak bersuara, kadang mencicit pelan.` |
+| `tangram-hewan-ayam-jago` | Ayam jago! Ayam jago berkokok, kukuruyuk! | `[excited] Ayam jago! [happy] Ayam jago berkokok, kukuruyuk!` |
+| `tangram-hewan-lobster` | Lobster! Lobster hampir tidak bersuara. Kadang antenanya berderit pelan, krrr. | `[excited] Lobster! [softly] Lobster hampir tidak bersuara. Kadang antenanya berderit pelan, krrr.` |
+
+#### 18c. Efek suara hewan buatan AI yang baru (48 file, `public/kata/suara-hewan-ai/`)
+
+Untuk hewan Tangram yang belum punya rekaman asli maupun cadangan AI. ElevenLabs `eleven_text_to_sound_v3` (node sfx), flow `CAgJT4DPwnZS3F2oAj0w`, satu generasi per hewan, `prompt_influence` 0,6, pasca-proses `loudnorm=I=-18:TP=-2:LRA=7`, mono 44,1 kHz 128 kbps. Hewan yang memang diam diberi bunyi gerak alaminya (kepak sayap, gemerisik, gelembung), bukan suara vokal palsu. Kuncinya ditambahkan ke kolom ke-4 `src/kata/hewan.js`, jadi Kenal kata ikut memutarnya. `hamster` memakai ulang rekaman `tikus`, `anjing pudel` memakai ulang `anjing` (tanpa file baru). Hewan punah (dinosaurus, brontosaurus, mamut, burung dodo) memakai bunyi perkiraan, bukan rekaman.
+
+| File | Prompt (Inggris) | Durasi |
+|---|---|---|
+| `ikan.mp3` | Underwater close recording of a small fish swimming in a pond, soft bubbles rising, gentle water movement, natural, no music, no voice | 3 dtk |
+| `kelinci.mp3` | Real pet rabbit sniffing quickly with its nose, then two soft hind-foot thumps on the ground, quiet and close, natural, no music, no voice | 3 dtk |
+| `kupu-kupu.mp3` | Very soft gentle fluttering of butterfly wings close to the microphone in a quiet garden, faint breeze, natural, no music, no voice | 2.5 dtk |
+| `siput.mp3` | Very quiet close sound of a snail slowly sliding over a wet leaf, tiny soft wet slime squelch, quiet garden, natural, no music, no voice | 3 dtk |
+| `cacing.mp3` | Very quiet close sound of an earthworm wriggling through damp soil, soft tiny crumbling earth rustle, natural, no music, no voice | 3 dtk |
+| `ulat.mp3` | Close up sound of a caterpillar munching a fresh green leaf, tiny crisp chewing crunches, quiet, natural, no music, no voice | 3 dtk |
+| `kepik.mp3` | A ladybug taking off and flying past the microphone, soft tiny wing buzz, quiet garden, natural, no music, no voice | 2.5 dtk |
+| `panda.mp3` | Real giant panda bleating like a goat then huffing softly, close, natural zoo recording, no music, no human voice | 3 dtk |
+| `ubur-ubur.mp3` | Calm underwater ambience with a jellyfish slowly pulsing, soft gentle water swish and tiny bubbles, natural, no music, no voice | 3 dtk |
+| `hiu.mp3` | Underwater ocean ambience as a large shark glides past, deep muffled water whoosh, natural, no music, no voice | 3 dtk |
+| `semut.mp3` | Very close quiet sound of tiny ants walking over dry leaves, faint delicate rustling and tiny scratching, natural, no music, no voice | 3 dtk |
+| `ikan-hias.mp3` | Home aquarium sound, air pump bubbles gurgling softly and a small fish splashing gently at the surface, natural, no music, no voice | 3 dtk |
+| `ikan-buntal.mp3` | Underwater close sound of a pufferfish gulping water and puffing up, quick muffled gulps and bubbles, natural, no music, no voice | 3 dtk |
+| `paus-biru.mp3` | Real blue whale call underwater, very deep low moaning rumble, slow and long, ocean recording, natural, no music, no voice | 4 dtk |
+| `cumi-cumi.mp3` | Underwater sound of a squid jetting away, a quick muffled water squirt whoosh with bubbles, natural, no music, no voice | 3 dtk |
+| `kura-kura.mp3` | Real tortoise hissing softly as it pulls its head into its shell, short gentle exhale hiss, close, natural, no music, no voice | 3 dtk |
+| `kumbang.mp3` | A large beetle flying past the microphone, loud low droning buzz of wings, outdoors, natural, no music, no voice | 3 dtk |
+| `kecoak.mp3` | A cockroach scurrying fast across a wooden floor, tiny rapid skittering leg taps, close, natural, no music, no voice | 2.5 dtk |
+| `udang.mp3` | Underwater recording of snapping shrimp, many sharp crackling clicks and pops in the sea, natural, no music, no voice | 3 dtk |
+| `kelelawar.mp3` | Real fruit bats squeaking and chirping high pitched in a cave with soft wing flaps, natural, no music, no voice | 3 dtk |
+| `gurita.mp3` | Underwater close sound of an octopus moving its arms over rocks, soft water swirl and small bubbles, natural, no music, no voice | 3 dtk |
+| `kepiting.mp3` | A crab walking sideways on wet rocks, tiny clicking claw taps and leg clicks, beach ambience low, natural, no music, no voice | 3 dtk |
+| `kalajengking.mp3` | Very quiet close sound of a scorpion walking over dry sand and pebbles, tiny scratchy leg steps, natural, no music, no voice | 3 dtk |
+| `kadal.mp3` | A small lizard darting quickly across dry leaves, fast short rustling scurry, close, natural, no music, no voice | 2.5 dtk |
+| `tupai.mp3` | Real squirrel chattering and chirping quickly from a tree, rapid chuk chuk calls, natural forest, no music, no human voice | 3 dtk |
+| `landak.mp3` | Real hedgehog snuffling and huffing while foraging in grass, soft snorts and grunts, close, natural, no music, no voice | 3 dtk |
+| `flamingo.mp3` | Real flock of flamingos honking like geese, noisy group calls at a lake, natural, no music, no voice | 3 dtk |
+| `burung-dodo.mp3` | Deep soft cooing of a large pigeon, slow low coo coo, natural, no music, no voice | 3 dtk |
+| `rakun.mp3` | Real raccoon chittering and purring softly with small growl, close, natural, no music, no human voice | 3 dtk |
+| `sigung.mp3` | Real skunk hissing and stamping its front feet on the ground as a warning, close, natural, no music, no voice | 2.5 dtk |
+| `luak.mp3` | Real badger growling softly and snuffling, short low grumbles, close, natural, no music, no voice | 3 dtk |
+| `berang-berang.mp3` | Real river otters chirping and squeaking loudly to each other near water, natural, no music, no voice | 3 dtk |
+| `bever.mp3` | A beaver slapping its tail loudly on the water surface, big splash, pond ambience, natural, no music, no voice | 3 dtk |
+| `laba-laba.mp3` | Very quiet soft sound of a spider moving across its web in a garden, faint delicate rustle and light breeze, natural, no music, no voice | 2.5 dtk |
+| `mamut.mp3` | Huge elephant trumpeting loudly, long powerful trumpet call with low rumble, natural, no music, no voice | 4 dtk |
+| `jerapah.mp3` | Real giraffe humming very low at night, soft deep hum, quiet savanna night ambience, natural, no music, no voice | 3 dtk |
+| `dinosaurus.mp3` | Deep low closed-mouth booming rumble of a huge prehistoric animal, like a giant crocodile bellow, no music, no voice | 3 dtk |
+| `brontosaurus.mp3` | Very deep slow low rumbling hum of a giant creature with heavy footsteps, booming, no music, no voice | 4 dtk |
+| `badak.mp3` | Real rhinoceros snorting loudly and huffing, heavy breath snorts, close, natural, no music, no voice | 3 dtk |
+| `kanguru.mp3` | Real kangaroo making soft clucking clicks, then a few heavy hopping thumps on dry ground, natural, no music, no voice | 3 dtk |
+| `bison.mp3` | Real bison bull bellowing, deep loud roaring grunt, prairie, natural, no music, no voice | 3 dtk |
+| `banteng.mp3` | Real wild cattle mooing, deep low heavy moo, natural, no music, no voice | 3 dtk |
+| `llama.mp3` | Real llama humming softly, gentle nasal mmm hum, close, natural, no music, no voice | 3 dtk |
+| `rusa-besar.mp3` | Real moose bull grunting and calling, deep croaking moan, forest, natural, no music, no voice | 3 dtk |
+| `orang-utan.mp3` | Real male orangutan long call, deep booming bellows and groans echoing in rainforest, natural, no music, no human voice | 4 dtk |
+| `beruang-kutub.mp3` | Real polar bear chuffing and growling, deep breath huffs and low growl, close, natural, no music, no voice | 3 dtk |
+| `kungkang.mp3` | Real baby sloth squeaking softly, gentle high pitched eee calls, rainforest, natural, no music, no voice | 3 dtk |
+| `lobster.mp3` | Underwater close recording of a spiny lobster making rasping creaky clicks with its antennae, natural, no music, no voice | 2.5 dtk |
 
 ### 19. Mode bayi: Ketuk (7 file)
 

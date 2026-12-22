@@ -4,6 +4,7 @@ import { tumpukan } from '../kata/util.js'
 import { Bito, Burst, GameShell, SPARK, pick, say, sfx, usePasLayar } from '../ui.jsx'
 import { FIGS, engselKaki, kotak, layout } from './tangramData.js'
 import HEWAN from './tangramHewan.js'
+import KATA_HEWAN from '../kata/hewan.js'
 import Latar from './tangramScene.jsx'
 
 /* Tangram: potongan berwarna (sudah menghadap benar, tanpa putar) diseret ke siluet gelap.
@@ -48,6 +49,20 @@ function pilih(mode, round) {
 const suaraNama = (fig) => {
   const s = fig.suara ?? `tangram-${fig.id}`
   return { file: s.startsWith('kata:') ? `kata/suara/${s.slice(5)}` : `suara/${s}`, teks: `${fig.nama}!` }
+}
+
+/* Gambar hewan jadi: tanpa pujian. "<Nama>! <deskripsi suaranya>" (suara/tangram-hewan-<id>), lalu suara asli hewan itu:
+   rekaman asli kata/suara-hewan/<kunci>, cadangannya efek suara buatan AI kata/suara-hewan-ai/<kunci>. Kunci diambil dari
+   kolom ke-4 src/kata/hewan.js (sama dengan Kenal kata). Klip deskripsi belum ada = nama saja seperti dulu. */
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const KUNCI = Object.fromEntries(KATA_HEWAN.map((h) => [slug(h.nama), h.suara]))
+const suaraHewan = (fig) => {
+  const nama = suaraNama(fig)
+  const k = KUNCI[fig.suara?.startsWith('kata:hewan-') ? fig.suara.slice(11) : fig.id]
+  return [
+    { file: `suara/tangram-hewan-${fig.id}`, cadangan: nama.file, teks: nama.teks },
+    ...(k ? [{ file: `kata/suara-hewan/${k}`, cadangan: `kata/suara-hewan-ai/${k}` }] : []),
+  ]
 }
 
 /* ---------- hiasan saat jadi (koordinat petak, bergaya Bito: mata bulat, pipi merah muda) ---------- */
@@ -416,7 +431,14 @@ function Susun({ round, onWin, mode }) {
   useEffect(() => { if (!majuSekali.current) { majuSekali.current = true; maju(mode, round) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (round === 0) say(`tangram-${mode}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // mode dev saja: window.__tgJadi() memasang semua potongan (untuk cek tampilan akhir di browser tanpa menyeret)
-  useEffect(() => { if (import.meta.env.DEV) window.__tgJadi = () => { setOffs(L.ps.map(() => [0, 0])); setSlotOf(L.ps.map((_, i) => i)) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (import.meta.env.DEV) window.__tgJadi = () => { setOffs(L.ps.map(() => [0, 0])); setSlotOf(L.ps.map((_, i) => i)); jadi() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // semua potongan menempel. Hewan: nama + deskripsi suara + suara asli (rangkaian panjang sampai ±14 dtk, tunggu paling lama 16 dtk);
+  // benda: nama + pujian seperti biasa
+  const jadi = () => {
+    if (SEMUA.hewan.includes(fig)) { say(...suaraHewan(fig)); onWin(16000) }
+    else { say(suaraNama(fig), `benar-${pick(3)}`); onWin() }
+  }
 
   // anak diam lama: satu potongan berdenyut dan bayangannya menyala
   useEffect(() => {
@@ -481,7 +503,7 @@ function Susun({ round, onWin, mode }) {
     setHint(-1)
     const count = next.filter((j) => j >= 0).length
     sfx('benar', count - 1)
-    if (count === n) { say(suaraNama(fig), `benar-${pick(3)}`); onWin() }
+    if (count === n) jadi()
   }
 
   const tf = (i) => `translate(${offs[i][0]}px, ${offs[i][1]}px)`
