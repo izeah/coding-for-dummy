@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { efek } from '../ui.jsx'
+import { pengatur, rasioPiksel } from './hemat.js'
 
 /* Bito 3D (Three.js): badan bulat krem, antena kuning, mata berkilau, pipi merah muda, tangan dan kaki yang benar-benar bergerak.
    Gerakan dibuat prosedural (tanpa file model): tiap gerakan adalah fungsi waktu 0..1 yang mengatur pose tulang
@@ -213,7 +214,7 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
     } catch { setGagal(true); return undefined } // WebGL tidak ada: tampilkan Bito 2D (fallback)
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
+    renderer.setPixelRatio(rasioPiksel()) // maks 1,5x: lihat hemat.js
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -358,8 +359,10 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
     ro.observe(el)
 
     let raf, last = performance.now(), blink = 2 + Math.random() * 2, antV = 0, antA = 0, prevRootX = 0, prevTilt = 0
+    const hemat = pengatur(el) // 30 fps saat diam, berhenti saat tak terlihat (hemat.js)
     const loop = (now) => {
       raf = requestAnimationFrame(loop)
+      if (!hemat.boleh(now)) return
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const time = now / 1000
@@ -424,11 +427,12 @@ export default function Bito3D({ cue, senang = false, warna = 0x26356e, classNam
     raf = requestAnimationFrame(loop)
 
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(raf); hemat.lepas()
       ro.disconnect()
       api.current = null
       scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.() })
       renderer.dispose()
+      renderer.forceContextLoss() // lepaskan konteks WebGL segera, tidak menunggu pembersih memori
       renderer.domElement.remove()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps

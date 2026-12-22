@@ -16,9 +16,10 @@ import Fungsi from './pages/Fungsi.jsx'
 import Kotak from './pages/Kotak.jsx'
 import Urutkan from './pages/Urutkan.jsx'
 import Sortir from './pages/Sortir.jsx'
-import Mandi from './pages/Mandi.jsx'
-import Kue from './pages/Kue.jsx'
-import Tangram from './pages/Tangram.jsx'
+// tiga permainan terbesar (kode + data ~320 KB) dimuat saat dibuka, bukan saat beranda dibuka (docs/performa.md)
+const Mandi = lazy(() => import('./pages/Mandi.jsx'))
+const Kue = lazy(() => import('./pages/Kue.jsx'))
+const Tangram = lazy(() => import('./pages/Tangram.jsx'))
 // Kenal kata memuat 700 kata + gambarnya, jadi dimuat terpisah saat dibuka
 import { KataKerangka } from './Kerangka.jsx'
 const Kata = lazy(() => import('./pages/Kata.jsx'))
@@ -96,9 +97,9 @@ export default function App() {
   else if (route === '/kotak') page = <Kotak />
   else if (route === '/urutkan') page = <Urutkan />
   else if (route === '/sortir') page = <Sortir />
-  else if (route === '/mandi') page = <Mandi />
-  else if (route === '/kue') page = <Kue />
-  else if (route === '/tangram') page = <Tangram />
+  else if (route === '/mandi') page = <Suspense fallback={null}><Mandi /></Suspense>
+  else if (route === '/kue') page = <Suspense fallback={null}><Kue /></Suspense>
+  else if (route === '/tangram') page = <Suspense fallback={null}><Tangram /></Suspense>
   else if (route === '/kata' || route.startsWith('/kata/')) page = <Suspense fallback={<KataKerangka route={route} />}><Kata route={route} /></Suspense>
   else if (route === '/pola') page = <UrutanPola />
   else if (route === '/robot') page = <Robot />

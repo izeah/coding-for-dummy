@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { extrude, outline } from './Kue3D.jsx'
+import { pengatur, rasioPiksel } from './hemat.js'
 
 /* Dapur 3D (Three.js) antara mengaduk dan menghias:
    1. tuang     : mangkuk datang, miring, adonan mengalir ke loyang dan menyebar mengikuti bentuk loyang yang dipilih
@@ -52,7 +53,7 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, warna = nu
     const el = box.current
     let renderer
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }) } catch { setGagal(true); return undefined }
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
+    renderer.setPixelRatio(rasioPiksel()) // maks 1,5x: lihat hemat.js
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -243,8 +244,10 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, warna = nu
 
     const top = new THREE.Vector3(), bot = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0)
     let T = 0, raf, last = performance.now()
+    const hemat = pengatur(el) // 30 fps saat diam, berhenti saat tak terlihat (hemat.js)
     const loop = (now) => {
       raf = requestAnimationFrame(loop)
+      if (!hemat.boleh(now)) return
       // garis waktu memakai waktu sungguhan (supaya pas dengan suara dan pergantian langkah di Kue.jsx walau layarnya patah-patah)
       const dt = Math.min(1, (now - last) / 1000)
       last = now
@@ -349,7 +352,7 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, warna = nu
     raf = requestAnimationFrame(loop)
 
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(raf); hemat.lepas()
       ro.disconnect()
       scene.environment?.dispose()
       scene.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x?.dispose?.()) })

@@ -44,6 +44,28 @@ const load = (name) => (buffers[name] ??= adaSuara(name)
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() })
   .then(decode)
   .catch((e) => { delete buffers[name]; if (e?.message !== 'belum ada') console.warn(`[suara] ${name}.mp3 gagal dimuat (${e?.message ?? e}), lihat SUARA.md`); return null }))
+  .then((b) => pakai(`suara/${name}`, b, () => { delete buffers[name] }))
+
+/* Batas memori audio (docs/performa.md, "Audio menumpuk di RAM").
+   MP3 kecil di jaringan jadi besar setelah didecode: tiap detik = 48.000 sampel x 4 byte x jumlah kanal, jadi klip
+   bicara 2 detik ~0,4 MB dan musik 45 detik stereo ~17 MB. Dulu semua yang pernah diputar disimpan selamanya
+   (setelah 5 menit main: 130 MB). Sekarang disimpan paling banyak BATAS_AUDIO; yang paling lama tidak dipakai
+   dibuang lebih dulu (LRU: least recently used). Kalau diputar lagi, file diambil dari cache service worker
+   (tanpa internet) lalu didecode ulang. Musik tidak ikut: syncMusic sudah hanya menyimpan trek yang sedang dipakai. */
+const BATAS_AUDIO = 40e6
+const lru = new Map() // kunci -> { byte, buang }; urutan Map = urutan pemakaian (paling belakang = baru dipakai)
+let totalAudio = 0
+function pakai(kunci, buf, buang) {
+  if (!buf) return buf
+  const e = lru.get(kunci) ?? { byte: buf.length * buf.numberOfChannels * 4, buang }
+  if (lru.has(kunci)) lru.delete(kunci); else totalAudio += e.byte
+  lru.set(kunci, e)
+  for (const [k, x] of lru) {
+    if (totalAudio <= BATAS_AUDIO || k === kunci) break
+    lru.delete(k); totalAudio -= x.byte; x.buang() // klip yang sedang berbunyi tetap selesai: pemutarnya masih memegang datanya
+  }
+  return buf
+}
 
 // suara bicara yang belum direkam (mis. kata baru) dilewati tanpa permintaan ke server; ucap() jadi gantinya
 const adaSuara = (name) => ada.then((l) => !l || !l.some((f) => f.startsWith('suara/')) || l.includes(`suara/${name}.mp3`))
@@ -52,9 +74,13 @@ const adaSuara = (name) => ada.then((l) => !l || !l.some((f) => f.startsWith('su
 // dicek dulu supaya file yang belum ada tidak diminta ke server (tanpa 404 di console). Gagal sekali = diam, tidak diulang.
 const ada = fetch('/audio-ada.json').then((r) => r.json()).catch(() => null) // null = daftar tidak ada: coba saja
 const quiet = {}
-const loadQuiet = (dir, name) => (quiet[`${dir}/${name}`] ??= ada
-  .then((l) => { if (l && !l.includes(`${dir}/${name}.mp3`)) return null; return fetch(`/${dir}/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer().then(decode) : null)) })
-  .catch(() => null))
+const loadQuiet = (dir, name) => {
+  const k = `${dir}/${name}`
+  const p = (quiet[k] ??= ada
+    .then((l) => { if (l && !l.includes(`${dir}/${name}.mp3`)) return null; return fetch(`/${dir}/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer().then(decode) : null)) })
+    .catch(() => null))
+  return dir === 'musik' ? p : p.then((b) => pakai(k, b, () => { delete quiet[k] })) // musik diatur syncMusic
+}
 
 // iOS baru mengizinkan suara setelah ada sentuhan: buka kuncinya pada sentuhan pertama di mana pun
 const unlock = () => {

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { ADONAN, BAHAN } from '../pages/kueData.js'
+import { pengatur, rasioPiksel } from './hemat.js'
 
 /* Mangkuk adonan 3D (Three.js) untuk langkah "masukkan bahan" dan "aduk" di Bikin kue.
    - Tiap ketukan bahan memunculkan bahannya masuk ke mangkuk sesuai `jenis` di kueData.js:
@@ -57,7 +58,7 @@ export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = f
     const el = box.current
     let renderer
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }) } catch { setGagal(true); return undefined }
-    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio))
+    renderer.setPixelRatio(rasioPiksel()) // maks 1,5x: lihat hemat.js
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -384,8 +385,10 @@ export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = f
     el.addEventListener('pointercancel', up)
 
     let raf, last = performance.now(), spd = 0, ang = 0, pusar = 0, yNow = LV[0], drop = 1, mulaiSendok = false
+    const hemat = pengatur(el) // 30 fps saat diam, berhenti saat tak terlihat (hemat.js)
     const loop = (now) => {
       raf = requestAnimationFrame(loop)
+      if (!hemat.boleh(now)) return
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       const P = props.current
@@ -497,7 +500,7 @@ export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = f
     raf = requestAnimationFrame(loop)
 
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(raf); hemat.lepas()
       ro.disconnect()
       window.removeEventListener('keydown', onKey)
       el.removeEventListener('pointerdown', down)
