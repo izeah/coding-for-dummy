@@ -1,4 +1,4 @@
-import { motion, useIsPresent } from 'framer-motion'
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion'
 import { useEffect, useId, useRef, useState } from 'react'
 import { tumpukan } from '../kata/util.js'
 import { Burst, GameShell, SHAKE, SPARK, pick, preload, say, sfx, shuffle } from '../ui.jsx'
@@ -642,24 +642,6 @@ function MandiBito({ seq, used, act, acc }) {
 
 const SCENE = { backgroundColor: '#D8F1FF', backgroundImage: 'linear-gradient(rgba(27,35,70,.07) 2px, transparent 2px), linear-gradient(90deg, rgba(27,35,70,.07) 2px, transparent 2px)', backgroundSize: '36px 36px' }
 
-/* layar akhir: Bito sebelum dan sesudah berdampingan */
-function Compare({ seq, acc }) {
-  const side = [['sebelum', [], 'bg-[var(--mf-ink)]/15'], ['sesudah', seq, 'bg-[var(--mf-mint)]']]
-  return (
-    <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 px-2" role="img" aria-label="Bito sebelum kotor, sesudah bersih">
-      {side.map(([label, used, chip], i) => (
-        <motion.figure key={label} className="grid justify-items-center gap-1" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 16, delay: i * 0.35 }} style={{ gridColumn: i ? 3 : 1, gridRow: 1 }}>
-          <div className="w-full max-w-[210px]" style={{ aspectRatio: '148 / 176' }}>
-            <MandiBito seq={seq} used={used} act={null} acc={acc} />
-          </div>
-          <figcaption className={`rounded-full px-3 py-0.5 font-display text-[13px] font-bold text-[var(--mf-ink)] sm:text-[15px] ${chip}`}>{label}{i ? ' ✓' : ''}</figcaption>
-        </motion.figure>
-      ))}
-      <motion.span className="font-display text-3xl font-bold text-[var(--mf-ink)]/60" style={{ gridColumn: 2, gridRow: 1 }} aria-hidden="true" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 }}>➜</motion.span>
-    </div>
-  )
-}
-
 /* daftar langkah di sisi: ikon + stiker centang untuk yang sudah, bergaris putus untuk yang belum.
    list = urutan yang ditampilkan (mode Susun: langkah yang sudah dipilih anak, sisanya nomor) */
 function Steps({ list, step, doing, susun }) {
@@ -772,8 +754,9 @@ function Mandi({ round, onWin, susun }) {
       setAct(null)
       setUsed(nu)
       if (nu.length === seq.length) {
+        // selesai cukup sampai "Bito sudah bersih dan wangi!", lalu GameShell langsung lanjut ke level berikutnya
         sfx('mandi-berkilau')
-        say('mandi-bersih', `benar-${pick(3)}`)
+        say('mandi-bersih')
         onWin()
       } else say(...(susun ? [`benar-${pick(3)}`] : [TOOLS[seq[nu.length]].clip]))
     }, t.d * 1000)
@@ -786,7 +769,7 @@ function Mandi({ round, onWin, susun }) {
   }
 
   const glowTool = !done && !act && (!susun || hint || miss >= 2) ? next : null
-  const line = done ? 'Bito bersih dan wangi!' : act ? TOOLS[act.tool].ono : wrong ? (wrong.tool === decoy ? 'yang itu tidak dipakai' : susun ? 'hmm, lihat Bito dulu ya' : 'ketuk yang menyala ya') : susun ? 'mana yang duluan?' : 'ketuk yang menyala'
+  const line = done ? 'Bito sudah bersih dan wangi!' : act ? TOOLS[act.tool].ono : wrong ? (wrong.tool === decoy ? 'yang itu tidak dipakai' : susun ? 'hmm, lihat Bito dulu ya' : 'ketuk yang menyala ya') : susun ? 'mana yang duluan?' : 'ketuk yang menyala'
   // daftar langkah: mode Susun menampilkan urutan pilihan si kecil (yang belum = nomor)
   const list = susun ? [...used, ...seq.filter((t) => !used.includes(t))] : seq
 
@@ -798,25 +781,35 @@ function Mandi({ round, onWin, susun }) {
           {susun ? <>Apa yang dipakai <span className="mf-hl">duluan</span>?</> : <>Ayo <span className="mf-hl">mandikan</span> Bito!</>}
         </h1>
 
-        {/* kamar mandi: langkah di sisi kiri (ikon + centang), Bito di kanan; selesai = sebelum dan sesudah berdampingan */}
+        {/* kamar mandi: langkah di sisi kiri (ikon + centang), Bito di kanan; selesai = Bito bersih berkilau, melompat senang */}
         <div className="grid w-full max-w-[560px] grid-cols-[auto_1fr] items-stretch gap-2 sm:gap-3">
           <Steps list={list} step={step} doing={!!act} susun={susun} />
           <div data-bito className="relative grid place-items-center overflow-hidden rounded-3xl py-3" style={SCENE}>
-            {done ? <Compare seq={seq} acc={acc} /> : (
-              <motion.div
-                key={wrong ? `w${wrong.t}` : 'ok'}
-                data-bito
-                className="w-full max-w-[320px]"
-                style={{ aspectRatio: '148 / 176' }}
-                initial={false}
-                animate={wrong && susun ? { rotate: [0, -7, 7, -5, 5, 0] } : { y: 0 }}
-                transition={{ duration: 0.6 }}
-                role="img"
-                aria-label="Bito di kamar mandi"
-              >
-                <MandiBito seq={seq} used={used} act={act} acc={acc} />
-              </motion.div>
-            )}
+            <motion.div
+              key={done ? 'bersih' : wrong ? `w${wrong.t}` : 'ok'}
+              data-bito
+              className="w-full max-w-[320px]"
+              style={{ aspectRatio: '148 / 176' }}
+              initial={false}
+              animate={done ? { y: [0, -18, 0, -10, 0], scale: [1, 1.05, 0.98, 1.02, 1] } : wrong && susun ? { rotate: [0, -7, 7, -5, 5, 0] } : { y: 0 }}
+              transition={{ duration: done ? 1.1 : 0.6, delay: done ? 0.2 : 0 }}
+              role="img"
+              aria-label={done ? 'Bito sudah bersih dan wangi' : 'Bito di kamar mandi'}
+            >
+              <MandiBito seq={seq} used={used} act={act} acc={acc} />
+            </motion.div>
+            <AnimatePresence>
+              {done && (
+                <motion.span
+                  className="mf-bubble absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap font-display text-[clamp(15px,3.6vw,20px)] font-bold"
+                  initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 16, delay: 0.3 }}
+                  aria-hidden="true"
+                >
+                  bersih dan wangi! ✨
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
         </div>
         <Burst fire={done ? 1 : 0} count={14} radius={170} />
@@ -878,8 +871,8 @@ export default function MandiGame() {
         rambut pakai gayung, sabun, shower, handuk, pengering, bedak, baju, sisir) dan 100 urutan acak: level 1 tiga langkah
         sampai level 5 tujuh langkah, jadi tiap main berbeda. Di "Susun sendiri", si kecil memilih langkah satu per satu;
         urutan lain yang juga masuk akal (cuci muka sebelum sikat gigi, misalnya) ikut dihitung benar, dan di level 4–5
-        ada satu alat yang tidak dipakai. Tiap alat benar-benar dipakai Bito, dan di akhir ada perbandingan Bito sebelum
-        dan sesudah mandi. Ajak ia menyebutkan urutan rutinitas lain: "bangun, cuci muka, sarapan, pakai sepatu."
+        ada satu alat yang tidak dipakai. Tiap alat benar-benar dipakai Bito; setelah langkah terakhir Bito sudah bersih dan wangi,
+        lalu langsung lanjut ke level berikutnya. Ajak ia menyebutkan urutan rutinitas lain: "bangun, cuci muka, sarapan, pakai sepatu."
       </>}
     />
   )

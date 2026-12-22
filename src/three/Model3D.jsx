@@ -55,7 +55,11 @@ function rapikan(obj, ukuran = 2) {
   return wrap
 }
 
-export default function Model3D({ item, kat, className = '', fallback = null }) {
+const batas = (v, a, b) => Math.min(b, Math.max(a, v))
+
+/* besar: dipakai di popup Kenal kata; selain diputar ke samping, model bisa dimiringkan (geser atas-bawah) dan
+   didekatkan (cubit dua jari atau roda mouse). bulat: bingkai lingkaran (kartu) atau persegi membulat (popup). */
+export default function Model3D({ item, kat, className = '', fallback = null, besar = false, bulat = true }) {
   const ref = useRef(null)
   const [gagal, setGagal] = useState(false)
   const [siap, setSiap] = useState(false)
@@ -88,14 +92,30 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
     scene.add(sun)
 
     const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 80)
-    const resize = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
+    // bingkai tegak (popup di HP): sudut pandang tegak dilebarkan supaya lebar model tetap muat
+    const resize = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? (2 * Math.atan(Math.tan(Math.PI / 12) / cam.aspect) * 180) / Math.PI : 30; cam.updateProjectionMatrix() }
     const ro = new ResizeObserver(resize); ro.observe(el); resize()
 
     const diam = matchMedia('(prefers-reduced-motion: reduce)').matches
-    let drag = null, ekstra = 0, lepas = 0
-    const down = (e) => { drag = { x: e.clientX, r: ekstra }; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation() }
-    const move = (e) => { if (drag) { ekstra = drag.r + (e.clientX - drag.x) * 0.012; e.stopPropagation() } }
-    const up = () => { drag = null; lepas = performance.now() }
+    let drag = null, ekstra = 0, lepas = 0, naik = 0, zoom = 1, cubit = null
+    const jari = new Map() // pointer yang sedang menekan; dua jari = cubit untuk zoom (mode besar)
+    const down = (e) => {
+      jari.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation()
+      if (besar && jari.size === 2) { const [a, b] = [...jari.values()]; cubit = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom }; drag = null; return }
+      drag = { x: e.clientX, y: e.clientY, r: ekstra, n: naik }
+    }
+    const move = (e) => {
+      if (!jari.has(e.pointerId)) return
+      jari.set(e.pointerId, { x: e.clientX, y: e.clientY }); e.stopPropagation()
+      if (cubit && jari.size >= 2) { const [a, b] = [...jari.values()]; zoom = batas((cubit.z * Math.hypot(a.x - b.x, a.y - b.y)) / cubit.d, 0.8, 2.6); return }
+      if (!drag) return
+      ekstra = drag.r + (e.clientX - drag.x) * 0.012
+      if (besar) naik = batas(drag.n + (e.clientY - drag.y) * 0.008, -0.45, 0.75) // geser ke bawah = lihat dari atas
+    }
+    const up = (e) => { jari.delete(e.pointerId); if (jari.size < 2) cubit = null; if (!jari.size) { drag = null; lepas = performance.now() } }
+    const roda = (e) => { e.preventDefault(); zoom = batas(zoom * Math.exp(-e.deltaY * 0.0015), 0.8, 2.6) }
+    if (besar) renderer.domElement.addEventListener('wheel', roda, { passive: false })
     renderer.domElement.addEventListener('pointerdown', down)
     renderer.domElement.addEventListener('pointermove', move)
     renderer.domElement.addEventListener('pointerup', up)
@@ -133,6 +153,9 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
       // kamera: menghadap model dari serong depan, sedikit di atas
       const box = new THREE.Box3().setFromObject(model)
       const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3())
+      // mode besar: dunia dimiringkan pada titik tengah model (porosnya di tengah, bukan di lantai)
+      const miring = new THREE.Group()
+      if (besar) { scene.remove(putaran); miring.position.copy(mid); putaran.position.copy(mid).negate(); miring.add(putaran); scene.add(miring) }
       const rad = size.length() / 2
       const d = (rad / Math.sin((cam.fov * Math.PI) / 360)) * (r.jarak ?? 1.02)
       const arah = { serong: [0.62, 0.34, 0.7], samping: [0.12, 0.22, 1], depan: [1, 0.28, 0.12], atas: [0.45, 0.85, 0.55], bawah: [0.5, -0.15, 0.85] }[r.kamera ?? 'serong']
@@ -149,8 +172,12 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
         const t = Math.max(0, (now - t0) / 1000) * (diam ? 0.3 : 1), dt = Math.min(0.05, (now - last) / 1000)
         last = now
         // setelah dilepas, kembali pelan ke sudut semula; kalau resep minta, model berputar pelan di tempat
-        if (!drag && now - lepas > 1200) ekstra *= 0.96
+        if (!drag && now - lepas > (besar ? 2500 : 1200)) { ekstra *= 0.96; naik *= 0.95 }
         putaran.rotation.y = ekstra + (r.pameran ? Math.sin(t * 0.35) * 0.5 : 0)
+        if (besar) {
+          miring.rotation.x = naik
+          if (cam.zoom !== zoom) { cam.zoom = zoom; cam.updateProjectionMatrix() }
+        }
         pg.tick(t, dt)
         pg.apung?.(model, t)
         r.gerak?.(t, ctx, dt)
@@ -169,13 +196,13 @@ export default function Model3D({ item, kat, className = '', fallback = null }) 
       env.dispose(); pmrem.dispose()
       renderer.dispose(); renderer.domElement.remove()
     }
-  }, [item, kat])
+  }, [item, kat, besar])
   if (gagal) return fallback
   // gambar 2D tampil selama model dimuat, lalu model 3D muncul perlahan di atasnya
   return (
     <div className={`relative ${className}`} role="img" aria-label={item.nama}>
       {!siap && <div className="absolute inset-0">{fallback}</div>}
-      <div ref={ref} className="absolute inset-0 overflow-hidden rounded-full" />
+      <div ref={ref} className={`absolute inset-0 overflow-hidden ${bulat ? 'rounded-full' : 'rounded-[20px]'}`} />
     </div>
   )
 }

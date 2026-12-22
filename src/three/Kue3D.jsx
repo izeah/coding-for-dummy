@@ -240,11 +240,17 @@ export default function Kue3D({ shape = 'bulat', coklat = false, warna = null, k
     api.current.krim(krim)
     api.current.tops(tops)
 
-    // putar dengan jari / kursor
-    let drag = null, spin = 0.35, rot = -0.4
-    const down = (e) => { drag = { x: e.clientX, r: rot }; renderer.domElement.setPointerCapture(e.pointerId) }
-    const move = (e) => { if (drag) rot = drag.r + (e.clientX - drag.x) * 0.012 }
-    const up = () => { drag = null }
+    // putar dengan menggeser jari / kursor: ke samping memutar kue, atas-bawah melihat dari atas sampai sedikit dari bawah;
+    // dilepas ~2 dtk, sudut pandangnya kembali pelan ke semula
+    const EL0 = Math.atan2(3.2, 4.6)
+    let drag = null, spin = 0.35, rot = -0.4, naik = 0, lepas = 0, jauh = 1
+    const down = (e) => { drag = { x: e.clientX, y: e.clientY, r: rot, n: naik }; renderer.domElement.setPointerCapture(e.pointerId) }
+    const move = (e) => {
+      if (!drag) return
+      rot = drag.r + (e.clientX - drag.x) * 0.012
+      naik = Math.min(1.45 - EL0, Math.max(-0.35 - EL0, drag.n + (e.clientY - drag.y) * 0.008))
+    }
+    const up = () => { drag = null; lepas = performance.now() }
     renderer.domElement.addEventListener('pointerdown', down)
     renderer.domElement.addEventListener('pointermove', move)
     renderer.domElement.addEventListener('pointerup', up)
@@ -254,9 +260,7 @@ export default function Kue3D({ shape = 'bulat', coklat = false, warna = null, k
       const w = el.clientWidth || 1, h = el.clientHeight || 1
       renderer.setSize(w, h, false)
       cam.aspect = w / h
-      const jauh = Math.max(1, 1.05 / cam.aspect)
-      cam.position.set(0, 3.2 * jauh, 4.6 * jauh)
-      cam.lookAt(target)
+      jauh = Math.max(1, 1.05 / cam.aspect)
       cam.updateProjectionMatrix()
     }
     resize()
@@ -277,6 +281,10 @@ export default function Kue3D({ shape = 'bulat', coklat = false, warna = null, k
       kue.scale.setScalar(0.85 + 0.15 * bal)
       if (!drag) rot += spin * dt
       putar.rotation.y = rot
+      if (!drag && now - lepas > 2000) naik *= 0.95
+      const elv = EL0 + naik, r = Math.hypot(3.2, 4.6) * jauh
+      cam.position.set(0, target.y + r * Math.sin(elv) - 0.3, r * Math.cos(elv))
+      cam.lookAt(target)
       // uap: naik dan memudar selama 6 detik pertama
       const kuat = panas ? Math.max(0, 1 - age / 6) : 0
       for (const u of uap) {

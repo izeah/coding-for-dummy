@@ -290,7 +290,7 @@ Diputar di halaman Sortir mainan (`#/sortir`). Nama warna memakai ulang `kelompo
 
 ### 16. Mandi Bito (18 file)
 
-Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jadi giliran berikutnya (mode "Ikuti urutan") atau saat alat dipakai dengan benar (mode "Susun sendiri"). Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara tiap langkah: mode Ikuti, nama alat berikutnya; mode Susun, nama alat yang baru dipakai lalu `benar-*`. Di langkah terakhir: nama alat, `mandi-bersih`, lalu `benar-*`. Sejak revisi Desember 21 ada 13 langkah (8 alat baru: buka baju, cuci muka, sampo, gayung, handuk, bedak, baju, sisir) dan 100 urutan acak; di level 4–5 ada satu alat pengecoh, dan kalau alat itu dipilih terdengar `mandi-bukan`. 9 klip baru dibuat 21 Desember 2026 dengan suara Lunetta, model `eleven_v4`, flow `CAgJT4DPwnZS3F2oAj0w` (satu take).
+Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jadi giliran berikutnya (mode "Ikuti urutan") atau saat alat dipakai dengan benar (mode "Susun sendiri"). Jawaban salah memakai ulang `salah-*`, pujian dan layar akhir memakai ulang `benar-*` dan `hore`. Urutan suara tiap langkah: mode Ikuti, nama alat berikutnya; mode Susun, nama alat yang baru dipakai lalu `benar-*`. Di langkah terakhir: nama alat, lalu `mandi-bersih` saja (tanpa pujian dan tanpa layar perbandingan), lalu langsung lanjut ke level berikutnya. Sejak revisi Desember 21 ada 13 langkah (8 alat baru: buka baju, cuci muka, sampo, gayung, handuk, bedak, baju, sisir) dan 100 urutan acak; di level 4–5 ada satu alat pengecoh, dan kalau alat itu dipilih terdengar `mandi-bukan`. 9 klip baru dibuat 21 Desember 2026 dengan suara Lunetta, model `eleven_v4`, flow `CAgJT4DPwnZS3F2oAj0w` (satu take).
 
 | File | Teks | Style AI Studio | Teks ElevenLabs | Kapan diputar |
 |---|---|---|---|---|
@@ -311,7 +311,7 @@ Diputar di halaman Mandi Bito (`#/mandi`). Nama alat diucapkan saat alat itu jad
 | `mandi-baju` | Pakai baju bersih! | `cheerful and excited, very clear` | `[excited] Pakai baju bersih!` | alat kaos bersih |
 | `mandi-sisir` | Sisir rambut! | `cheerful and excited, very clear` | `[excited] Sisir rambut!` | alat sisir |
 | `mandi-bukan` | Yang itu nggak dipakai sekarang. | `warm and gentle, encouraging` | `[warmly] Yang itu nggak dipakai sekarang.` | alat pengecoh dipilih (level 4–5) |
-| `mandi-bersih` | Bito sudah bersih dan wangi! | `happy and proud, warm` | `[happy] Bito sudah bersih dan wangi!` | langkah terakhir selesai, sebelum pujian |
+| `mandi-bersih` | Bito sudah bersih dan wangi! | `happy and proud, warm` | `[happy] Bito sudah bersih dan wangi!` | langkah terakhir selesai, lalu lanjut ke level berikutnya |
 
 ### 17. Bikin kue (161 file)
 
@@ -590,7 +590,7 @@ Efek pendek di **`public/sfx/`** (MP3). Boleh tumpang tindih. Kalau file belum a
 | `mandi-sabun` | Rubbing a soapy sponge on skin: wet, squishy lather, soft foam crackle and little bubble pops, gentle scrubbing rhythm, cozy and clean. | 3 dtk, **loop nyala** | Mandi Bito: spons sabun menggosok badan (±2,8 dtk) |
 | `mandi-shower` | A shower running: steady stream of water falling and splashing on a tiled floor, soft hiss, full and warm, no music, no voice. | 4 dtk, **loop nyala** | Mandi Bito: shower mengguyur (±2,8 dtk) |
 | `mandi-pengering` | A hair dryer blowing warm air: smooth steady whirring motor hum with a soft airy whoosh, close up, constant volume, no clicks. | 3 dtk, **loop nyala** | Mandi Bito: pengering rambut menghembus (±3 dtk) |
-| `mandi-berkilau` | A cheerful "squeaky clean" sparkle: a bright glissando of tiny chimes with a soft bubble pop and a little shiny "ting", rewarding, single phrase. | 1,2 dtk | Mandi Bito: layar sebelum dan sesudah muncul |
+| `mandi-berkilau` | A cheerful "squeaky clean" sparkle: a bright glissando of tiny chimes with a soft bubble pop and a little shiny "ting", rewarding, single phrase. | 1,2 dtk | Mandi Bito: langkah terakhir selesai, Bito bersih |
 | `mandi-baju` | Putting on and pulling off a soft cotton T-shirt: a quick fabric swish and rustle, gentle and cozy, no voice. | 3 dtk, **loop nyala** | Mandi Bito: buka baju kotor dan pakai baju bersih (±2,4 dtk) |
 | `mandi-muka` | Splashing water on the face with cupped hands: small wet splashes and a soft cloth rubbing, playful, close up, no voice. | 3 dtk, **loop nyala** | Mandi Bito: cuci muka pakai waslap (±2,8 dtk) |
 | `mandi-sampo` | Shampoo lathered into hair: soft squishy foamy scrubbing with tiny bubble pops, gentle rhythm, close up, no voice. | 3 dtk, **loop nyala** | Mandi Bito: sampo dituang dan rambut digosok (±3 dtk) |

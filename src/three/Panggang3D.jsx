@@ -57,7 +57,7 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, warna = nu
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.domElement.className = 'block size-full'
+    renderer.domElement.className = 'block size-full touch-none'
     el.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
@@ -217,6 +217,20 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, warna = nu
     const camA = { t: new THREE.Vector3(-0.15, 0.6, PAN_Z), o: new THREE.Vector3(0.3, 2.1, 3.4) }
     const camB = { t: new THREE.Vector3(0.05, 0.85, 0.35), o: new THREE.Vector3(1.4, 2.1, 6.0) }
     const tgt = new THREE.Vector3(), off = new THREE.Vector3()
+    // geser jari / kursor: sudut pandang bisa digeser keliling (ke samping) dan naik-turun; dilepas ~2 dtk kembali ke semula
+    const bola = new THREE.Spherical()
+    let drag = null, gAz = 0, gEl = 0, lepas = 0
+    const down = (e) => { drag = { x: e.clientX, y: e.clientY, a: gAz, n: gEl }; renderer.domElement.setPointerCapture(e.pointerId) }
+    const move = (e) => {
+      if (!drag) return
+      gAz = Math.min(1.1, Math.max(-1.1, drag.a - (e.clientX - drag.x) * 0.01))
+      gEl = Math.min(0.55, Math.max(-0.3, drag.n + (e.clientY - drag.y) * 0.008))
+    }
+    const lepasJari = () => { drag = null; lepas = performance.now() }
+    renderer.domElement.addEventListener('pointerdown', down)
+    renderer.domElement.addEventListener('pointermove', move)
+    renderer.domElement.addEventListener('pointerup', lepasJari)
+    renderer.domElement.addEventListener('pointercancel', lepasJari)
     const resize = () => {
       const w = el.clientWidth || 1, h = el.clientHeight || 1
       renderer.setSize(w, h, false)
@@ -245,6 +259,8 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, warna = nu
       const jauh = Math.max(1, 1.25 / cam.aspect)
       tgt.lerpVectors(camA.t, camB.t, c)
       off.lerpVectors(camA.o, camB.o, c).multiplyScalar(jauh)
+      if (!drag && now - lepas > 2000) { gAz *= 0.95; gEl *= 0.95 }
+      if (gAz || gEl) { bola.setFromVector3(off); bola.theta += gAz; bola.phi = Math.min(1.5, Math.max(0.25, bola.phi - gEl)); off.setFromSpherical(bola) }
       cam.position.copy(tgt).add(off)
       cam.lookAt(tgt)
 

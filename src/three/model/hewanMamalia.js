@@ -1,5 +1,6 @@
 import { THREE, bahan, bola, kerucut, tabung, kotak, grup, poros, kanvas, acak, donat, TAU } from './alat.js'
 import { loft, ruas, bahanBulu, teksturBulu, ik2, rumbai } from './loft.js'
+import { resepMamalia2 } from './hewanMamalia2.js'
 
 /* Resep 3D hewan revisi Desember 2026 (19 mamalia), dibuat ulang mengikuti bentuk dan gerak hewan aslinya.
    Tubuh dibangun dengan "loft" (penampang elips di sepanjang tulang punggung, lihat loft.js) jadi badan, leher
@@ -114,7 +115,7 @@ function jejak(f, duty, S, angkat) {
    ekor: { pivot, buat() }, gaya: { pola, duty, langkah, angkat, bob, angguk, oleng, lipat }, m (bahan bulu), mKaki. */
 function berkaki4(r, o) {
   const { m, mKaki = m, gaya = {} } = o
-  const { pola = 'jalan', duty = 0.65, langkah = 0.4, angkat = 0.08, bob = 0.015, angguk = 0.05, oleng = 0.02, angguk0 = 0, lipat = [0.9, 0.5], tekan = 0, lambung = null } = gaya
+  const { pola = 'jalan', duty = 0.65, langkah = 0.4, angkat = 0.08, bob = 0.015, angguk = 0.05, oleng = 0.02, angguk0 = 0, lipat = [0.9, 0.5], tekan = 0, lambung = null, miring = 0, tapak = false } = gaya
   const akar = grup()
   const tubuh = grup(); akar.add(tubuh)
   const badan = jaring(loft(o.badan, { segU: o.segU ?? 56, segV: 28 }), m)
@@ -147,10 +148,14 @@ function berkaki4(r, o) {
     kec = dt ? lerp(kec, target, Math.min(1, dt * 3)) : target
     r.kecepatan = kec
     const gerakan = Math.min(1, kec / (r.laju || 1)) // 0 = diam, 1 = berjalan penuh
-    fase = (fase + (dt * (kec / k)) / (duty * langkah)) % 1
+    // tapak: irama tetap dan langkah mengecil sebanding kecepatan, sehingga telapak yang menapak bergeser tepat secepat tanah
+    // (laju/k * duty / langkah siklus per detik). Tanpa tapak (19 hewan pertama) rumus lama dipakai apa adanya.
+    fase = (fase + (tapak ? (dt * ((r.laju || 1) / k) * duty) / langkah * (gerakan > 0.002 ? 1 : 0) : (dt * (kec / k)) / (duty * langkah))) % 1
     const lb = lambung ? lambung(fase) : [0, 0] // lompatan: tubuh melambung dan menukik
-    const by = yTubuh + bob * cos(fase * TAU * 2) * gerakan - tekan + lb[0] * gerakan
-    const pitch = sin(fase * TAU) * 0.012 * gerakan + lb[1] * gerakan
+    // tekan (badan direndahkan, mis. kucing mengendap) dan miring (badan condong, mis. kanguru tegak) boleh berupa fungsi waktu
+    const tk = typeof tekan === 'function' ? tekan(t, gerakan) : tekan, mr = typeof miring === 'function' ? miring(t, gerakan) : miring
+    const by = yTubuh + bob * cos(fase * TAU * 2) * gerakan - tk + lb[0] * gerakan
+    const pitch = mr + sin(fase * TAU) * 0.012 * gerakan + lb[1] * gerakan
     tubuh.position.y = by; tubuh.rotation.z = pitch
     tubuh.rotation.x = sin(fase * TAU) * oleng * gerakan
     kaki.forEach((L, i) => {
@@ -1355,6 +1360,11 @@ function resep(buat, p = {}) {
 }
 const KABUT_GURUN = ['#F2DDB0', 9, 34]
 
+// dipakai hewanMamalia2.js (10 mamalia revisi lanjutan dan sapi)
+export { berkaki4, mata, duaMata, lubangHidung, telinga, tanduk, kuku, telapak, kakiTiang, langit, tanah, bintik, arus, sebar, dunia, kameraRendah, kameraFokus,
+  akasia, cemara, pohonDaun, batu, rumpun, hamparanRumput, kumis, jumbaiDi, cincin, bercak, selang, fDiam, keDunia, air, bunga, jamur, kayuRebah, gunung, lingkar,
+  ekorLebat, eukaliptus, mDaun, kulit, jaring, resep, halus, lerp, sabana, hutanTropis, hutanGugur, taman }
+
 export const RESEP_MAMALIA = {
   badak: resep(badak, { dunia: sabana, laju: 0.5, siap: kameraRendah({ kabut: ['#E8E0C0', 10, 38] }) }),
   unta: resep(unta, { dunia: gurun, laju: 0.8, siap: kameraRendah({ kabut: KABUT_GURUN, naik: 0.05 }) }),
@@ -1376,3 +1386,6 @@ export const RESEP_MAMALIA = {
   koala: resep(koala, { dunia: hutanEukaliptus, laju: 0.12, ukuran: 4.2, siap: kameraFokus({ arah: [0.35, 0.05, 1], jarak: 1.25, kabut: ['#E6DCB8', 10, 40] }) }),
   kungkang: resep(kungkang, { dunia: hutanHujan, laju: 0.05, ukuran: 3.2, siap: kameraFokus({ arah: [0.25, -0.12, 1], jarak: 1.3 }) }),
 }
+
+// 10 mamalia revisi lanjutan (luak, bever, kucing, beruang kutub, harimau, macan tutul, singa, panda, kanguru, tikus) dan sapi
+Object.assign(RESEP_MAMALIA, resepMamalia2())

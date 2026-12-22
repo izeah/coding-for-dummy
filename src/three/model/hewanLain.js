@@ -3,6 +3,7 @@ import { loft, profil, aduk, bahanTitik, teksSisik, teksBintik, teksBulu, tungka
 import { RESEP_REPTIL } from './hewanLain2.js'
 import { RESEP_BURUNG } from './hewanLain3.js'
 import { RESEP_MAMALIA_LAIN } from './hewanLain4.js'
+import { RESEP_LAIN5 } from './hewanLain5.js'
 import { panggungLain } from './panggungLain.js'
 
 /* Resep 3D hewan revisi Desember 2026 (20 hewan): bentuk dan cara gerak dibuat mengikuti hewan aslinya.
@@ -216,5 +217,5 @@ export const RESEP_LAIN = {
   dinosaurus: R(trex, 'purba', { geser: (t) => (0.95 / (1.3 * 0.6)) * t * (2 / 5.3), kamera: 'serong', jarak: 1.0 }),
   penguin: (() => { const st = { periode: 11 }; const v = (t) => { const c = t % st.periode; const turun = halus((c - 6) / 0.6) * (1 - halus((c - 9.4) / 0.7)); return 0.3 * (1 - turun) + 1.3 * (turun > 0.98 ? 1 : 0) }; const d = tempuh(v, st.periode); return R(() => penguin(st), 'es', { geser: (t) => d(t) * (2 / 1.45), kamera: 'serong' }) })(),
   'ikan buntal': { buat: ikanBuntal, panggung: 'laut', kamera: 'serong', jarak: 1.1 },
-  ...RESEP_REPTIL, ...RESEP_BURUNG, ...RESEP_MAMALIA_LAIN,
+  ...RESEP_REPTIL, ...RESEP_BURUNG, ...RESEP_MAMALIA_LAIN, ...RESEP_LAIN5,
 }

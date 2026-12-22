@@ -1,4 +1,4 @@
-import { THREE, acak, bahan, bola, grup, kotak, tabung, kerucut, kanvas, TAU } from './alat.js'
+import { THREE, acak, bahan, bola, grup, kotak, tabung, kerucut, kanvas, pipa, TAU } from './alat.js'
 
 /* Panggung tempat hidup untuk hewan revisi (hewanLain.js). Dipanggil lewat entri `lain` di panggung.js:
    resep memberi `tempat` (nama panggung di bawah) dan `tempatLain: panggungLain`.
@@ -224,5 +224,82 @@ const P = {
     }
   },
 }
+
+/* ---------- panggung tambahan (hewanLain5.js: gagak, merpati, soang, bebek, flamingo, beo) ---------- */
+const bungkusN = (x, n) => ((((x + n / 2) % n) + n) % n) - n / 2
+Object.assign(P, {
+  // taman kota: jalan paving blok (merpati) atau lapangan rumput (gagak, r.rumputTaman), bangku, lampu taman, pohon
+  taman: (r) => {
+    const rnd = acak('taman')
+    const rumput = !!r.rumputTaman
+    const paving = (x, w, h) => {
+      x.fillStyle = '#a49c90'; x.fillRect(0, 0, w, h)
+      const q = acak('paving')
+      for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++) {
+        const v = 190 + Math.floor(q() * 30), bx = i * 64 + (j % 2) * 32
+        x.fillStyle = `rgb(${v},${v - 6},${v - 14})`; x.fillRect(bx + 2, j * 32 + 2, 60, 28)
+      }
+    }
+    const t = rumput ? tanah('#7FAE52', bintikTanah('#86b257', '#5f8f3a', 900), { ulang: 5 }) : tanah('#FFFFFF', paving, { ulang: 2.2, kasar: 0.9 })
+    const kayu = bahan('#9A6A3E', { kasar: 0.8 }), besi = bahan('#3A4048', { kasar: 0.4, logam: 0.6 })
+    const bangku = () => grup(...[0, 1, 2].map((k) => kotak(2.6, 0.08, 0.2, kayu, [0, 0.9, -0.25 + k * 0.24], null, 0.02)), ...[0, 1].map((k) => kotak(2.6, 0.2, 0.06, kayu, [0, 1.3 + k * 0.3, -0.42], null, 0.02)),
+      ...[-1.1, 1.1].flatMap((x) => [kotak(0.08, 0.9, 0.6, besi, [x, 0.45, -0.1], null, 0.02), kotak(0.08, 0.75, 0.06, besi, [x, 1.3, -0.45], null, 0.01)]))
+    const lampu = () => grup(tabung(0.07, 0.11, 4.2, besi, [0, 2.1, 0], null, 12), bola(0.26, bahan('#FFF4D0', { sinar: '#FFE8A8', kuat: 0.6 }), [0, 4.4, 0]), kerucut(0.32, 0.25, besi, [0, 4.72, 0], null, 12))
+    const semak = (q) => grup(...Array.from({ length: 4 }, (_, k) => bola(0.45 + q() * 0.25, bahan(k % 2 ? '#4E8E3A' : '#5E9E44', { kasar: 1 }), [(k - 1.5) * 0.5, 0.35, (q() - 0.5) * 0.4], [1, 0.8, 1])))
+    const belakang = arus(sebar(9, (q, i) => (i % 3 === 0 ? bangku() : i % 3 === 1 ? lampu() : semak(q)), { zMin: -4.2, zMax: -3.4, rnd }))
+    belakang.g.children.forEach((c) => { c.rotation.y = 0 })
+    const remah = arus(sebar(14, (q, i) => (rumput ? (i % 3 ? rumputTinggi(q, '#6E9E3C') : grup(bola(0.05, bahan('#C8A060'), [0, 0.02, 0], [1.4, 0.5, 1]))) : grup(bola(0.025 + q() * 0.02, bahan(q() > 0.5 ? '#D8B070' : '#C89850'), [0, 0.012, 0], [1.4, 0.6, 1]), bola(0.1, bahan(['#C8762A', '#D89A2A', '#9A7A3A'][i % 3], { kasar: 0.9 }), [0.6, 0.01, 0.3], [1.2, 0.1, 0.7]))), { zMin: -2.2, zMax: 2.2, hindar: 0.5, rnd }))
+    const jauh = arus(sebar(7, (q) => pohon(q, 1.6 + q() * 0.4, q() > 0.5 ? '#3E8A3E' : '#4E9A3E'), { zMin: -9, zMax: -6.5, rnd }), 0.5)
+    const g = grup(t.m, belakang.g, remah.g, jauh.g, bayangan(2.4))
+    if (!rumput) { const r2 = tanah('#7FAE52', bintikTanah('#86b257', '#5f8f3a', 600), { lebar: 6, z: -5.6, ulang: 5, y: -0.005 }); g.add(r2.m); return { grup: g, latar: '#CFE6F2', tick: (tt) => { const d = jarak(r, tt); t.tick(d); r2.tick(d); belakang.tick(d); remah.tick(d); jauh.tick(d) } } }
+    return { grup: g, latar: '#D2E8F2', tick: (tt) => { const d = jarak(r, tt); t.tick(d); belakang.tick(d); remah.tick(d); jauh.tick(d) } }
+  },
+  // telaga: pulau berumput selebar T.Ld berselang air sepanjang T.Lp; hewan berjalan di pulau lalu berenang (soang, bebek)
+  telaga: (r) => {
+    const rnd = acak('telaga')
+    const T = r.telaga ?? { Lp: 6, Ld: 2.8, a: -1.2 }
+    const kolam = air(PANJANG + 6, 16, '#4A9AA0', [0, -0.06, -1], { kuat: 0.012 })
+    const pasir = bahan('#D2C08A', { kasar: 0.95 }), rumputM = bahan('#7CB04E', { kasar: 1 })
+    const pulau = () => {
+      const tepi = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.08, 0.1, 40), pasir); tepi.scale.set(T.Ld / 2 + 0.2, 1, 2.3); tepi.position.y = -0.06; tepi.receiveShadow = true
+      const atas = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.06, 40), rumputM); atas.scale.set(T.Ld / 2, 1, 2.1); atas.position.y = -0.03; atas.receiveShadow = true
+      const hias = sebar(6, (q, i) => (i % 3 === 0 ? batu(q, 0.9) : rumputTinggi(q, i % 2 ? '#5E9A36' : '#74A842')), { zMin: -1.8, zMax: 1.8, hindar: 0.7, rnd })
+      hias.forEach((o) => { o.position.x = (rnd() - 0.5) * T.Ld * 0.7 })
+      return grup(tepi, atas, ...hias)
+    }
+    const pulauG = [-1, 0, 1].map((i) => { const p = pulau(); p.userData.x0 = T.a + T.Ld / 2 + i * T.Lp; return p })
+    const daunM = bahan('#4E9E3A', { kasar: 0.6 })
+    const teratai = arus([...sebar(8, (q) => grup(new THREE.Mesh(new THREE.CylinderGeometry(0.4 + q() * 0.2, 0.4, 0.03, 24, 1, false, 0.3, TAU - 0.6), daunM)), { zMin: 2.5, zMax: 3.2, rnd, y: -0.05 }), ...sebar(8, (q) => grup(new THREE.Mesh(new THREE.CylinderGeometry(0.4 + q() * 0.2, 0.4, 0.03, 24, 1, false, 0.3, TAU - 0.6), daunM)), { zMin: -3.4, zMax: -2.6, rnd, y: -0.05 })])
+    const alang = arus([...sebar(12, (q) => rumputTinggi(q, '#5E8E38'), { zMin: -7.5, zMax: -6.5, rnd }), ...sebar(6, (q) => pohon(q, 1.3, '#3E8A3E'), { zMin: -10, zMax: -8.5, rnd })], 0.7)
+    return { grup: grup(kolam.m, ...pulauG, teratai.g, alang.g), latar: '#CDE8DE', tick: (tt) => { const d = jarak(r, tt); kolam.tick(tt, d * 0.3); pulauG.forEach((p) => { p.position.x = bungkusN(p.userData.x0 - d, T.Lp * 3) }); teratai.tick(d); alang.tick(d) } }
+  },
+  // laguna dangkal: dasar pasir terlihat di bawah air jernih setinggi r.tinggiAir, gundukan lumpur, bakau jauh (flamingo)
+  laguna: (r) => {
+    const rnd = acak('laguna')
+    const t = tanah('#E2CFA0', bintikTanah('#e2cfa0', '#c4ae80', 500), { lebar: 16, ulang: 5 })
+    const a = air(PANJANG, 16, '#3E9EC0', [0, r.tinggiAir ?? 0.1, 0], { kuat: 0.008, op: 0.62 })
+    const lumpur = bahan('#9A8462', { kasar: 1 })
+    const dekat = arus(sebar(10, (q, i) => (i % 2 ? grup(tabung(0.25, 0.42, 0.25 + q() * 0.1, lumpur, [0, 0.1, 0], null, 14)) : batu(q, 1 + q(), '#8A847A')), { zMin: -2.6, zMax: 2.4, hindar: 0.7, rnd }))
+    const bakau = arus(sebar(10, (q) => grup(...Array.from({ length: 3 }, (_, k) => bola(0.5 + q() * 0.25, bahan(k % 2 ? '#3E7A3A' : '#4E8A40', { kasar: 1 }), [(k - 1) * 0.6, 0.35 + q() * 0.15, 0], [1.3, 0.7, 1]))), { zMin: -11, zMax: -9.5, rnd }), 0.5)
+    return { grup: grup(t.m, a.m, dekat.g, bakau.g, bayangan(2.4, 0.2)), latar: '#F8DCCB', tick: (tt) => { const d = jarak(r, tt); t.tick(d); a.tick(tt, d); dekat.tick(d); bakau.tick(d) } }
+  },
+  // dahan hutan tropis: dahan + sulur bergantungan, daun lebar, bunga heliconia (burung beo)
+  tropis: (r) => {
+    const dasar = P.dahan(r)
+    const rnd = acak('tropis')
+    const y = r.tinggiDahan ?? -0.07
+    const sulurM = bahan('#5A6A2A', { kasar: 0.9 }), daunM = bahan('#3E9A3A', { kasar: 0.7, sisi: true }), daunM2 = bahan('#2E7E34', { kasar: 0.7, sisi: true })
+    const hias = Array.from({ length: 9 }, (_, i) => {
+      const x = -5 + i * 1.25 + (rnd() - 0.5) * 0.4, z = -1.2 - rnd() * 2.2
+      const pj = 2 + rnd() * 2
+      const s = pipa([[0, 0, 0], [0.15, -pj * 0.4, 0.05], [-0.1, -pj * 0.75, 0], [0.05, -pj, 0.05]], 0.02, sulurM)
+      const daun = Array.from({ length: 4 }, (_, k) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), k % 2 ? daunM : daunM2); d.scale.set(1.4, 0.12, 0.7); d.position.set((k % 2 ? 0.15 : -0.15), -pj * (0.2 + k * 0.2), 0); d.rotation.set(0.3, 0, k % 2 ? -0.5 : 0.5); return d })
+      const g = grup(s, ...daun); g.position.set(x, y + 2.6, z)
+      return g
+    })
+    const heli = Array.from({ length: 4 }, (_, i) => grup(...Array.from({ length: 4 }, (_, k) => kerucut(0.05, 0.22, bahan(k % 2 ? '#F2C41A' : '#E8302A'), [0, -k * 0.2, 0], [0, 0, k % 2 ? 1.1 : -1.1], 6))).translateX(-3 + i * 2).translateY(y + 0.9).translateZ(-1.4 - i * 0.3))
+    return { ...dasar, grup: grup(dasar.grup, ...hias, ...heli), latar: '#C4E8CE' }
+  },
+})
 
 export function panggungLain(r) { return (P[r.tempat] ?? P.hutan)(r) }

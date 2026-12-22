@@ -1110,7 +1110,7 @@ function Kue({ round, onWin, bebas }) {
     ? (done ? 'Kuenya cantik sekali!' : <>Hias <span className="mf-hl">kuemu</span> sesukamu!</>)
     : { bahan: <>Masukkan <span className="mf-hl">bahannya</span>!</>, aduk: <><span className="mf-hl">Aduk</span> adonannya!</>, loyang: pan ? <>Adonan masuk <span className="mf-hl">loyang</span>…</> : <>Pilih <span className="mf-hl">loyang</span>nya!</>, oven: <>Masuk <span className="mf-hl">oven</span>!</>, panggang: 'Tunggu sampai matang…', hias: <><span className="mf-hl">Hias</span> kuenya!</>, done: 'Kuenya sudah jadi!' }[phase]
   const line = done ? 'selamat makan!' : wrong ? (phase === 'bahan' ? 'lihat kartu resepnya ya' : 'cocokkan dengan kartu ya') : {
-    bahan: 'ketuk bahan sesuai kartu', aduk: stirring ? 'terus diaduk…' : 'ketuk atau gosok mangkuknya', loyang: pan ? 'dituang pelan-pelan…' : 'loyang yang sama dengan kartu', oven: 'ketuk oven', panggang: 'hmm, harum…', hias: bebas ? 'ketuk krim dan hiasan sesukamu' : krim ? 'tambah hiasan sesuai kartu' : 'beri krim dulu',
+    bahan: 'ketuk bahan sesuai kartu', aduk: stirring ? 'terus diaduk…' : 'gosok di dalam mangkuknya', loyang: pan ? 'dituang pelan-pelan…' : 'loyang yang sama dengan kartu', oven: 'ketuk oven', panggang: 'hmm, harum…', hias: bebas ? 'ketuk krim dan hiasan sesukamu' : krim ? 'tambah hiasan sesuai kartu' : 'beri krim dulu',
   }[phase]
 
   // kartu resep: tiap baris = satu langkah + jumlahnya (masukan)
@@ -1153,7 +1153,7 @@ function Kue({ round, onWin, bebas }) {
             {scene === 'mangkuk' && (
               <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
                 <Suspense fallback={bowl2D}>
-                  <Adonan3D items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} warna={r.warna.mentah} className="absolute inset-0" fallback={bowl2D} />
+                  <Adonan3D items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} onAduk={poke} warna={r.warna.mentah} className="absolute inset-0" fallback={bowl2D} />
                 </Suspense>
               </div>
             )}

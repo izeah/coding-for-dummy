@@ -12,11 +12,14 @@ import { ADONAN, BAHAN } from '../pages/kueData.js'
    - Permukaan adonan naik sesuai jumlah takaran. Saat diaduk, bahan-bahan berubah jadi pita warna yang berputar
      (pusaran), lalu pelan-pelan rata menjadi warna adonan akhir (warnaAdonan dari kueData) sesuai kemajuan `prog`.
    - Sendok kayu mengaduk berputar selama `stirring` (ketukan/gesekan anak di dapur, diatur Kue.jsx).
-   - Kamera bisa diputar penuh: tombol panah besar atas/bawah/kiri/kanan (ditahan = terus berputar, diketuk = satu
-     langkah) atau tombol panah keyboard. Tombolnya terpisah dari area mengaduk, jadi tidak bentrok dengan gerakan
-     mengaduk. Bila dilepas sekitar 2 detik, kamera kembali pelan ke sudut semula.
+   - Kamera diputar dengan menggeser jari/mouse (tanpa tombol): ke samping = memutar keliling mangkuk, atas-bawah =
+     melihat dari atas sampai dari bawah mangkuk. Saat mengaduk, geser yang DIMULAI di dalam mangkuk = mengaduk
+     (onAduk), geser yang dimulai di luar mangkuk = memutar kamera; ketukan singkat di luar mangkuk tetap mengaduk.
+     Setelah adonan rata (atau sebelum sendok muncul), geser di mana saja = memutar. Tombol panah keyboard juga
+     memutar. Bila dilepas sekitar 2 detik, kamera kembali pelan ke sudut semula.
    Props: items (daftar kunci bahan sesuai urutan masuk), total (jumlah takaran), prog (0..1), stirring, spoon
-   (tampilkan sendok), warna (warna adonan akhir), className, fallback (gambar 2D bila WebGL tidak ada). */
+   (tampilkan sendok), onAduk(ms) (dipanggil saat anak mengaduk), warna (warna adonan akhir), className,
+   fallback (gambar 2D bila WebGL tidak ada). */
 
 const SC = 1.6 // ukuran mangkuk (mangkuk di Panggang3D bentuknya sama, skala 0.72)
 const PROF = [[0, 0], [0.3, 0], [0.45, 0.08], [0.53, 0.25], [0.56, 0.45], [0.52, 0.45], [0.49, 0.27], [0.42, 0.13], [0.28, 0.06], [0, 0.06]]
@@ -42,12 +45,13 @@ const ease = (x) => x * x * (3 - 2 * x)
 const easeIn = (x) => x * x
 const smooth = (a, b, x) => ease(clamp01((x - a) / (b - a)))
 
-export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = false, spoon = false, warna = ADONAN, className = '', fallback = null }) {
+export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = false, spoon = false, onAduk = null, warna = ADONAN, className = '', fallback = null }) {
   const box = useRef(null)
   const props = useRef(null)
-  props.current = { items, total, prog, stirring, spoon, warna }
-  const ctl = useRef({ dir: [0, 0], kick: [0, 0], last: 0 })
+  props.current = { items, total, prog, stirring, spoon, warna, onAduk }
+  const ctl = useRef({ pegang: false, kick: [0, 0], last: 0 })
   const [gagal, setGagal] = useState(false)
+  const [diputar, setDiputar] = useState(false) // petunjuk "geser untuk memutar" hilang setelah pertama kali diputar
 
   useEffect(() => {
     const el = box.current
@@ -332,6 +336,53 @@ export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = f
     }
     window.addEventListener('keydown', onKey)
 
+    /* ---------- geser: di dalam mangkuk = mengaduk, di luar = memutar kamera ---------- */
+    // selubung tak terlihat seukuran mangkuk (bibir sedikit dilebihkan), untuk menguji apakah jari mulai di dalam mangkuk
+    const selubung = new THREE.Mesh(new THREE.CylinderGeometry(SC * 0.58, SC * 0.34, SC * 0.47, 20), new THREE.MeshBasicMaterial())
+    selubung.position.y = SC * 0.235
+    selubung.updateMatrixWorld()
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
+    const diMangkuk = (e) => {
+      const b = el.getBoundingClientRect()
+      ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1)
+      ray.setFromCamera(ndc, cam)
+      return ray.intersectObject(selubung).length > 0
+    }
+    const bisaAduk = () => { const P = props.current; return P.spoon && P.prog < 1 && !!P.onAduk }
+    let geser = null, putarPertama = false
+    // semua gerakan di adegan ditangani di sini (tidak diteruskan ke dapur di belakangnya)
+    const down = (e) => {
+      e.stopPropagation()
+      if (geser) return // jari kedua diabaikan
+      el.setPointerCapture?.(e.pointerId)
+      const aduk = bisaAduk() && diMangkuk(e)
+      geser = { id: e.pointerId, x: e.clientX, y: e.clientY, aduk, jarak: 0 }
+      if (aduk) props.current.onAduk(300)
+    }
+    const move = (e) => {
+      e.stopPropagation()
+      if (!geser || e.pointerId !== geser.id) return
+      const dx = e.clientX - geser.x, dy = e.clientY - geser.y
+      geser.x = e.clientX; geser.y = e.clientY; geser.jarak += Math.abs(dx) + Math.abs(dy)
+      if (geser.aduk) { if (bisaAduk()) props.current.onAduk(300); return }
+      if (geser.jarak < 6) return // getaran kecil saat mengetuk bukan memutar
+      tAz -= dx * 0.011; tEl += dy * 0.009 // geser ke bawah = melihat dari atas
+      ctl.current.pegang = true; ctl.current.last = performance.now()
+      if (!putarPertama) { putarPertama = true; setDiputar(true) }
+    }
+    const up = (e) => {
+      e.stopPropagation()
+      if (!geser || e.pointerId !== geser.id) return
+      // ketukan singkat di luar mangkuk saat mengaduk tetap dihitung mengaduk (balita sering mengetuk di mana saja)
+      if (!geser.aduk && geser.jarak < 8 && bisaAduk()) props.current.onAduk(500)
+      geser = null
+      ctl.current.pegang = false; ctl.current.last = performance.now()
+    }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+
     let raf, last = performance.now(), spd = 0, ang = 0, pusar = 0, yNow = LV[0], drop = 1, mulaiSendok = false
     const loop = (now) => {
       raf = requestAnimationFrame(loop)
@@ -420,10 +471,10 @@ export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = f
       lengan.rotation.y = -ang
       sp.position.x = 0.45 * R
 
-      // kamera: tombol ditahan = terus berputar, diketuk = satu langkah, dilepas ~2 dtk = kembali ke sudut semula
+      // kamera: mengikuti geseran jari (atau tombol panah keyboard), dilepas ~2 dtk = kembali ke sudut semula
       const c = ctl.current
-      const tahan = c.dir[0] || c.dir[1]
-      if (tahan) { tAz += c.dir[0] * dt * 1.8; tEl += c.dir[1] * dt * 1.4; c.last = now }
+      const tahan = c.pegang
+      if (tahan) c.last = now
       if (c.kick[0] || c.kick[1]) { tAz += c.kick[0]; tEl += c.kick[1]; c.kick = [0, 0]; c.last = now }
       tEl = Math.min(EL[1], Math.max(EL[0], tEl))
       let laju = 7
@@ -449,6 +500,11 @@ export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = f
       cancelAnimationFrame(raf)
       ro.disconnect()
       window.removeEventListener('keydown', onKey)
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+      selubung.geometry.dispose(); selubung.material.dispose()
       scene.environment?.dispose()
       scene.traverse((o) => { o.geometry?.dispose() })
       Object.values(G).forEach((g) => g.dispose())
@@ -461,37 +517,16 @@ export default function Adonan3D({ items = [], total = 1, prog = 0, stirring = f
   }, [])
 
   if (gagal) return fallback
+  const aduk = spoon && prog < 1
   return (
     <div className={className}>
-      <div ref={box} className="absolute inset-0" />
-      <Putar ctl={ctl} dx={0} dy={1} label="Lihat dari atas" pos="left-1/2 top-1 -translate-x-1/2" rot={0} />
-      <Putar ctl={ctl} dx={0} dy={-1} label="Lihat dari bawah" pos="bottom-1 left-1/2 -translate-x-1/2" rot={180} />
-      <Putar ctl={ctl} dx={-1} dy={0} label="Putar ke kiri" pos="left-1 top-1/2 -translate-y-1/2" rot={-90} />
-      <Putar ctl={ctl} dx={1} dy={0} label="Putar ke kanan" pos="right-1 top-1/2 -translate-y-1/2" rot={90} />
+      <div ref={box} className="absolute inset-0 touch-none select-none" />
+      {/* petunjuk singkat, tidak menghalangi geseran */}
+      {(!diputar || aduk) && (
+        <span className="pointer-events-none absolute left-1/2 top-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--mf-ink)]/75 px-3 py-1 font-display text-[clamp(11px,3vw,14px)] font-semibold text-[var(--mf-cream)]">
+          {aduk ? 'gosok di dalam mangkuk · geser di luar untuk memutar' : '↻ geser untuk memutar'}
+        </span>
+      )}
     </div>
-  )
-}
-
-/* tombol putar kamera: besar, di tepi adegan, terpisah dari area mengaduk */
-function Putar({ ctl, dx, dy, label, pos, rot }) {
-  const tekan = () => { ctl.current.dir = [dx, dy]; ctl.current.kick = [dx * 0.3, dy * 0.25] }
-  const lepas = () => { ctl.current.dir = [0, 0]; ctl.current.last = performance.now() }
-  const stop = (e) => e.stopPropagation() // tombol putar tidak ikut dihitung sebagai mengaduk
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      className={`absolute grid size-[clamp(42px,10vw,50px)] touch-none select-none place-items-center rounded-full border-[3px] border-[var(--mf-ink)] bg-[var(--mf-cream)] text-[var(--mf-ink)] shadow-[0_3px_0_var(--mf-ink)] active:scale-90 active:shadow-none ${pos}`}
-      onPointerDown={(e) => { stop(e); e.currentTarget.setPointerCapture?.(e.pointerId); tekan() }}
-      onPointerUp={(e) => { stop(e); lepas() }}
-      onPointerCancel={lepas}
-      onLostPointerCapture={lepas}
-      onPointerMove={stop}
-      onClick={(e) => { stop(e); if (e.detail === 0) { ctl.current.kick = [dx * 0.45, dy * 0.35]; ctl.current.last = performance.now() } }}
-    >
-      <svg viewBox="0 0 24 24" className="size-[60%]" style={{ transform: `rotate(${rot}deg)` }} aria-hidden="true">
-        <path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
   )
 }
