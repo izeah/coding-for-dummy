@@ -1,5 +1,5 @@
-import { THREE, bahan, grup, poros, TAU } from './alat.js'
-import { loft, profil, aduk, bahanTitik, teksBulu, teksSisik, tungkai, rantai, pasangMata, pembatas, halus, jendela, campur, fr, hidup, mesh, bulat, cakar, tempuh, langkah, kakiBurung, pita, bulu, teksPita, helai, ik2 } from './loftLain.js'
+import { THREE, bahan, grup, poros, TAU, acak, kanvas } from './alat.js'
+import { loft, profil, aduk, bahanTitik, teksBulu, teksSisik, tungkai, rantai, pasangMata, pembatas, halus, jendela, campur, fr, hidup, mesh, bulat, cakar, tempuh, langkah, kakiBurung, pita, bulu, teksPita, helai, ik2, gabung } from './loftLain.js'
 import { panggungLain } from './panggungLain.js'
 
 /* Hewan revisi Desember 2026, bagian 5: ayam (betina), burung gagak, merpati, soang, bebek, flamingo, burung beo,
@@ -38,20 +38,25 @@ const campur2 = (a, b, k) => [campur(a[0], b[0], k), campur(a[1], b[1], k)]
 
 /* sayap dari helai bulu. Ruang lokal: bulu mendatar di bidang XZ, mengarah -X (ke belakang), membentang ke +Z.
    atur(buka 0..1, angkat = sudut putar X: LIPAT = menempel di sisi badan, 0 = datar, negatif = terangkat, miring = ujung turun) */
-function sayapB({ mPrimer, mSekunder, mPenutup, n = 9, pj = 0.2, lb = 0.05, lengan = 0.3, pos, s, miring = 0.12, tutup = [0.14, 0.05] }) {
+// jari = jumlah bulu primer terluar yang ramping dan ujungnya terpisah seperti jari (gagak, elang); 0 = tanpa
+function sayapB({ mPrimer, mSekunder, mPenutup, n = 9, pj = 0.2, lb = 0.05, lengan = 0.3, pos, s, miring = 0.12, tutup = [0.14, 0.05], jari = 0 }) {
   const p = poros([pos[0], pos[1], s * pos[2]]); p.rotation.order = 'ZXY'; p.scale.z = s
   const helaiB = Array.from({ length: n }, (_, i) => {
     const k = i / (n - 1)
-    const b = bulu(pj * (0.72 + k * 0.45), lb, k > 0.45 ? mPrimer : (mSekunder ?? mPrimer), { ujung: 0.3 })
+    const uj = Math.max(0, i - (n - 1 - jari)) // 1..jari untuk bulu jari, 0 untuk yang lain
+    const b = bulu(pj * (0.72 + k * 0.45) * (uj ? 1.06 : 1), uj ? lb * 0.62 : lb, k > 0.45 ? mPrimer : (mSekunder ?? mPrimer), { ujung: 0.3 })
     b.geometry.rotateX(PI / 2); b.position.y = (n - i) * 0.0025; p.add(b)
-    return { b, k }
+    return { b, k, uj }
   })
   const penutup = bulat(1, mPenutup, [0, 0, 0]); p.add(penutup)
   const atur = (buka = 0, angkat = LIPAT, mir = miring) => {
-    for (const { b, k } of helaiB) {
+    for (const { b, k, uj } of helaiB) {
       b.position.z = buka * lengan * k + (1 - buka) * k * 0.012
       b.position.x = buka * 0.03 * k
-      b.rotation.y = -PI + buka * k ** 1.6 * 1.05 + (1 - buka) * k * 0.05
+      // dengan jari: bulu sekunder hampir sejajar (sayap lebar bertepi lurus), hanya jari yang menyebar
+      const sebar = jari ? (uj ? 0.5 + (uj / jari) * 0.65 : k * 0.3) : k ** 1.6 * 1.05
+      b.rotation.y = -PI + buka * sebar + (1 - buka) * k * 0.05
+      if (uj) b.rotation.z = buka * uj * 0.03 // ujung jari sedikit bertingkat ke atas
     }
     penutup.position.set(-tutup[0] * 0.45 + buka * 0.02, (n + 2) * 0.0025, tutup[1] * 0.3 + buka * lengan * 0.4)
     penutup.scale.set(tutup[0], 0.014, tutup[1] + buka * lengan * 0.42)
@@ -175,59 +180,140 @@ function ayam(jarak, kec) {
   })
 }
 
-/* ======================= BURUNG GAGAK =======================
-   Hitam legam mengkilap kebiruan-ungu, paruh hitam tebal dan kuat dengan pangkal tertutup bulu kaku, kepala datar,
-   mata gelap, kaki hitam bersisik, ekor membulat. Gerak: berjalan tegap, melompat dua kali, membungkuk sambil
-   berkoak "kaak" (paruh terbuka, sayap sedikit terangkat, ekor mengibas), lalu mengepakkan sayap. */
+/* ======================= BURUNG GAGAK (gagak hutan) =======================
+   Hitam legam mengkilap kebiruan-ungu, paruh hitam tebal dan kuat melengkung dengan pangkal tertutup bulu kaku,
+   kepala datar, mata gelap, kaki hitam bersisik, ekor membulat. Sayap lebar dengan lima bulu primer terluar yang
+   ujungnya terpisah seperti jari. Gerak di tanah: berjalan tegap, melompat dua kali, membungkuk sambil berkoak
+   "kaak" (paruh terbuka, sayap sedikit terangkat, ekor mengibas), mengepakkan sayap. Lalu terbang dari tanah ke
+   udara: berjongkok, melompat sambil mengepak dalam dan berat (sayap setengah dilipat saat naik, dibentang saat
+   mengayun turun), naik tinggi sampai di antara awan, terbang mendayung bergantian dengan melayang (sayap datar
+   sedikit membentuk V, jari bulu terbuka) sambil meliuk pelan, meluncur turun, mengerem dengan badan tegak dan kaki
+   dijulurkan, mendarat, lalu melipat sayap. Kamera ikut naik (ikutTerbang); panggung taman diberi awan (awanGagak). */
+const GG = { periode: 26, H: 3.4, hz: 2.5 }
 const lompatG = (c) => { let h = 0; for (const a of [3.6, 4.25]) { const s = (c - a) / 0.42; if (s > 0 && s < 1) h += sin(PI * s) } return h }
-const kecGagak = (c) => jendela(c, 0.2, 0.6, 2.8, 3.2) + jendela(c, 9.4, 9.8, 11.3, 11.7) + lompatG(c) * 2.2
-function gagak(jarak) {
+const jalanGagak = (c) => jendela(c, 0.2, 0.6, 2.8, 3.2) + jendela(c, 9.4, 9.8, 11.3, 11.7)
+// kecepatan maju: berjalan dua kali, melompat, lalu melaju saat terbang (melambat saat meluncur turun)
+const kecGagak = (c) => jalanGagak(c) + lompatG(c) * 2.2 + jendela(c, 12.3, 13.1, 24.4, 25.0) * (3.4 - 1.2 * halus((c - 20.8) / 1.2))
+// tahap terbang gagak (detik dalam siklus): sesudah perilaku di tanah (0-11.8 dtk)
+function terbangGagak(c) {
+  const w = jendela(c, 12.1, 12.4, 25.0, 25.55) // sayap terbuka
+  const jongkok = jendela(c, 11.75, 12.1, 12.25, 12.4)
+  let alt = 0, angguk = 0, z = 0, yaw = 0, roll = 0
+  if (c > 12.25 && c < 16.2) { const s = (c - 12.25) / 3.95; alt = GG.H * (1 - (1 - s) ** 2.3); angguk = 0.55 * (1 - s) ** 1.5 + 0.06 } // lompat lalu naik curam
+  else if (c >= 16.2 && c < 21) { // di antara awan: meliuk pelan kiri-kanan sambil miring ke dalam belokan
+    const s = (c - 16.2) / 4.8
+    alt = GG.H + sin(s * TAU) * 0.07; z = sin(s * TAU) * 0.16; yaw = -cos(s * TAU) * 0.3 * sin(s * PI); roll = -sin(s * TAU) * 0.4 * sin(s * PI); angguk = 0.05
+  } else if (c >= 21 && c < 25) { const s = (c - 21) / 3.75; alt = GG.H * (1 - halus(s)); angguk = -0.14 * (1 - halus((s - 0.6) / 0.25)) }
+  const rem = jendela(c, 24.25, 24.55, 24.9, 25.25) // badan tegak, sayap mengerem ke depan, kaki dijulurkan
+  angguk += rem * 0.8
+  const selip = w * halus(alt / 0.06) * (1 - rem)
+  const luncur = jendela(c, 17.1, 17.45, 18.3, 18.65) + jendela(c, 19.4, 19.75, 20.4, 20.75) + jendela(c, 21.4, 21.8, 23.0, 23.4) // melayang tanpa kepak
+  const amp = (jendela(c, 12.25, 12.4, 16.0, 16.5) * 1.0 + jendela(c, 16.0, 16.5, 20.8, 21.4) * 0.62 + jendela(c, 20.8, 21.4, 24.1, 24.4) * 0.4) * (1 - luncur) + rem * 0.9 + jongkok * 0.35
+  const p = c * GG.hz * TAU, naik = sin(p)
+  const angkat = -0.16 - naik * amp - luncur * 0.06 // kepak dalam; saat melayang sayap datar sedikit membentuk V
+  const buka = w * (1 - Math.max(0, cos(p)) * 0.3 * Math.min(1, amp)) // saat mengayun naik sayap setengah dilipat (mendayung)
+  const sapu = 0.13 - rem * 0.5 + jendela(c, 22.6, 23.0, 24.0, 24.3) * 0.12
+  return { w, jongkok, alt, angguk, z, yaw, roll, selip, rem, angkat, buka, sapu, luncur, naik: naik * amp }
+}
+function gagak(jarak, kec) {
   const mHitam = mengkilap('#16161C', '#4A44A0', { peta: teksBulu([6, 4]), kuatKilau: 0.35 })
-  const mBuluH = mengkilap('#1A1A22', '#3A5AA8', { sisi: true, kuatKilau: 0.35 })
-  const mParuh = bahan('#141416', { kasar: 0.3 })
+  const mBuluH = mengkilap('#1A1A22', '#3A5AA8', { sisi: true, kuatKilau: 0.4 })
+  const mParuh = mengkilap('#121214', '#5A5A70', { kasar: 0.3, kuatKilau: 0.3 })
   const kepala = () => {
     const kepala = new THREE.Group()
-    const atas = loft([[0, 0, 0], [0.04, 0.003, 0], [0.08, -0.004, 0], [0.11, -0.018, 0]], [[0, 0.024, 0.03], [0.35, 0.02, 0.026, 0.003, 2.3], [0.75, 0.011, 0.014, 0.001], [1, 0.002, 0.003]], mParuh, { ring: 16, seg: 12 })
+    // paruh atas tebal, punggung paruh melengkung turun ke ujung
+    const atas = loft([[0, 0, 0], [0.04, 0.006, 0], [0.08, -0.001, 0], [0.118, -0.022, 0]], [[0, 0.025, 0.033], [0.35, 0.021, 0.028, 0.003, 2.3], [0.75, 0.011, 0.015, 0.001], [1, 0.002, 0.003]], mParuh, { ring: 16, seg: 12 })
     atas.position.set(0.045, -0.004, 0)
-    const paruhBawah = poros([0.045, -0.012, 0], loft([[0, 0, 0], [0.05, -0.004, 0], [0.095, -0.008, 0]], [[0, 0.02, 0.012], [0.5, 0.014, 0.009], [1, 0.002, 0.002]], mParuh, { ring: 12, seg: 10 }))
+    const paruhBawah = poros([0.045, -0.013, 0], loft([[0, 0, 0], [0.05, -0.004, 0], [0.098, -0.009, 0]], [[0, 0.021, 0.013], [0.5, 0.015, 0.009], [1, 0.002, 0.002]], mParuh, { ring: 12, seg: 10 }))
     const bulu = helai(Array.from({ length: 10 }, (_, i) => [0.045 + (i % 5) * 0.006, 0.006 + (i % 2) * 0.005, (i < 5 ? 1 : -1) * 0.012, 0, PI / 2 + 0.25, 0.035]), bahan('#1A1A1E', { kasar: 0.6 }), { tebal: 0.006, seed: 4 })
-    kepala.add(bulat(0.052, mHitam, [0, 0.004, 0], [1.3, 0.92, 0.92]), bulat(0.04, mHitam, [0.012, -0.028, 0], [1.2, 0.9, 0.85]), atas, paruhBawah, bulu, ...pasangMata(0.011, '#2A1A10', [0.034, 0.012, 0.04], 0.85))
+    kepala.add(bulat(0.052, mHitam, [0, 0.004, 0], [1.3, 0.9, 0.92]), bulat(0.04, mHitam, [0.012, -0.028, 0], [1.2, 0.9, 0.85]), atas, paruhBawah, bulu, ...pasangMata(0.011, '#2A1A10', [0.034, 0.012, 0.04], 0.85))
     return { kepala, paruhBawah }
   }
   const r = rakit({
     tulang: [[-0.24, 0.42, 0], [-0.08, 0.38, 0], [0.07, 0.4, 0], [0.17, 0.46, 0]],
     prof: [[0, 0.04, 0.04], [0.3, 0.1, 0.105], [0.6, 0.105, 0.11], [0.85, 0.085, 0.09], [1, 0.05, 0.06]],
     mBadan: mHitam, profLeher: [[0, 0.06, 0.055], [0.6, 0.045, 0.042], [1, 0.038, 0.038]], kepala,
-    sayap: { mPrimer: mBuluH, mPenutup: mHitam, n: 9, pj: 0.21, lb: 0.05, lengan: 0.3, pos: [0.08, 0.45, 0.085], miring: 0.14, tutup: [0.13, 0.05] },
-    ekor: { mat: mBuluH, n: 8, pj: 0.19, lb: 0.05, pos: [-0.22, 0.41, 0], sebar: 0.45 },
+    sayap: { mPrimer: mBuluH, mPenutup: mHitam, n: 14, pj: 0.23, lb: 0.066, lengan: 0.34, pos: [0.08, 0.45, 0.085], miring: 0.14, tutup: [0.15, 0.07], jari: 5 },
+    ekor: { mat: mBuluH, n: 10, pj: 0.19, lb: 0.05, pos: [-0.22, 0.41, 0], sebar: 0.5, panjang: (q) => 1 - q * q * 0.18 },
     kaki: { paha: [0.1, 0.045, 0.03], betis: [0.13, 0.028, 0.016], tarsus: [0.12, 0.012, 0.011], jari: 0.06, mPaha: mHitam, mBetis: mHitam, mTarsus: bahan('#1C1C1E', { kasar: 0.45 }), mJari: bahan('#1C1C1E', { kasar: 0.45 }), rJari: 0.008 },
     pinggul: [-0.02, 0.33, 0.045], batas: [[-0.5, 0, -0.28], [0.42, 0.72, 0.28]],
   })
   const jalan = jalanBurung(0.33, { L: 0.14, angkat: 0.05, oleng: 0.02 })
   const B = [0.15, 0.47]
+  r.g.userData.fokus = r.semua // kamera mengikuti titik ini saat gagak terbang (ikutTerbang)
+  r.semua.rotation.order = 'YZX'
+  const Fselip = [-0.19, -0.07, -1.4, 1.0], Fmaju = [0.12, -0.25, 0.75, -0.2] // kaki terselip saat terbang, dijulurkan saat mendarat
   return hidup(r.g, (t) => {
-    const c = t % 12, h = lompatG(c), mix = jendela(c, 3.4, 3.55, 4.75, 4.9)
-    const v = jendela(c, 0.2, 0.6, 2.8, 3.2) + jendela(c, 9.4, 9.8, 11.3, 11.7), fase = (jarak(t) * 0.6) / 0.14
+    const c = t % GG.periode, h = lompatG(c), mix = jendela(c, 3.4, 3.55, 4.75, 4.9)
+    const v = jalanGagak(c), fase = (jarak(t) * 0.6) / 0.14
     const j = jalan(fase, v)
+    const tb = terbangGagak(c), darat = 1 - tb.w
     const bungkuk = jendela(c, 5.2, 5.5, 7.4, 7.7), koak = jendela(c, 5.55, 5.65, 5.9, 6.05) + jendela(c, 6.5, 6.6, 6.85, 7.0)
     const kepak = jendela(c, 8.1, 8.3, 9.0, 9.2)
-    const rz = 0.05 - bungkuk * 0.12 - koak * 0.12 + h * 0.08
-    r.semua.position.y = h * 0.09
-    posBadan(r, j.bob, rz, j.oleng)
-    const H = [B[0] + 0.09 + j.kepalaX + koak * 0.03, B[1] + 0.09 - bungkuk * 0.02 - koak * 0.03]
+    const bob = j.bob * darat - tb.jongkok * 0.05 + tb.naik * 0.012 // badan sedikit terangkat-turun mengikuti kepakan
+    const rz = 0.05 - bungkuk * 0.12 - koak * 0.12 + h * 0.08 - tb.jongkok * 0.16 + tb.angguk
+    posBadan(r, bob, rz, j.oleng * darat)
+    r.semua.position.set(0, h * 0.09 + tb.alt, tb.z)
+    r.semua.rotation.set(tb.roll, tb.yaw, 0)
+    const H = [B[0] + 0.09 + j.kepalaX * darat + koak * 0.03 + tb.w * 0.03, B[1] + 0.09 - bungkuk * 0.02 - koak * 0.03 - tb.w * 0.045 + tb.jongkok * 0.01]
     leherAuto(r.lh, B, H)
     r.kepala.position.set(H[0], H[1], 0)
-    r.kepala.rotation.z = -koak * 0.25 - bungkuk * 0.1
-    r.kepala.rotation.y = sin(t * 0.7) * 0.25 * (1 - kepak)
+    r.kepala.rotation.z = -koak * 0.25 - bungkuk * 0.1 - tb.angguk * 0.75
+    r.kepala.rotation.y = sin(t * 0.7) * 0.25 * (1 - kepak) * darat + tb.yaw * 0.4
     r.paruhBawah.rotation.z = -koak * 0.5
-    // melompat: kedua kaki bersama, terlipat sedikit saat di udara
-    const F = j.F.map((f) => campurF(f, [0.02, -0.33 + 0.03 + h * 0.05, 0.3 + h * 0.4, -h * 0.5], mix))
-    pakai(r.kaki, F, 0.33, j.bob)
-    const angkat = campur(LIPAT - koak * 0.35, -0.15 + sin(c * 15) * 0.6, kepak)
-    kepakSayap(r.sayap, Math.max(koak * 0.12, kepak), angkat)
-    r.ekor.atur(koak * 0.6 + kepak * 0.8)
-    r.ekor.p.rotation.z = 0.06 - koak * 0.25 + sin(t * 1.5) * 0.02
+    // melompat: kedua kaki bersama, terlipat sedikit saat di udara; saat terbang kaki terselip, saat mendarat dijulurkan
+    const F = j.F.map((f) => campurF(campurF(campurF(f, [0.02, -0.33 + 0.03 + h * 0.05, 0.3 + h * 0.4, -h * 0.5], mix), Fselip, tb.selip), Fmaju, tb.rem))
+    pakai(r.kaki, F, 0.33, bob)
+    const angkatDarat = campur(LIPAT - koak * 0.35, -0.15 + sin(c * 15) * 0.6, kepak)
+    kepakSayap(r.sayap, Math.max(koak * 0.12, kepak * darat, tb.buka), campur(angkatDarat, tb.angkat, tb.w), campur(0.14, tb.sapu, tb.w))
+    r.ekor.atur(koak * 0.6 + kepak * 0.8 * darat + tb.w * 0.55 + tb.rem * 0.45 + tb.luncur * 0.2)
+    r.ekor.p.rotation.z = 0.06 - koak * 0.25 + sin(t * 1.5) * 0.02 * darat - tb.w * 0.06 - tb.rem * 0.4 + tb.naik * 0.04
   })
+}
+// awan lembut 3D di langit taman: gumpalan bola bertumpuk (digabung satu mesh per awan) + kabut tipis (sprite)
+// di sekitarnya; awan rendah di depan/di belakang jalur terbang supaya gagak terlihat di antara awan
+function awanGagak(r) {
+  const dasar = panggungLain(r)
+  const rnd = acak('awanGagak'), Lx = 26, k = 2 / 0.92 // skala model gagak (ukuran 2 / panjang D)
+  const yTerbang = (GG.H + 0.45) * k
+  const mAwan = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 1, emissive: '#E4EEF8', emissiveIntensity: 0.3 })
+  const geo = new THREE.IcosahedronGeometry(1, 2)
+  const tSamar = kanvas(64, 64, (x, w, h) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h) })
+  const mSamar = new THREE.SpriteMaterial({ map: tSamar, transparent: true, opacity: 0.6, depthWrite: false })
+  const N = 15
+  const awan = Array.from({ length: N }, (_, i) => {
+    const n = 5 + Math.floor(rnd() * 4), lebar = 1.2 + rnd() * 1.4
+    const bola = Array.from({ length: n }, (_, q) => {
+      const m = new THREE.Mesh(geo), u = q / (n - 1) - 0.5, s = (0.32 + rnd() * 0.22) * (1 - Math.abs(u) * 0.8) * (lebar / 1.8)
+      m.position.set(u * lebar + (rnd() - 0.5) * 0.15, s * 0.35 + (1 - Math.abs(u) * 2) * 0.12, (rnd() - 0.5) * 0.35)
+      m.scale.set(s * 1.25, s * 0.8, s); return m
+    })
+    const g = gabung(bola, mAwan); g.castShadow = false; g.receiveShadow = false
+    const kabut = Array.from({ length: 2 }, (_, q) => { const sp = new THREE.Sprite(mSamar); sp.scale.set(lebar * 1.5, lebar * 0.75, 1); sp.position.set((q - 0.5) * lebar * 0.5, 0.05, 0.25); return sp })
+    const c = grup(g, ...kabut)
+    const lajur = i % 3 // 0: jauh di belakang, 1: dekat di belakang jalur, 2: di depan (lebih rendah/tinggi dari gagak)
+    const z = lajur === 0 ? -5 - rnd() * 3 : lajur === 1 ? -1.4 - rnd() * 1.2 : 0.9 + rnd() * 0.9
+    let y = yTerbang + (rnd() - 0.5) * 2.6
+    if (lajur === 2) y = yTerbang + (i % 2 ? 1 : -1) * (0.9 + rnd() * 0.6)
+    if (lajur === 0) y += 0.8
+    c.position.set(-Lx / 2 + i * (Lx / N) + rnd() * 0.6, y, z)
+    c.userData = { x0: c.position.x, f: lajur === 0 ? 0.45 : lajur === 1 ? 0.8 : 1.1, fase: rnd() * 6 }
+    return c
+  })
+  // kubah langit: biru di atas, pucat di cakrawala (terlihat jelas saat kamera ikut naik)
+  const tLangit = kanvas(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3A86D6'); g.addColorStop(0.3, '#5FA6E4'); g.addColorStop(0.44, '#9CCBF0'); g.addColorStop(0.5, '#CFE6F5'); g.addColorStop(1, '#CFE6F5'); x.fillStyle = g; x.fillRect(0, 0, w, h) })
+  const langit = new THREE.Mesh(new THREE.SphereGeometry(60, 24, 16), new THREE.MeshBasicMaterial({ map: tLangit, side: THREE.BackSide, fog: false, depthWrite: false }))
+  langit.position.y = 4; langit.renderOrder = -1
+  const bungkusA = (x) => ((((x + Lx / 2) % Lx) + Lx) % Lx) - Lx / 2
+  return {
+    ...dasar,
+    grup: grup(langit, dasar.grup, ...awan),
+    tick: (t, dt) => {
+      dasar.tick(t, dt)
+      const d = r.geser(t)
+      for (const c of awan) { const u = c.userData; c.position.x = bungkusA(u.x0 - d * u.f - t * 0.06); c.scale.setScalar(1 + sin(t * 0.3 + u.fase) * 0.04) }
+    },
+  }
 }
 
 /* ======================= MERPATI (merpati batu) =======================
@@ -332,6 +418,18 @@ export const ikutTerbang = (ikut = 0.82) => ({
     ctx.cam.lookAt(ctx.lihat0.x, ctx.lihat0.y + dy, ctx.lihat0.z)
   },
 })
+
+// kamera gagak: ikut naik bersama burung dan makin mendatar saat tinggi, supaya latarnya langit dan awan
+const ikutGagak = {
+  siap: (ctx) => { ctx.cam0 = ctx.cam.position.clone(); ctx.lihat0 = ctx.mid.clone(); ctx.model.userData.fokus?.getWorldPosition(_vF); ctx.fy0 = _vF.y },
+  gerak: (t, ctx) => {
+    const f = ctx.model.userData.fokus
+    if (!f || !ctx.cam0) return
+    const dy = f.getWorldPosition(_vF).y - ctx.fy0, datar = halus(dy / 3.5) * (ctx.cam0.y - ctx.lihat0.y) * 0.8
+    ctx.cam.position.set(ctx.cam0.x, ctx.cam0.y + dy * 0.95 - datar, ctx.cam0.z)
+    ctx.cam.lookAt(ctx.lihat0.x, ctx.lihat0.y + dy * 0.95, ctx.lihat0.z)
+  },
+}
 
 /* ======================= telaga: berjalan di darat lalu berenang (soang, bebek) =======================
    Panggung `telaga` menaruh pulau-pulau berumput selebar T.Ld di antara air sepanjang T.Lp (satuan panggung).
@@ -648,7 +746,7 @@ function bronto() {
 
 export const RESEP_LAIN5 = {
   ayam: resepLaju(ayam, 'peternakan', { kec: kecAyam, vmaks: 0.26, periode: 10, D: 0.94, kamera: 'serong', jarak: 1.0 }),
-  'burung gagak': resepLaju(gagak, 'taman', { kec: kecGagak, vmaks: 0.2, periode: 12, D: 0.92, rumputTaman: true, kamera: 'serong', jarak: 1.0 }),
+  'burung gagak': resepLaju(gagak, 'taman', { kec: kecGagak, vmaks: 0.2, periode: GG.periode, D: 0.92, rumputTaman: true, kamera: 'serong', jarak: 1.0, tempatLain: awanGagak, ...ikutGagak }),
   merpati: resepLaju(merpati, 'taman', { kec: kecMerpati, vmaks: 0.16, periode: MP.periode, D: 0.7, kamera: 'serong', jarak: 1.0, ...ikutTerbang() }),
   soang: R(() => soang(TELAGA_SOANG), 'telaga', { geser: (t) => TELAGA_SOANG.v * t, telaga: TELAGA_SOANG, kamera: 'serong', jarak: 1.05 }),
   bebek: R(() => bebek(TELAGA_BEBEK), 'telaga', { geser: (t) => TELAGA_BEBEK.v * t, telaga: TELAGA_BEBEK, kamera: 'serong', jarak: 1.05 }),
@@ -658,4 +756,4 @@ export const RESEP_LAIN5 = {
 }
 
 // pembantu burung dipakai ulang oleh hewanBurung.js (burung kicau, anak ayam, merak, angsa)
-export { rakit, posBadan, keLokal, kepakSayap, leherAuto, leherB, campur2, campurF, jalanBurung, pakai, LIPAT, bahanBulu, mengkilap, R, resepLaju, selaput, sayapB, ekorB, terbangMerpati }
+export { rakit, posBadan, keLokal, kepakSayap, leherAuto, leherB, campur2, campurF, jalanBurung, pakai, LIPAT, bahanBulu, mengkilap, R, resepLaju, selaput, sayapB, ekorB, terbangMerpati, terbangGagak }
