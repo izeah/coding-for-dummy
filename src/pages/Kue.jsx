@@ -1,6 +1,6 @@
 import { motion, useAnimationFrame, useMotionValue, useTransform } from 'framer-motion'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Burst, GameShell, SHAKE, SPARK, idle, pick, preload, say, sfx, shuffle, teks } from '../ui.jsx'
+import { Burst, GameShell, SHAKE, SPARK, idle, pick, preload, say, sfx, shuffle, teks, usePasLayar } from '../ui.jsx'
 import { sleep } from './Robot.jsx'
 import { tumpukan } from '../kata/util.js'
 import { BAHAN, KUE, LEVEL, N_JENIS, N_TAKAR, inti, warnaAdonan, warnaMatang } from './kueData.js'
@@ -939,7 +939,7 @@ function Tile({ label, glow, shake, dim, wide, onClick, children }) {
       initial={shake ? { opacity: 1, scale: 1 } : false}
       animate={shake ? SHAKE : glow ? { opacity: 1, scale: [1, 1.1, 1] } : { opacity: dim ? 0.5 : 1, scale: 1 }}
       transition={glow && !shake ? { repeat: Infinity, duration: 1 } : { duration: 0.45 }}
-      className={`grid ${wide ? 'w-[clamp(120px,36vw,170px)]' : 'w-[clamp(58px,16.4vw,96px)]'} cursor-pointer select-none justify-items-center gap-0.5 rounded-2xl p-1 pb-1.5 ${glow ? 'bg-[var(--mf-sun)] ring-4 ring-[var(--mf-sun)]/60' : 'bg-[var(--mf-cream)]'}`}
+      className={`grid ${wide ? 'w-[clamp(120px,36vw,170px)]' : 'w-[clamp(52px,15.4vw,96px)] pendek:[&>svg]:aspect-auto pendek:[&>svg]:h-[clamp(34px,10vw,64px)]'} cursor-pointer select-none justify-items-center gap-0.5 rounded-2xl p-1 pb-1.5 ${glow ? 'bg-[var(--mf-sun)] ring-4 ring-[var(--mf-sun)]/60' : 'bg-[var(--mf-cream)]'}`}
       style={{ boxShadow: '0 4px 0 rgba(3,5,18,.35)' }}
     >
       {children}
@@ -952,6 +952,7 @@ const others = (all, keep, n) => shuffle(all.filter((x) => x !== keep)).slice(0,
 
 function Kue({ round, onWin, bebas }) {
   const [r] = useState(() => buatResep(round, bebas))
+  const [root, dapurRef, rak] = usePasLayar(110, 340) // dapur setinggi sisa layar, supaya rak bahan tetap terlihat
   const shape = r.shape
   const coklat = !!r.need.coklat
   const [phase, setPhase] = useState(bebas ? 'hias' : 'bahan') // bahan → aduk → loyang → oven → panggang → hias → done
@@ -1123,13 +1124,13 @@ function Kue({ round, onWin, bebas }) {
   ]
 
   return (
-    <div className="grid gap-4 md:gap-5">
-      <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-2 px-3 pb-4 pt-5 text-center sm:px-6">
-        <span className="mf-kicker">{bebas ? 'ketuk krim dan hiasannya, tanpa salah' : `resep ${r.nama} · ikuti langkah 1, 2, 3…`}</span>
-        <h1 className="font-display text-[clamp(22px,4.6vw,34px)] font-bold leading-tight">{title}</h1>
+    <div ref={root} className="grid gap-2.5 lega:gap-5">
+      <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-1.5 px-3 pb-2 pt-2 text-center sm:px-6 sm:pb-3 sm:pt-3 lega:gap-2 lega:pb-4 lega:pt-5">
+        <span className="mf-kicker pendek:hidden">{bebas ? 'ketuk krim dan hiasannya, tanpa salah' : `resep ${r.nama} · ikuti langkah 1, 2, 3…`}</span>
+        <h1 className="font-display text-[clamp(20px,4.6vw,30px)] font-bold leading-tight lega:text-[clamp(22px,4.6vw,34px)]">{title}</h1>
 
         {!bebas && (
-          <ol className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Kartu resep">
+          <ol className="flex flex-wrap items-center justify-center gap-1.5 pendek:gap-1 pendek:[&>li>svg]:size-6 pendek:[&>li]:py-0 pendek:[&>li]:pr-1.5" aria-label="Kartu resep">
             {chips.map(({ id, no, name, n, got, art }) => (
               <li key={id} aria-label={`${no ? `langkah ${no}, ` : ''}${n > 1 ? `${n} ` : ''}${name}`} className={`relative flex items-center gap-1 rounded-2xl border-2 py-1 pl-1 pr-2 ${got >= n ? 'border-transparent bg-[var(--mf-mint)]' : id === nextIng && phase === 'bahan' ? 'border-[var(--mf-sun)] bg-[var(--mf-cream)]' : 'border-dashed border-[var(--mf-ink)]/35 bg-[var(--mf-cream)]'}`}>
                 {no && <span aria-hidden="true" className="absolute -left-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[var(--mf-ink)] font-display text-[11px] font-bold leading-none text-[var(--mf-cream)]">{no}</span>}
@@ -1143,22 +1144,24 @@ function Kue({ round, onWin, bebas }) {
         )}
 
         {/* dapur */}
+        {/* tinggi dapur diatur usePasLayar; kanvas 3D di dalamnya mengikuti tinggi dapur (cqh) */}
         <div
-          className="relative grid w-full max-w-[520px] place-items-center overflow-hidden rounded-3xl px-3 py-3"
+          ref={dapurRef}
+          className="relative grid w-full max-w-[520px] place-items-center overflow-hidden rounded-3xl px-3 py-3 [container-type:size]"
           onPointerDown={() => poke(300)}
           onPointerMove={(e) => (e.buttons || e.pointerType === 'touch') && poke(300)}
-          style={{ touchAction: phase === 'aduk' ? 'none' : undefined, backgroundColor: '#FFE9C7', backgroundImage: 'linear-gradient(rgba(255,107,87,.1) 2px, transparent 2px), linear-gradient(90deg, rgba(255,107,87,.1) 2px, transparent 2px)', backgroundSize: '36px 36px', minHeight: 'clamp(220px,56vw,300px)' }}
+          style={{ touchAction: phase === 'aduk' ? 'none' : undefined, backgroundColor: '#FFE9C7', backgroundImage: 'linear-gradient(rgba(255,107,87,.1) 2px, transparent 2px), linear-gradient(90deg, rgba(255,107,87,.1) 2px, transparent 2px)', backgroundSize: '36px 36px' }}
         >
           <motion.div key={scene} className="w-[clamp(190px,50vw,270px)]" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} role="img" aria-label={{ mangkuk: 'Mangkuk adonan', dapur: phase === 'loyang' ? 'Adonan dituang ke loyang' : 'Loyang masuk oven', kue: 'Kue' }[scene]}>
             {scene === 'mangkuk' && (
-              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
+              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[calc(100cqh+24px)]">
                 <Suspense fallback={bowl2D}>
                   <Adonan3D items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} onAduk={poke} warna={r.warna.mentah} className="absolute inset-0" fallback={bowl2D} />
                 </Suspense>
               </div>
             )}
             {scene === 'dapur' && (
-              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
+              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[calc(100cqh+24px)]">
                 <Suspense fallback={dapur2D}>
                   <Panggang3D shape={shape} coklat={coklat} warna={r.warna} tahap={tahap} className="absolute inset-0" fallback={dapur2D} />
                 </Suspense>
@@ -1170,14 +1173,14 @@ function Kue({ round, onWin, bebas }) {
               </div>
             )}
             {scene === 'kue' && (
-              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
+              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[calc(100cqh+24px)]">
                 <Suspense fallback={<Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />}>
                   <Kue3D shape={shape} coklat={coklat} warna={bebas ? null : r.warna} krim={krim && KRIM[krim][0]} tops={tops} panas={!bebas} className="absolute inset-0" fallback={<Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />} />
                 </Suspense>
               </div>
             )}
           </motion.div>
-          <motion.div key={beat} className="absolute bottom-1 left-1 w-[clamp(60px,16vw,92px)]" style={{ aspectRatio: '120 / 138' }} animate={done ? { y: [0, -14, 0, -10, 0] } : { scale: [1, 1.1, 1] }} transition={{ duration: 0.5 }}>
+          <motion.div key={beat} className="absolute bottom-1 left-1 w-[min(clamp(60px,16vw,92px),34cqh)]" style={{ aspectRatio: '120 / 138' }} animate={done ? { y: [0, -14, 0, -10, 0] } : { scale: [1, 1.1, 1] }} transition={{ duration: 0.5 }}>
             <Koki happy={done || beat > 0} />
           </motion.div>
           {phase === 'aduk' && (
@@ -1190,9 +1193,9 @@ function Kue({ round, onWin, bebas }) {
       </div>
 
       {/* rak: isinya berganti sesuai langkah */}
-      <div className="relative z-10 grid justify-items-center gap-2">
+      <div ref={rak} className="relative z-10 grid justify-items-center gap-2">
         {phase === 'bahan' && (
-          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-4">
+          <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 sm:gap-4">
             {opts.shelf.map((k) => (
               <Tile key={tk(k)} label={ING[k]} shake={shk(k)} glow={g(k === nextIng)} onClick={() => addIng(k)}>
                 <Ing k={k} className="pointer-events-none aspect-square w-full" />
@@ -1206,7 +1209,7 @@ function Kue({ round, onWin, bebas }) {
           </Tile>
         )}
         {phase === 'loyang' && !pan && (
-          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-4">
+          <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 sm:gap-4">
             {opts.pans.map((s) => (
               <Tile key={tk(s)} label={`Loyang ${s}`} shake={shk(s)} glow={g(s === r.shape)} onClick={() => pickPan(s)}>
                 <PanIcon shape={s} className="pointer-events-none aspect-square w-full" />
@@ -1221,19 +1224,22 @@ function Kue({ round, onWin, bebas }) {
         )}
         {phase === 'hias' && (
           <>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-4">
+            {/* HP: krim dan hiasan mengalir dalam satu kelompok (hemat satu baris rak); layar lebih besar: dua baris seperti biasa */}
+            <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 sm:contents">
+            <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 max-sm:contents sm:gap-4">
               {opts.krims.map((k) => (
                 <Tile key={tk(k)} label="Krim" shake={shk(k)} glow={g(!krim && k === r.krim)} dim={!bebas && !!krim && krim !== k} onClick={() => pickKrim(k)}>
                   <KrimIcon k={k} className="pointer-events-none aspect-square w-full" />
                 </Tile>
               ))}
             </div>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-4">
+            <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 max-sm:contents sm:gap-4">
               {opts.tops.map((t) => (
                 <Tile key={tk(t)} label={TOP[t]} shake={shk(t)} glow={g(!!krim && t === r.top)} onClick={() => addTop(t)}>
                   <Top t={t} className="pointer-events-none aspect-square w-full p-1" />
                 </Tile>
               ))}
+            </div>
             </div>
             {bebas && (
               <div className="flex justify-center gap-3">

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export const POP = [0.34, 1.56, 0.64, 1]
 const COLORS = ['var(--mf-sun)', 'var(--mf-mint)', 'var(--mf-coral)', 'var(--mf-ungu)']
@@ -400,9 +400,9 @@ export function Burst({ fire, items, count = 12, radius = 150 }) {
 }
 
 /* Bintang progres kuis */
-export function Stars({ score, goal = 5 }) {
+export function Stars({ score, goal = 5, className = '' }) {
   return (
-    <div className="flex gap-2" aria-label={`${score} dari ${goal} bintang`}>
+    <div className={`flex gap-2 ${className}`} aria-label={`${score} dari ${goal} bintang`}>
       {Array.from({ length: goal }, (_, k) => (
         <motion.span
           key={k}
@@ -462,21 +462,21 @@ export function GameShell({ eyebrow, modes, note, goal = 5 }) {
   useEffect(() => { if (score) sfx('bintang') }, [score]) // bintang baru muncul
 
   return (
-    <div className="mf-wrap max-w-[860px] py-5 md:py-12">
-      <header className="relative grid justify-items-center gap-3 text-center md:gap-4">
-        <div className="flex w-full items-center justify-between max-md:mb-1 md:contents">
-          <a className="mf-btn mf-btn--sm mf-btn--dashed md:absolute md:left-0 md:top-0" href="#/main">← keluar</a>
-          <MusicButton className="md:absolute md:right-0 md:top-0" />
-        </div>
-        <span className="mf-eyebrow mb-0">{eyebrow}</span>
-        <div className="mf-tabs" role="tablist" aria-label="Pilih permainan">
+    <div className="mf-wrap max-w-[860px] pb-5 pt-2 sm:pt-3 lega:py-12">
+      {/* Layar pendek/sempit (HP, tablet rebah, laptop): kepala dirapatkan jadi 1-2 baris (keluar, bintang, tab) supaya area main
+          langsung terlihat tanpa gulir. Judul usia pindah ke kartu "Buat ayah & bunda"; tombol musik sudah ada di navigasi atas. */}
+      <header className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-center lega:grid lega:justify-items-center lega:gap-4">
+        <a className="mf-btn mf-btn--sm mf-btn--dashed order-1 lega:absolute lega:left-0 lega:top-0" href="#/main">← keluar</a>
+        <MusicButton className="hidden lega:absolute lega:right-0 lega:top-0 lega:inline-grid" />
+        <span className="mf-eyebrow mb-0 sr-only lega:not-sr-only lega:order-none">{eyebrow}</span>
+        <div className="mf-tabs order-3 basis-full gap-2 sm:order-2 sm:basis-auto lega:order-none ringkas:[&>[role=tab]]:px-4 ringkas:[&>[role=tab]]:py-2 ringkas:[&>[role=tab]]:text-[15px]" role="tablist" aria-label="Pilih permainan">
           {modes.map(([m, label]) => (
             <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => mode !== m && restart(m)}>
               {label}
             </button>
           ))}
         </div>
-        <Stars score={score} goal={goal} />
+        <Stars score={score} goal={goal} className="order-2 gap-1 sm:order-3 lega:order-none lega:gap-2 ringkas:[&_svg]:size-[22px] sm:ringkas:[&_svg]:size-7" />
       </header>
 
       <AnimatePresence mode="wait">
@@ -488,7 +488,7 @@ export function GameShell({ eyebrow, modes, note, goal = 5 }) {
         ) : (
           <motion.div
             key={`${mode}-${score}`}
-            className="mt-5 md:mt-8"
+            className="mt-3 lega:mt-8"
             initial={{ opacity: 0, x: 60 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -60 }}
@@ -500,11 +500,37 @@ export function GameShell({ eyebrow, modes, note, goal = 5 }) {
       </AnimatePresence>
 
       <Reveal className="mf-card mx-auto mt-14 grid max-w-xl gap-2">
-        <span className="mf-eyebrow mb-0">Buat ayah & bunda</span>
+        <span className="mf-eyebrow mb-0">Buat ayah & bunda<span className="lega:hidden"> · {eyebrow}</span></span>
         <p className="mf-text">{note}</p>
       </Reveal>
     </div>
   )
+}
+
+/* Area main pas satu layar: tinggi elemen `isi` (kanvas/papan/kamar mandi) diatur = tinggi layar dikurangi semua yang ada
+   di atasnya dan bagian lain di dalam `root` sampai bawah elemen `batas` (rak alat/bahan; tanpa batas = seluruh root),
+   dibatasi [min, max]. Jadi rak/baki langsung terlihat tanpa gulir di HP dan tablet rebah; catatan di bawah rak boleh
+   turun ke bawah lipatan. Dihitung ulang saat ukuran layar atau isi halaman berubah. */
+export function usePasLayar(min = 160, max = 480) {
+  const root = useRef(null), isi = useRef(null), batas = useRef(null)
+  useLayoutEffect(() => {
+    const ukur = () => {
+      const r = root.current, s = isi.current
+      if (!r || !s) return
+      let atas = 0 // jarak dari atas dokumen; offsetTop mengabaikan transform animasi masuk halaman
+      for (let e = r; e; e = e.offsetParent) atas += e.offsetTop
+      const lain = (batas.current ?? r).getBoundingClientRect().bottom - r.getBoundingClientRect().top - s.offsetHeight
+      const h = Math.round(Math.min(max, Math.max(min, innerHeight - atas - lain - 10)))
+      if (Math.abs(s.offsetHeight - h) > 1) s.style.height = `${h}px`
+    }
+    ukur()
+    const ro = new ResizeObserver(ukur)
+    ro.observe(document.body)
+    addEventListener('resize', ukur)
+    document.fonts?.ready.then(ukur)
+    return () => { ro.disconnect(); removeEventListener('resize', ukur) }
+  }, [min, max])
+  return [root, isi, batas]
 }
 
 /* Muncul saat discroll ke layar */

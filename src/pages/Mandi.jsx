@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useIsPresent } from 'framer-motion'
 import { useEffect, useId, useRef, useState } from 'react'
 import { tumpukan } from '../kata/util.js'
-import { Burst, GameShell, SHAKE, SPARK, pick, preload, say, sfx, shuffle } from '../ui.jsx'
+import { Burst, GameShell, SHAKE, SPARK, pick, preload, say, sfx, shuffle, usePasLayar } from '../ui.jsx'
 import { LANGKAH, URUTAN, boleh } from './mandiData.js'
 
 const INK = '#1B2346'
@@ -646,19 +646,20 @@ const SCENE = { backgroundColor: '#D8F1FF', backgroundImage: 'linear-gradient(rg
    list = urutan yang ditampilkan (mode Susun: langkah yang sudah dipilih anak, sisanya nomor) */
 function Steps({ list, step, doing, susun }) {
   const small = list.length > 5 // 6-7 langkah: lingkaran sedikit lebih kecil supaya tetap muat di HP
+  // HP + 5 langkah atau lebih: daftar mendatar di atas Bito, supaya kamar mandi + rak alat muat satu layar
   return (
-    <ol className={`flex flex-col items-center justify-between py-1 ${small ? 'gap-1' : 'gap-1.5'}`} aria-label={`${list.length} langkah`}>
+    <ol className={`flex flex-col items-center justify-between py-1 ${small ? 'gap-1 max-[359px]:gap-0.5' : 'gap-1.5'} ${list.length > 4 ? 'max-sm:flex-row max-sm:justify-center max-sm:py-0 max-sm:pt-1.5' : ''}`} aria-label={`${list.length} langkah`}>
       {list.map((tool, i) => {
         const ok = i < step, now = i === step && !ok
         return (
           <li key={i} aria-label={`${i + 1}. ${ok || !susun ? TOOLS[tool].name : 'langkah'}: ${ok ? 'sudah' : 'belum'}`}>
             <motion.span
-              className={`relative grid place-items-center rounded-full border-2 ${small ? 'size-10 sm:size-11' : 'size-11 sm:size-12'} ${ok ? 'border-transparent bg-[var(--mf-mint)]' : now ? 'border-dashed border-[var(--mf-ink)] bg-[var(--mf-sun)]/60' : 'border-dashed border-[var(--mf-ink)]/30'}`}
+              className={`relative grid place-items-center rounded-full border-2 ${small ? 'size-[34px] min-[360px]:size-10 sm:size-11' : 'size-10 min-[360px]:size-11 sm:size-12'} ${ok ? 'border-transparent bg-[var(--mf-mint)]' : now ? 'border-dashed border-[var(--mf-ink)] bg-[var(--mf-sun)]/60' : 'border-dashed border-[var(--mf-ink)]/30'}`}
               animate={ok ? { scale: [0.6, 1.2, 1] } : now && doing ? { scale: [1, 1.12, 1] } : { scale: 1 }}
               transition={now && doing ? { repeat: Infinity, duration: 0.8 } : { duration: 0.4 }}
             >
               {ok || !susun
-                ? <Tool tool={tool} className={`${small ? 'size-7 sm:size-8' : 'size-8 sm:size-9'} ${ok || now ? '' : 'opacity-40'}`} />
+                ? <Tool tool={tool} className={`${small ? 'size-6 min-[360px]:size-7 sm:size-8' : 'size-7 min-[360px]:size-8 sm:size-9'} ${ok || now ? '' : 'opacity-40'}`} />
                 : <b className="font-display text-lg text-[var(--mf-ink)]/70">{i + 1}</b>}
               {ok && (
                 <motion.span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[#2FBF71] text-[12px] font-bold leading-none text-white ring-2 ring-white" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}>✓</motion.span>
@@ -685,6 +686,7 @@ function ambil(round) {
 
 function Mandi({ round, onWin, susun }) {
   const [{ seq, decoy, acc, deck }] = useState(() => ambil(round))
+  const [root, kamar, rak] = usePasLayar(190, 440) // kamar mandi setinggi sisa layar, supaya rak alat tetap terlihat
   const [tray] = useState(() => {
     const all = decoy ? [...seq] : seq
     if (decoy) all.splice(Math.floor(Math.random() * (seq.length + 1)), 0, decoy)
@@ -774,22 +776,22 @@ function Mandi({ round, onWin, susun }) {
   const list = susun ? [...used, ...seq.filter((t) => !used.includes(t))] : seq
 
   return (
-    <div className="grid gap-4 md:gap-5">
-      <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-2 px-3 pb-4 pt-5 text-center sm:px-6">
-        <span className="mf-kicker">{susun ? 'pilih alat yang dipakai duluan' : 'ketuk alatnya, atau geser ke Bito'}</span>
-        <h1 className="font-display text-[clamp(22px,4.6vw,34px)] font-bold leading-tight">
+    <div ref={root} className="grid gap-2.5 lega:gap-5">
+      <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-1.5 px-3 pb-3 pt-3 text-center sm:px-6 lega:gap-2 lega:pb-4 lega:pt-5">
+        <span className="mf-kicker pendek:hidden">{susun ? 'pilih alat yang dipakai duluan' : 'ketuk alatnya, atau geser ke Bito'}</span>
+        <h1 className="font-display text-[clamp(20px,4.6vw,30px)] font-bold leading-tight lega:text-[clamp(22px,4.6vw,34px)]">
           {susun ? <>Apa yang dipakai <span className="mf-hl">duluan</span>?</> : <>Ayo <span className="mf-hl">mandikan</span> Bito!</>}
         </h1>
 
         {/* kamar mandi: langkah di sisi kiri (ikon + centang), Bito di kanan; selesai = Bito bersih berkilau, melompat senang */}
-        <div className="grid w-full max-w-[560px] grid-cols-[auto_1fr] items-stretch gap-2 sm:gap-3">
+        {/* tinggi baris ini diatur usePasLayar; min-h-min menjaga daftar langkah tidak terpotong. Bito mengecil mengikuti tinggi (cqh). */}
+        <div ref={kamar} className={`grid min-h-min w-full max-w-[560px] grid-cols-[auto_1fr] items-stretch gap-2 sm:gap-3 ${list.length > 4 ? 'max-sm:grid-cols-1 max-sm:grid-rows-[auto_minmax(0,1fr)]' : ''}`}>
           <Steps list={list} step={step} doing={!!act} susun={susun} />
-          <div data-bito className="relative grid place-items-center overflow-hidden rounded-3xl py-3" style={SCENE}>
+          <div data-bito className="relative grid place-items-center overflow-hidden rounded-3xl py-3 [container-type:size]" style={SCENE}>
             <motion.div
               key={done ? 'bersih' : wrong ? `w${wrong.t}` : 'ok'}
               data-bito
-              className="w-full max-w-[320px]"
-              style={{ aspectRatio: '148 / 176' }}
+              style={{ width: 'min(100cqw, 320px, 100cqh * 148 / 176)', aspectRatio: '148 / 176' }}
               initial={false}
               animate={done ? { y: [0, -18, 0, -10, 0], scale: [1, 1.05, 0.98, 1.02, 1] } : wrong && susun ? { rotate: [0, -7, 7, -5, 5, 0] } : { y: 0 }}
               transition={{ duration: done ? 1.1 : 0.6, delay: done ? 0.2 : 0 }}
@@ -816,7 +818,7 @@ function Mandi({ round, onWin, susun }) {
       </div>
 
       {/* alat-alat: hanya yang dipakai ronde ini (+ satu pengecoh di level 4-5) */}
-      <div className="relative z-10 mx-auto flex max-w-[640px] flex-wrap justify-center gap-1.5 sm:gap-3">
+      <div ref={rak} className="relative z-10 mx-auto flex max-w-[760px] flex-wrap justify-center gap-1.5 sm:gap-3">
         {tray.map((tool) => {
           const isUsed = used.includes(tool) || (tool === decoy && gone)
           const busy = act?.tool === tool
@@ -840,10 +842,10 @@ function Mandi({ round, onWin, susun }) {
               initial={shaken ? { opacity: 1, scale: 1 } : false}
               animate={shaken ? SHAKE : glow ? { opacity: 1, scale: [1, 1.1, 1] } : { opacity: isUsed ? 0.3 : busy ? 0.35 : !susun && tool !== next ? 0.6 : 1, scale: 1 }}
               transition={glow && !shaken ? { repeat: Infinity, duration: 1 } : { duration: 0.45 }}
-              className={`grid w-[clamp(64px,17vw,92px)] touch-none select-none justify-items-center gap-0.5 rounded-2xl p-1 pb-1.5 ${glow ? 'bg-[var(--mf-sun)] ring-4 ring-[var(--mf-sun)]/60' : 'bg-[var(--mf-cream)]'} ${isUsed || busy ? '' : 'cursor-grab active:cursor-grabbing'}`}
+              className={`grid w-[clamp(64px,17vw,80px)] touch-none lega:w-[clamp(64px,17vw,92px)] select-none justify-items-center gap-0.5 rounded-2xl p-1 pb-1.5 ${glow ? 'bg-[var(--mf-sun)] ring-4 ring-[var(--mf-sun)]/60' : 'bg-[var(--mf-cream)]'} ${isUsed || busy ? '' : 'cursor-grab active:cursor-grabbing'}`}
               style={{ boxShadow: '0 4px 0 rgba(3,5,18,.35)' }}
             >
-              <Tool tool={tool} className="pointer-events-none aspect-square w-full" />
+              <Tool tool={tool} className="pointer-events-none aspect-square w-full pendek:aspect-auto pendek:h-[clamp(38px,11vw,64px)]" />
               <span className="pointer-events-none whitespace-nowrap font-display text-[11.5px] font-bold leading-none text-[var(--mf-ink)] sm:text-[14px]">{used.includes(tool) ? '✓' : tool === decoy && gone ? '✗' : TOOLS[tool].name}</span>
             </motion.button>
           )

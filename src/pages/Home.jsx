@@ -337,7 +337,7 @@ function Peta() {
               <b>{i + 1}</b>
               <div>
                 <strong>{title}</strong>
-                <span>{text} <a className="font-bold underline underline-offset-2" href={href}>Main sekarang →</a></span>
+                <span>{text} <a className="-my-3 inline-flex min-h-11 items-center align-middle font-bold underline underline-offset-2" href={href}>Main sekarang →</a>{/* area ketuk 44px tanpa menambah tinggi baris */}</span>
                 <img className="mt-3 aspect-[400/660] w-[min(240px,70%)] rounded-[20px] border-4 border-ink object-cover min-[901px]:hidden" src={img} alt={`Cuplikan permainan ${title}`} loading="lazy" />
               </div>
             </li>

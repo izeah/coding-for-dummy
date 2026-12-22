@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { tumpukan } from '../kata/util.js'
-import { Bito, Burst, GameShell, SPARK, pick, say, sfx } from '../ui.jsx'
+import { Bito, Burst, GameShell, SPARK, pick, say, sfx, usePasLayar } from '../ui.jsx'
 import { FIGS, engselKaki, kotak, layout } from './tangramData.js'
 import HEWAN from './tangramHewan.js'
 import Latar from './tangramScene.jsx'
@@ -389,6 +389,7 @@ function HidupUmum({ fig, mode }) {
 }
 
 function Susun({ round, onWin, mode }) {
+  const [root, papan, kertas] = usePasLayar(300, 720) // papan (termasuk baki kepingan) setinggi sisa layar
   const [{ fig, L, KK, PO }] = useState(() => {
     const fig = pilih(mode, round)
     const L = layout(fig)
@@ -490,11 +491,11 @@ function Susun({ round, onWin, mode }) {
   const hintSlot = hint < 0 || slotOf[hint] >= 0 ? -1 : free(hint) ? hint : L.ps.findIndex((_, j) => free(j))
 
   return (
-    <div className="grid gap-3 md:gap-4">
-      <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-1 px-3 pb-4 pt-5 text-center sm:px-6">
-        <span className="mf-kicker">geser potongannya ke bayangan</span>
-        <div className="flex items-center justify-center gap-3">
-          <h1 className="font-display text-[clamp(22px,4.6vw,34px)] font-bold leading-tight">
+    <div ref={root} className="grid gap-2.5 lega:gap-4">
+      <div ref={kertas} className="mf-paper mf-paper--tilt relative grid justify-items-center gap-1 px-3 pb-3 pt-2 text-center sm:px-6 lega:pb-4 lega:pt-5">
+        <span className="mf-kicker pendek:hidden">geser potongannya ke bayangan</span>
+        <div className="flex items-center justify-center gap-3 ringkas:[&_svg]:w-10">
+          <h1 className="font-display text-[clamp(20px,4.6vw,30px)] font-bold leading-tight lega:text-[clamp(22px,4.6vw,34px)]">
             {done ? <><span className="mf-hl">{fig.nama}</span>!</> : mode === 'hewan' ? <>Hewan apa <span className="mf-hl">ini</span>?</> : <>Benda apa <span className="mf-hl">ini</span>?</>}
           </h1>
           <motion.span className="block" animate={done ? { y: [0, -16, 0, -10, 0], rotate: [0, -8, 8, 0] } : { y: 0 }} transition={{ duration: 0.9 }}>
@@ -502,8 +503,10 @@ function Susun({ round, onWin, mode }) {
           </motion.span>
         </div>
 
-        {/* lebar dibatasi supaya kotaknya selalu pas 100:142; area sentuh di atas SVG berupa div (touch-action tidak berlaku di elemen SVG) */}
-        <div className="relative mx-auto w-full" style={{ maxWidth: 'calc(min(74dvh, 720px) * 100 / 142)', aspectRatio: `${W} / ${H}` }}>
+        {/* tinggi wadah diatur usePasLayar; papan selebar yang muat di wadah dengan rasio pas 100:142 (cqw/cqh), jadi baki kepingan
+            di bagian bawah papan langsung terlihat. Area sentuh di atas SVG berupa div (touch-action tidak berlaku di elemen SVG) */}
+        <div ref={papan} className="w-full [container-type:size]">
+        <div className="relative mx-auto" style={{ width: `min(100cqw, 100cqh * ${W} / ${H})`, aspectRatio: `${W} / ${H}` }}>
           <svg
             ref={svg}
             viewBox={`0 0 ${W} ${H}`}
@@ -613,6 +616,7 @@ function Susun({ round, onWin, mode }) {
             )
           })}
           <Burst fire={done ? 1 : 0} count={14} radius={170} />
+        </div>
         </div>
       </div>
       <p className="text-center" aria-live="polite">

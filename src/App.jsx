@@ -52,7 +52,7 @@ function Nav({ route }) {
         <ul className="mf-nav-links flex max-[379px]:gap-0">
           {LINKS.map(([to, label]) => (
             <li key={to}>
-              <a className="px-1.5 py-2.5 min-[380px]:px-2.5 sm:px-3" href={`#${to}`} aria-current={(to === '/main' ? GAME_ROUTES.includes(route) || route.startsWith('/kata') : route.startsWith(to)) ? 'page' : undefined}>{label}</a>
+              <a className="min-w-11 justify-center px-1.5 py-2.5 min-[380px]:px-2.5 sm:px-3" href={`#${to}`} aria-current={(to === '/main' ? GAME_ROUTES.includes(route) || route.startsWith('/kata') : route.startsWith(to)) ? 'page' : undefined}>{label}</a>
             </li>
           ))}
         </ul>
