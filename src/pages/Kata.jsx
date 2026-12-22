@@ -258,7 +258,8 @@ function Kenalan({ kat }) {
           →
         </motion.button>
       </div>
-      <p className="text-center"><span className="mf-note text-[20px]">kata ke-{deck.pos + 1} dari {kat.items.length} · ketuk gambar biar besar</span></p>
+      {/* boleh turun baris: di HP teks satu baris ini lebih lebar dari layar dan ikut melebarkan kartu di atasnya */}
+      <p className="text-center"><span className="mf-note max-w-[92%] text-[20px] leading-tight" style={{ whiteSpace: 'normal' }}>kata ke-{deck.pos + 1} dari {kat.items.length} · ketuk gambar biar besar</span></p>
 
       <Popup
         buka={besar}

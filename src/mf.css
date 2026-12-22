@@ -486,7 +486,7 @@ a.mf-card:active,button.mf-card:active,.mf-card.is-interactive:active{transform:
 .mf-nav-in{display:flex;align-items:center;gap:16px;height:62px}
 .mf-brand{display:flex;align-items:center;gap:8px;flex:0 0 auto;font:700 20px var(--mf-display);text-decoration:none}
 .mf-nav-links{display:none;gap:4px;list-style:none;margin:0 0 0 auto;padding:0}
-.mf-nav-links a{display:block;padding:8px 12px;border-radius:10px;font:600 15px var(--mf-display);opacity:.8}
+.mf-nav-links a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;font:600 15px var(--mf-display);opacity:.8}
 .mf-nav-links a:hover,.mf-nav-links a[aria-current="page"]{opacity:1;background:rgba(255,243,214,.08)}
 .mf-nav-in > .mf-btn{margin-left:auto}
 @media (min-width:901px){.mf-nav-links{display:flex}.mf-nav-links ~ .mf-btn{margin-left:0}}

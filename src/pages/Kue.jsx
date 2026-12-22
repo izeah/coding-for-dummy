@@ -388,7 +388,7 @@ const BARU = {
       <rect x="30" y="30" width="40" height="62" rx="8" fill="#F4F7FB" stroke="#DCE3F5" strokeWidth="3" />
       <rect x="28" y="20" width="44" height="14" rx="5" fill="#FF6B57" />
       <rect x="32" y="50" width="36" height="38" rx="4" fill="#7A4A2A" />
-      {[[40, 60, '#C98A4B'], [52, 66, '#3A2A1C'], [60, 58, '#D9B26A'], [44, 76, '#8A4A22'], [58, 78, '#C98A4B']].map(([x, y, c]) => <circle key={x + y} cx={x} cy={y} r="3" fill={c} />)}
+      {[[40, 60, '#C98A4B'], [52, 66, '#3A2A1C'], [60, 58, '#D9B26A'], [44, 76, '#8A4A22'], [58, 78, '#C98A4B']].map(([x, y, c]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="3" fill={c} />)}
     </>
   ),
   tape: (
