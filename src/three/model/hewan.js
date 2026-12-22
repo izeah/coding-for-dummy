@@ -1,5 +1,8 @@
 import { RESEP_MAMALIA } from './hewanMamalia.js'
 import { RESEP_LAIN } from './hewanLain.js'
+import { RESEP_MAMALIA3 } from './hewanMamalia3.js'
+import { RESEP_BURUNG } from './hewanBurung.js'
+import { RESEP_IKAN } from './hewanIkan.js'
 import { THREE, bahan, unik, kotak, tabung, bola, kerucut, donat, kapsul, putar, tebal, pipa, grup, di, poros, kanvas, TAU } from './alat.js'
 
 /* Resep 3D hewan Kenal kata, dibangun dengan kode (paket Quaternius belum bisa diunduh). Tiap hewan punya kerangka
@@ -517,6 +520,6 @@ Object.assign(RESEP, {
 })
 
 // Revisi Desember 2026: 39 hewan dibuat ulang mengikuti bentuk dan gerak hewan aslinya (hewanMamalia.js, hewanLain.js)
-Object.assign(RESEP, RESEP_MAMALIA, RESEP_LAIN)
+Object.assign(RESEP, RESEP_MAMALIA, RESEP_LAIN, RESEP_MAMALIA3, RESEP_BURUNG, RESEP_IKAN) // 22 Des: tiga file terakhir menimpa resep sebelumnya
 
 export function resep(item) { return RESEP[item.nama] ?? null }
