@@ -234,8 +234,12 @@ function gagak(jarak) {
    Badan gemuk abu-abu kebiruan, kepala kecil abu tua, leher berkilau hijau-ungu, dua garis hitam melintang di
    sayap, ujung ekor bergaris hitam, mata jingga, paruh gelap dengan cere putih di pangkalnya, kaki merah.
    Gerak: berjalan sambil kepala mengangguk maju-mundur (khas merpati), mematuk remah, mengibaskan sayap, lalu
-   "berdekut": tembolok menggembung, membungkuk, ekor mengembang, sambil berputar. */
-const kecMerpati = (c) => jendela(c, 0.2, 0.5, 3.4, 3.7) + jendela(c, 6.6, 6.9, 8.6, 8.9)
+   "berdekut": tembolok menggembung, membungkuk, ekor mengembang, sambil berputar. Lalu terbang dari tanah ke udara:
+   berjongkok, mengepak kuat (sayap bertepuk di atas punggung), lepas landas condong naik dengan kaki terselip, berputar
+   satu lingkaran di udara sambil miring ke dalam belokan, meluncur turun, mengerem dengan badan tegak dan kaki
+   dijulurkan, lalu mendarat dan melipat sayap. Kamera ikut naik (ikutTerbang). */
+// kecepatan maju: dua kali berjalan, lalu melesat saat terbang naik, melambat saat berputar, meluncur turun
+const kecMerpati = (c) => jendela(c, 0.2, 0.5, 3.4, 3.7) + jendela(c, 6.6, 6.9, 8.6, 8.9) + jendela(c, 11.7, 12.4, 14.0, 15.6) * 4 + jendela(c, 16.6, 17.2, 18.2, 18.9) * 2.2
 function merpati(jarak, kec) {
   const mBadan = bahanTitik({ peta: teksBulu([7, 5]), kasar: 0.75 })
   const mLeher = mengkilap('#FFFFFF', '#7AFFC0', { titik: true, peta: teksBulu([3, 3]), kasar: 0.5 })
@@ -262,31 +266,72 @@ function merpati(jarak, kec) {
   })
   const jalan = jalanBurung(0.21, { L: 0.09, angkat: 0.035, oleng: 0.025 })
   const B = [0.13, 0.36]
+  r.g.userData.fokus = r.semua // kamera mengikuti titik ini saat merpati terbang (ikutTerbang)
+  r.semua.rotation.order = 'YZX'
+  const Fselip = [-0.075, -0.075, -1.25, 1.0], Fmaju = [0.075, -0.15, 0.75, -0.2] // kaki terselip saat terbang, dijulurkan saat mendarat
   return hidup(r.g, (t) => {
-    const c = t % 11, v = kec(c), fase = (jarak(t) * 0.6) / 0.09
-    const j = jalan(fase, v)
+    const c = t % MP.periode, v = kec(c), fase = (jarak(t) * 0.6) / 0.09
+    const j = jalan(fase, Math.min(v, 1))
+    // --- terbang: jongkok, lepas landas, naik, berputar, meluncur turun, mengerem, mendarat ---
+    const tb = terbangMerpati(c)
+    const darat = 1 - tb.w
     let patuk = 0
     for (const a of [4.0, 4.45, 4.9]) patuk += jendela(c, a, a + 0.1, a + 0.18, a + 0.32)
     const dekut = jendela(c, 9.1, 9.4, 10.5, 10.8), denyut = dekut * Math.max(0, sin((c - 9.1) * 7))
     const tunduk = jendela(c, 3.85, 4.0, 5.1, 5.3)
-    const rz = 0.02 - tunduk * 0.15 - dekut * 0.12 - denyut * 0.08
-    posBadan(r, j.bob, rz, j.oleng)
-    r.semua.rotation.y = dekut * sin((c - 9.1) * 2.2) * 0.7 // berputar sambil berdekut
-    const H0 = [B[0] + 0.06 + j.kepalaX * 1.5, B[1] + 0.09 - dekut * 0.03 - denyut * 0.02]
-    const H = campur2(H0, keLokal([0.24, 0.04], rz, r.P, j.bob), patuk)
+    const bob = j.bob * darat - tb.jongkok * 0.035
+    const rz = 0.02 - tunduk * 0.15 - dekut * 0.12 - denyut * 0.08 - tb.jongkok * 0.14 + tb.angguk
+    posBadan(r, bob, rz, j.oleng * darat)
+    r.semua.position.set(tb.x, tb.alt, tb.z)
+    r.semua.rotation.set(tb.miring, dekut * sin((c - 9.1) * 2.2) * 0.7 + tb.arah, 0) // berputar sambil berdekut / berbelok di udara
+    const H0 = [B[0] + 0.06 + j.kepalaX * 1.5 * darat + tb.w * 0.025, B[1] + 0.09 - dekut * 0.03 - denyut * 0.02 - tb.w * 0.035 + tb.jongkok * 0.01]
+    const H = campur2(H0, keLokal([0.24, 0.04], rz, r.P, bob), patuk)
     leherAuto(r.lh, B, H)
     r.kepala.position.set(H[0], H[1], 0)
-    r.kepala.rotation.z = -patuk * 0.9 - denyut * 0.3
-    r.kepala.rotation.y = sin(t * 0.9) * 0.2 * (1 - dekut)
+    r.kepala.rotation.z = -patuk * 0.9 - denyut * 0.3 - tb.angguk * 0.8
+    r.kepala.rotation.y = sin(t * 0.9) * 0.2 * (1 - dekut) * darat
     r.paruhBawah.rotation.z = -patuk * 0.3
     tembolok.scale.set(0.9 + dekut * 0.35, 1 + dekut * 0.4 + denyut * 0.15, 1.15 + dekut * 0.5)
-    pakai(r.kaki, j.F, 0.21, j.bob)
+    const F = j.F.map((f) => campurF(campurF(f, Fselip, tb.selip), Fmaju, tb.rem))
+    pakai(r.kaki, F, 0.21, bob)
     const kepak = jendela(c, 5.5, 5.62, 6.0, 6.15)
-    kepakSayap(r.sayap, kepak, campur(LIPAT - dekut * 0.12, -0.1 + sin(c * 30) * 0.7, kepak))
-    r.ekor.atur(dekut + kepak * 0.5)
-    r.ekor.p.rotation.z = 0.05 + dekut * 0.3 + sin(t * 1.7) * 0.02
+    const angkatDarat = campur(LIPAT - dekut * 0.12, -0.1 + sin(c * 30) * 0.7, kepak)
+    kepakSayap(r.sayap, Math.max(kepak, tb.w), campur(angkatDarat, tb.angkat, tb.w), campur(0.12, tb.sapu, tb.w))
+    r.ekor.atur(dekut + kepak * 0.5 + tb.w * 0.5 + tb.rem * 0.5)
+    r.ekor.p.rotation.z = 0.05 + dekut * 0.3 + sin(t * 1.7) * 0.02 * darat - tb.w * 0.08 - tb.rem * 0.35
   })
 }
+// tahap terbang merpati (detik dalam siklus): sesudah perilaku di tanah (0-11 dtk)
+const MP = { periode: 20, Htinggi: 0.95, jari2: 0.26 }
+function terbangMerpati(c) {
+  const w = jendela(c, 11.3, 11.6, 18.95, 19.5) // sayap terbuka
+  const jongkok = jendela(c, 11.05, 11.45, 11.6, 11.75)
+  let alt = 0, angguk = 0, x = 0, z = 0, arah = 0, miring = 0
+  if (c > 11.6 && c < 14.2) { const s = (c - 11.6) / 2.6; alt = MP.Htinggi * (1 - (1 - s) ** 2.2); angguk = 0.5 * (1 - s) + 0.12 } // lepas landas curam, lalu mendatar
+  else if (c >= 14.2 && c < 16.8) { // berputar satu lingkaran sambil miring ke dalam belokan
+    const s = (c - 14.2) / 2.6, a = TAU * halus(s)
+    alt = MP.Htinggi + sin(s * PI) * 0.06; x = MP.jari2 * sin(a); z = -MP.jari2 * (1 - cos(a)); arah = a; miring = -0.6 * sin(s * PI); angguk = 0.12 - sin(s * PI) * 0.05
+  } else if (c >= 16.8 && c < 19.1) { const s = (c - 16.8) / 2.3; alt = MP.Htinggi * (1 - halus(s)); angguk = -0.12 * (1 - halus((s - 0.7) / 0.2)) }
+  const rem = jendela(c, 18.45, 18.75, 19.0, 19.3) // badan tegak, sayap mengerem, kaki dijulurkan
+  angguk += rem * 0.75
+  const selip = w * halus(alt / 0.05) * (1 - rem)
+  const amp = jendela(c, 11.45, 11.6, 13.6, 14.3) * 1.05 + jendela(c, 14.2, 14.5, 16.4, 16.9) * 0.45 * (0.55 + 0.45 * sin(c * 2.4)) + rem * 0.95 + jongkok * 0.25
+  const angkat = -0.2 + sin(c * 5 * TAU) * amp // kepakan penuh: sayap bertepuk di atas punggung
+  const sapu = 0.12 - rem * 0.5 + jendela(c, 16.9, 17.3, 18.3, 18.5) * 0.15 // saat mengerem sayap disapu ke depan
+  return { w, jongkok, alt, angguk, x, z, arah, miring, selip, rem, angkat, sapu }
+}
+// kamera ikut naik-turun bersama burung (resep: siap + gerak); model menyimpan titiknya di userData.fokus
+const _vF = new THREE.Vector3()
+export const ikutTerbang = (ikut = 0.82) => ({
+  siap: (ctx) => { ctx.cam0 = ctx.cam.position.clone(); ctx.lihat0 = ctx.mid.clone(); ctx.model.userData.fokus?.getWorldPosition(_vF); ctx.fy0 = _vF.y },
+  gerak: (t, ctx) => {
+    const f = ctx.model.userData.fokus
+    if (!f || !ctx.cam0) return
+    const dy = (f.getWorldPosition(_vF).y - ctx.fy0) * ikut
+    ctx.cam.position.set(ctx.cam0.x, ctx.cam0.y + dy, ctx.cam0.z)
+    ctx.cam.lookAt(ctx.lihat0.x, ctx.lihat0.y + dy, ctx.lihat0.z)
+  },
+})
 
 /* ======================= telaga: berjalan di darat lalu berenang (soang, bebek) =======================
    Panggung `telaga` menaruh pulau-pulau berumput selebar T.Ld di antara air sepanjang T.Lp (satuan panggung).
@@ -604,10 +649,13 @@ function bronto() {
 export const RESEP_LAIN5 = {
   ayam: resepLaju(ayam, 'peternakan', { kec: kecAyam, vmaks: 0.26, periode: 10, D: 0.94, kamera: 'serong', jarak: 1.0 }),
   'burung gagak': resepLaju(gagak, 'taman', { kec: kecGagak, vmaks: 0.2, periode: 12, D: 0.92, rumputTaman: true, kamera: 'serong', jarak: 1.0 }),
-  merpati: resepLaju(merpati, 'taman', { kec: kecMerpati, vmaks: 0.16, periode: 11, D: 0.7, kamera: 'serong', jarak: 1.0 }),
+  merpati: resepLaju(merpati, 'taman', { kec: kecMerpati, vmaks: 0.16, periode: MP.periode, D: 0.7, kamera: 'serong', jarak: 1.0, ...ikutTerbang() }),
   soang: R(() => soang(TELAGA_SOANG), 'telaga', { geser: (t) => TELAGA_SOANG.v * t, telaga: TELAGA_SOANG, kamera: 'serong', jarak: 1.05 }),
   bebek: R(() => bebek(TELAGA_BEBEK), 'telaga', { geser: (t) => TELAGA_BEBEK.v * t, telaga: TELAGA_BEBEK, kamera: 'serong', jarak: 1.05 }),
   flamingo: resepLaju(flamingo, 'laguna', { kec: kecFlamingo, vmaks: 0.16, periode: 16, D: 1.8, tinggiAir: 0.1, kamera: 'serong', jarak: 1.0 }),
   'burung beo': R(beo, 'tropis', { putar: -1.0, tebalDahan: 0.07, tinggiDahan: 0.83, kamera: 'serong', jarak: 0.95 }),
   brontosaurus: R(bronto, 'purba', { geser: (t) => BR.v * t * (2 / BR.D), kamera: 'serong', jarak: 0.95 }),
 }
+
+// pembantu burung dipakai ulang oleh hewanBurung.js (burung kicau, anak ayam, merak, angsa)
+export { rakit, posBadan, keLokal, kepakSayap, leherAuto, leherB, campur2, campurF, jalanBurung, pakai, LIPAT, bahanBulu, mengkilap, R, resepLaju, selaput, sayapB, ekorB, terbangMerpati }

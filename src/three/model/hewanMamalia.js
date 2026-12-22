@@ -141,7 +141,19 @@ function berkaki4(r, o) {
   o.tambah?.(ctx)
   const off = POLA[pola] ?? pola
   let fase = 0, kec = 0
-  const yTubuh = 0
+  // kaki yang sedikit terlalu pendek untuk tinggi pinggulnya tidak sampai ke tanah di ujung langkah: telapak melayang dan
+  // terseret (selip). Badan diturunkan secukupnya supaya target telapak terjangkau (98,5% panjang kaki) di seluruh fase menapak.
+  let turun = 0
+  if (gaya.turun !== false) for (const L of kaki) {
+    const lc = L.c || 0, psi = L.c ? (L.psi0 ?? 0) : 0
+    const dy = L.hip[1] + bob - (L.tinggi + lc * cos(psi)), capai = 0.985 * (L.a + L.b)
+    for (const u of [-0.5, 0.5]) {
+      const dx = (L.dx ?? 0) + u * langkah - lc * sin(psi)
+      turun = Math.max(turun, dy - Math.sqrt(Math.max(0, capai * capai - dx * dx)))
+    }
+  }
+  const yTubuh = -turun
+  akar.userData.turun = turun
   const atur = (t, dt) => {
     const k = akar.scale.x || 1
     const target = o.kecepatan ? o.kecepatan(t) : r.laju
@@ -149,7 +161,8 @@ function berkaki4(r, o) {
     r.kecepatan = kec
     const gerakan = Math.min(1, kec / (r.laju || 1)) // 0 = diam, 1 = berjalan penuh
     // tapak: irama tetap dan langkah mengecil sebanding kecepatan, sehingga telapak yang menapak bergeser tepat secepat tanah
-    // (laju/k * duty / langkah siklus per detik). Tanpa tapak (19 hewan pertama) rumus lama dipakai apa adanya.
+    // (laju/k * duty / langkah siklus per detik). Semua hewan memakai tapak sejak Des 22; rumus lama (tanpa tapak) membuat
+    // telapak yang menapak bergeser v/duty² (2-9x kecepatan tanah) dan hanya disisakan untuk resep lama yang belum disetel.
     fase = (fase + (tapak ? (dt * ((r.laju || 1) / k) * duty) / langkah * (gerakan > 0.002 ? 1 : 0) : (dt * (kec / k)) / (duty * langkah))) % 1
     const lb = lambung ? lambung(fase) : [0, 0] // lompatan: tubuh melambung dan menukik
     // tekan (badan direndahkan, mis. kucing mengendap) dan miring (badan condong, mis. kanguru tegak) boleh berupa fungsi waktu
@@ -161,6 +174,7 @@ function berkaki4(r, o) {
     kaki.forEach((L, i) => {
       const f = (fase + off[i]) % 1
       const j = jejak(f, duty, langkah * gerakan, angkat * gerakan)
+      L._j = j // dipakai uji selip telapak
       const gx = L.hip[0] + (L.dx ?? 0) + j.x
       const fold = L.c ? -(L.depan ? lipat[0] : lipat[1]) * j.ayun * gerakan + (L.psi0 ?? 0) : 0
       const Fx = gx, Fy = j.y + L.tinggi
@@ -181,6 +195,7 @@ function berkaki4(r, o) {
     o.gerak?.(t, dt, { ...ctx, fase, kec, gerakan })
   }
   akar.userData.tick = atur
+  akar.userData.kaki = kaki; akar.userData.kepala = kepala // dipakai uji selip dan lembar kontak kepala
   atur(0, 0)
   return akar
 }
@@ -322,15 +337,17 @@ function badak(r) {
       [0.25, 0.76, 0.4, 0.3, 0.33], [0.45, 0.74, 0.32, 0.26, 0.28], [0.6, 0.68, 0.25, 0.21, 0.22], [0.72, 0.62, 0.2, 0.18, 0.18], [0.78, 0.6, 0.1, 0.08]],
     kepala: {
       pivot: [0.66, 0.63, 0],
-      potongan: [[-0.04, 0.03, 0.15, 0.16, 0.15], [0.08, 0.02, 0.17, 0.17, 0.16], [0.22, -0.04, 0.155, 0.15, 0.14], [0.36, -0.12, 0.13, 0.13, 0.12], [0.48, -0.19, 0.12, 0.11, 0.11, 3], [0.56, -0.23, 0.115, 0.095, 0.095, 3.2], [0.61, -0.26, 0.09, 0.07, 0.06, 3], [0.635, -0.27, 0.03, 0.03]],
+      // badak hitam: kepala ~1/4 panjang tubuh, dahi cekung di antara dua cula, cula depan tepat di atas lubang hidung
+      potongan: [[-0.04, 0.03, 0.15, 0.16, 0.15], [0.08, 0.02, 0.165, 0.165, 0.16], [0.2, -0.03, 0.15, 0.15, 0.14], [0.31, -0.09, 0.13, 0.135, 0.12], [0.4, -0.14, 0.115, 0.12, 0.1, 3], [0.46, -0.17, 0.1, 0.1, 0.085, 3], [0.5, -0.19, 0.075, 0.075, 0.06, 2.6], [0.52, -0.2, 0.03, 0.03]],
       tambah: (kg) => {
-        kg.add(tanduk([[0.47, -0.08, 0], [0.5, 0.06, 0], [0.48, 0.2, 0], [0.42, 0.32, 0]], 0.07, mCula, { pipih: 0.85 }))
-        kg.add(tanduk([[0.32, -0.0, 0], [0.33, 0.08, 0], [0.31, 0.15, 0]], 0.05, mCula, { pipih: 0.85 }))
-        kg.add(...duaMata(0.018, 0.24, -0.02, 0.145, { kelopak: '#6E6A64', serong: 0.9 }))
-        kg.add(...lubangHidung(0.018, 0.62, -0.2, 0.045))
+        kg.add(tanduk([[0.42, -0.06, 0], [0.45, 0.07, 0], [0.43, 0.2, 0], [0.37, 0.31, 0]], 0.07, mCula, { pipih: 0.85 }))
+        kg.add(tanduk([[0.27, 0.03, 0], [0.28, 0.11, 0], [0.26, 0.18, 0]], 0.05, mCula, { pipih: 0.85 }))
+        kg.add(...duaMata(0.017, 0.2, -0.03, 0.138, { kelopak: '#6E6A64', serong: 0.9 }))
+        kg.add(...lubangHidung(0.017, 0.5, -0.17, 0.045))
+        kg.add(kerucut(0.045, 0.085, kulit('#7E7A74'), [0.51, -0.215, 0], [0, 0, -PI / 2 - 0.6], 14)) // bibir atas lancip (mengait)
         for (const s of [1, -1]) { const t = telinga({ panjang: 0.15, lebar: 0.05, tebal: 0.012, m, mDalam: kulit('#5E5A56'), runcing: 1.6 }); t.position.set(-0.02, 0.14, s * 0.1); t.rotation.set(s * 0.5, 0, -0.35); kg.add(t) }
         // garis mulut
-        kg.add(kotak(0.12, 0.008, 0.2, kulit('#4A4642'), [0.56, -0.3, 0], [0, 0, -0.35], 0.004))
+        for (const s of [1, -1]) { const b = bola(0.06, kulit('#4A4642'), [0.43, -0.215, s * 0.072], [1, 0.08, 0.2]); b.rotation.z = -0.45; kg.add(b) }
       },
     },
     ekor: { pivot: [-0.98, 0.82, 0], ayun: 0.35, buat: () => grup(tanduk([[0, 0, 0], [-0.05, -0.12, 0], [-0.07, -0.28, 0]], 0.025, m), bola(0.035, kulit('#3A3632'), [-0.07, -0.3, 0], [0.6, 1.4, 0.6])) },
@@ -338,7 +355,7 @@ function badak(r) {
       depan: { hip: [0.3, 0.6, 0.24], a: 0.27, b: 0.26, ra: 0.15, rb: 0.12, rk: 0.11, kaki: () => kakiTiang(0.105, mKaki, '#4A4640', 3) },
       belakang: { hip: [-0.62, 0.64, 0.25], a: 0.3, b: 0.27, ra: 0.18, rb: 0.12, rk: 0.11, kaki: () => kakiTiang(0.105, mKaki, '#4A4640', 3) },
     },
-    gaya: { pola: 'jalan', duty: 0.68, langkah: 0.42, angkat: 0.08, bob: 0.012, angguk: 0.04, oleng: 0.025, angguk0: -0.05 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.68, langkah: 0.357, angkat: 0.08, bob: 0.012, angguk: 0.04, oleng: 0.025, angguk0: -0.05 },
   })
 }
 
@@ -373,7 +390,7 @@ function unta(r) {
       depan: { hip: [0.34, 1.16, 0.17], a: 0.44, b: 0.36, c: 0.24, ra: 0.11, rb: 0.065, rc: 0.045, rk: 0.05, dx: 0.04, kaki: () => ({ g: grup(bola(0.08, kulit('#4A3A2A', 0.9), [0.03, -0.035, 0], [1.25, 0.45, 1.05])), tinggi: 0.07 }) },
       belakang: { hip: [-0.56, 1.18, 0.18], a: 0.42, b: 0.4, c: 0.24, ra: 0.14, rb: 0.06, rc: 0.045, rk: 0.05, kaki: () => ({ g: grup(bola(0.075, kulit('#4A3A2A', 0.9), [0.03, -0.035, 0], [1.25, 0.45, 1.05])), tinggi: 0.07 }) },
     },
-    gaya: { pola: 'pace', duty: 0.6, langkah: 0.62, angkat: 0.12, bob: 0.02, angguk: 0.06, oleng: 0.05, lipat: [1.1, 0.6] },
+    gaya: { tapak: true, pola: 'pace', duty: 0.6, langkah: 0.508, angkat: 0.12, bob: 0.02, angguk: 0.06, oleng: 0.05, lipat: [1.1, 0.6] },
     tambah: ({ tubuh }) => {
       // dua punuk berbulu, bulu panjang di leher bawah, lutut berbulu
       const pk = (x) => jaring(loft([[x - 0.17, 1.46, 0.02, 0.02], [x - 0.13, 1.5, 0.12, 0.07, 0.05], [x - 0.05, 1.62, 0.14, 0.12, 0.05], [x + 0.03, 1.66, 0.12, 0.1, 0.05], [x + 0.11, 1.56, 0.1, 0.06, 0.05], [x + 0.16, 1.46, 0.02, 0.02]], { segU: 24, segV: 18 }), m)
@@ -550,7 +567,7 @@ function landak(r) {
       depan: { hip: [0.18, 0.13, 0.13], a: 0.065, b: 0.06, ra: 0.035, rb: 0.028, rk: 0.024, kaki: () => telapak({ panjang: 0.06, lebar: 0.025, tebal: 0.016, m: mKaki, nCakar: 5, pCakar: 0.015 }) },
       belakang: { hip: [-0.26, 0.13, 0.13], a: 0.065, b: 0.06, ra: 0.04, rb: 0.028, rk: 0.024, kaki: () => telapak({ panjang: 0.07, lebar: 0.026, tebal: 0.016, m: mKaki, nCakar: 5, pCakar: 0.015 }) },
     },
-    gaya: { pola: 'trot', duty: 0.55, langkah: 0.1, angkat: 0.03, bob: 0.006, angguk: 0.06, oleng: 0.03 },
+    gaya: { tapak: true, pola: 'trot', duty: 0.55, langkah: 0.1, angkat: 0.03, bob: 0.006, angguk: 0.06, oleng: 0.03 },
     kecepatan: selang(r.laju, 3.5, 1.6),
     tambah: ({ tubuh, badan }) => {
       // ±700 duri: pangkal gelap ujung krem, condong ke belakang menutupi kubah punggung
@@ -586,7 +603,7 @@ function hamster(r) {
       depan: { hip: [0.14, 0.085, 0.11], a: 0.045, b: 0.04, ra: 0.03, rb: 0.022, rk: 0.018, kaki: () => telapak({ panjang: 0.045, lebar: 0.02, tebal: 0.012, m: mPink, cakar: '#F4E4DA', nCakar: 4, pCakar: 0.01 }) },
       belakang: { hip: [-0.18, 0.09, 0.12], a: 0.05, b: 0.04, ra: 0.04, rb: 0.022, rk: 0.018, kaki: () => telapak({ panjang: 0.055, lebar: 0.022, tebal: 0.012, m: mPink, cakar: '#F4E4DA', nCakar: 5, pCakar: 0.01 }) },
     },
-    gaya: { pola: 'jalan', duty: 0.6, langkah: 0.08, angkat: 0.025, bob: 0.006, angguk: 0.04, oleng: 0.05 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.6, langkah: 0.08, angkat: 0.025, bob: 0.006, angguk: 0.04, oleng: 0.05 },
     kecepatan: selang(r.laju, 3.2, 2.8),
     gerak: (t, dt, { kepala, gerakan }) => {
       // berhenti: menjejalkan makanan, kantong pipi menggembung lalu kempis lagi saat jalan
@@ -622,7 +639,7 @@ function beruang(r) {
       depan: { hip: [0.25, 0.82, 0.21], a: 0.4, b: 0.33, ra: 0.17, rb: 0.12, rk: 0.1, kaki: () => telapak({ panjang: 0.2, lebar: 0.1, tebal: 0.06, m: mKaki, cakar: '#D8D0C0', pCakar: 0.08, mundur: 0.3 }) },
       belakang: { hip: [-0.62, 0.82, 0.21], a: 0.4, b: 0.34, ra: 0.21, rb: 0.12, rk: 0.1, kaki: () => telapak({ panjang: 0.25, lebar: 0.1, tebal: 0.06, m: mKaki, cakar: '#C8C0B0', pCakar: 0.045, mundur: 0.55 }) },
     },
-    gaya: { pola: 'jalan', duty: 0.65, langkah: 0.5, angkat: 0.1, bob: 0.02, angguk: 0.05, oleng: 0.045, angguk0: -0.12 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.65, langkah: 0.425, angkat: 0.1, bob: 0.02, angguk: 0.05, oleng: 0.045, angguk0: -0.12 },
     tambah: ({ tubuh, badan }) => tubuh.add(rumbai(jumbaiDi(badan.geometry, { n: 140, u: [0.55, 0.85], v: [-0.2, 0.2], condong: [-0.8, 0.2, 0], warna: ['#5A3A22', '#6E4A2C', '#7A5434'], seed: 'punuk' }), { r: 0.035, panjang: 0.09 })),
     gerak: (t, dt, { kepala, fase }) => { kepala.rotation.y = sin(fase * TAU) * 0.13 },
   })
@@ -638,13 +655,14 @@ function babiHutan(r) {
     badan: [[-0.72, 0.62, 0.03, 0.03], [-0.7, 0.64, 0.14, 0.14, 0.16], [-0.6, 0.66, 0.2, 0.2, 0.22], [-0.4, 0.66, 0.22, 0.22, 0.25], [-0.15, 0.68, 0.23, 0.25, 0.27], [0.1, 0.72, 0.23, 0.28, 0.27], [0.28, 0.72, 0.21, 0.27, 0.26], [0.42, 0.66, 0.17, 0.22, 0.22], [0.52, 0.6, 0.14, 0.17, 0.17], [0.58, 0.56, 0.08, 0.08]],
     kepala: {
       pivot: [0.5, 0.58, 0],
-      potongan: [[-0.05, 0.04, 0.12, 0.17, 0.15], [0.08, 0.02, 0.115, 0.15, 0.13], [0.2, -0.04, 0.09, 0.11, 0.1], [0.32, -0.1, 0.07, 0.08, 0.07], [0.42, -0.15, 0.055, 0.06, 0.055], [0.48, -0.17, 0.05, 0.05, 0.05], [0.5, -0.175, 0.048, 0.046, 0.046]],
+      // kepala baji ~30% panjang tubuh: garis dahi ke moncong lurus menurun, moncong tebal berujung cakram hidung
+      potongan: [[-0.05, 0.04, 0.12, 0.17, 0.16], [0.07, 0.02, 0.115, 0.155, 0.14], [0.17, -0.03, 0.095, 0.12, 0.115], [0.27, -0.08, 0.08, 0.095, 0.09], [0.35, -0.115, 0.068, 0.075, 0.072], [0.4, -0.13, 0.062, 0.065, 0.064], [0.42, -0.135, 0.06, 0.062, 0.06]],
       tambah: (kg) => {
         // cakram moncong dengan dua lubang hidung
-        kg.add(tabung(0.05, 0.052, 0.025, kulit('#5A4A44', 0.5), [0.505, -0.175, 0], [0, 0, -PI / 2], 20))
-        kg.add(...lubangHidung(0.012, 0.52, -0.175, 0.02))
-        for (const s of [1, -1]) kg.add(tanduk([[0.36, -0.2, s * 0.05], [0.41, -0.16, s * 0.075], [0.43, -0.1, s * 0.08], [0.4, -0.06, s * 0.07]], 0.016, mGading))
-        kg.add(...duaMata(0.015, 0.17, 0.035, 0.09, { serong: 0.8 }))
+        kg.add(tabung(0.064, 0.066, 0.026, kulit('#5A4A44', 0.5), [0.428, -0.135, 0], [0, 0, -PI / 2], 20))
+        kg.add(...lubangHidung(0.014, 0.443, -0.135, 0.024))
+        for (const s of [1, -1]) kg.add(tanduk([[0.29, -0.17, s * 0.06], [0.33, -0.14, s * 0.085], [0.35, -0.09, s * 0.09], [0.33, -0.05, s * 0.08]], 0.016, mGading))
+        kg.add(...duaMata(0.015, 0.15, 0.04, 0.095, { serong: 0.8 }))
         for (const s of [1, -1]) { const t = telinga({ panjang: 0.11, lebar: 0.05, tebal: 0.012, m, mDalam: kulit('#3A2E28'), runcing: 1.4 }); t.position.set(0.0, 0.14, s * 0.08); t.rotation.set(s * 0.45, 0, -0.5); kg.add(t) }
         kg.add(rumbai(Array.from({ length: 24 }, (_, i) => ({ p: [-0.05 + i * 0.008, 0.18 - i * 0.003, ((i % 3) - 1) * 0.02], d: [-0.5, 1, 0], c: '#221C18' })), { r: 0.015, panjang: 0.07 }))
       },
@@ -654,7 +672,7 @@ function babiHutan(r) {
       depan: { hip: [0.28, 0.56, 0.12], a: 0.24, b: 0.2, c: 0.1, ra: 0.09, rb: 0.045, rc: 0.032, rk: 0.03, kaki: () => kuku(0.032, '#1E1A16', true) },
       belakang: { hip: [-0.5, 0.58, 0.12], a: 0.26, b: 0.2, c: 0.12, ra: 0.12, rb: 0.045, rc: 0.032, rk: 0.03, kaki: () => kuku(0.032, '#1E1A16', true) },
     },
-    gaya: { pola: 'trot', duty: 0.5, langkah: 0.3, angkat: 0.07, bob: 0.015, angguk: 0.03, oleng: 0.02, lipat: [1.1, 0.6] },
+    gaya: { tapak: true, pola: 'trot', duty: 0.5, langkah: 0.3, angkat: 0.07, bob: 0.015, angguk: 0.03, oleng: 0.02, lipat: [1.1, 0.6] },
     kecepatan: selang(r.laju, 4, 2.6),
     tambah: ({ tubuh, badan }) => tubuh.add(rumbai(jumbaiDi(badan.geometry, { n: 110, u: [0.3, 0.95], v: [-0.05, 0.05], condong: [-0.5, 0.6, 0], warna: ['#1E1814', '#3A2E26'], seed: 'surai', s: [0.8, 1.4] }), { r: 0.018, panjang: 0.09 })),
     gerak: (t, dt, { kepala, gerakan }) => { const d = 1 - gerakan; kepala.rotation.z += -0.45 * d + sin(t * 10) * 0.05 * d; kepala.rotation.y = sin(t * 3) * 0.12 * d }, // mendengus menggali tanah
@@ -685,7 +703,7 @@ function kelinci(r) {
       belakang: { hip: [-0.26, 0.24, 0.12], dx: 0.1, a: 0.12, b: 0.12, c: 0.15, psi0: 1.35, ra: 0.11, rb: 0.04, rc: 0.032, rk: 0.026, kaki: () => ({ g: grup(bola(0.035, m, [0.01, -0.01, 0], [1.3, 0.6, 1])), tinggi: 0.02 }) },
     },
     // lompatan: kaki belakang menolak bersamaan, tubuh melambung, kaki depan mendarat bergantian
-    gaya: { pola: [0.5, 0.56, 0, 0.02], duty: 0.3, langkah: 0.34, angkat: 0.07, bob: 0, angguk: 0.04, oleng: 0, lipat: [0.6, 0.5], lambung: (f) => { const s = (f - 0.26) / 0.32; return s > 0 && s < 1 ? [0.08 * sin(PI * s), 0.18 * sin(TAU * s) * 0.6] : [0, 0] } },
+    gaya: { tapak: true, pola: [0.5, 0.56, 0, 0.02], duty: 0.3, langkah: 0.176, angkat: 0.07, bob: 0, angguk: 0.04, oleng: 0, lipat: [0.6, 0.5], lambung: (f) => { const s = (f - 0.26) / 0.32; return s > 0 && s < 1 ? [0.08 * sin(PI * s), 0.18 * sin(TAU * s) * 0.6] : [0, 0] } },
     kecepatan: selang(r.laju, 3, 2),
     gerak: (t, dt, { kepala, gerakan }) => {
       const d = 1 - gerakan
@@ -705,12 +723,14 @@ function kerbau(r) {
     badan: [[-0.95, 0.86, 0.03, 0.03], [-0.92, 0.88, 0.2, 0.2, 0.22], [-0.8, 0.88, 0.3, 0.25, 0.3], [-0.55, 0.86, 0.36, 0.27, 0.36], [-0.25, 0.85, 0.38, 0.27, 0.38], [0.05, 0.88, 0.37, 0.29, 0.36], [0.28, 0.9, 0.32, 0.3, 0.32], [0.45, 0.84, 0.24, 0.24, 0.25], [0.56, 0.76, 0.17, 0.18, 0.19], [0.64, 0.7, 0.12, 0.12, 0.12], [0.68, 0.69, 0.05, 0.05]],
     kepala: {
       pivot: [0.6, 0.7, 0],
-      potongan: [[-0.05, 0.02, 0.14, 0.15, 0.14], [0.08, 0.0, 0.15, 0.15, 0.14], [0.2, -0.07, 0.12, 0.12, 0.11], [0.32, -0.15, 0.1, 0.1, 0.09], [0.42, -0.21, 0.1, 0.085, 0.08, 2.6], [0.48, -0.24, 0.09, 0.07, 0.06, 2.6], [0.51, -0.255, 0.05, 0.04, 0.04]],
+      // kepala kerbau: dahi lebar, moncong pendek dan lebar (tidak meruncing), cingur persegi besar di ujung
+      potongan: [[-0.05, 0.03, 0.14, 0.15, 0.14], [0.07, 0.01, 0.15, 0.15, 0.14], [0.16, -0.05, 0.13, 0.13, 0.12], [0.25, -0.115, 0.118, 0.11, 0.105, 2.4], [0.32, -0.16, 0.118, 0.1, 0.092, 2.8], [0.365, -0.19, 0.112, 0.088, 0.078, 3], [0.39, -0.205, 0.07, 0.05, 0.045]],
       tambah: (kg) => {
-        kg.add(bola(0.085, kulit('#4A4644', 0.4), [0.47, -0.24, 0], [0.6, 0.75, 1.1])) // moncong basah
-        kg.add(...lubangHidung(0.016, 0.52, -0.23, 0.04))
+        kg.add(bola(0.09, kulit('#4A4644', 0.4), [0.37, -0.195, 0], [0.55, 0.8, 1.25])) // cingur basah, lebar
+        kg.add(...lubangHidung(0.018, 0.413, -0.185, 0.048))
+        kg.add(kotak(0.06, 0.008, 0.25, kulit('#2A2828'), [0.33, -0.24, 0], [0, 0, -0.5], 0.004)) // garis mulut (ujungnya tampak di kedua sisi)
         for (const s of [1, -1]) kg.add(tanduk([[0.03, 0.12, s * 0.08], [0.0, 0.16, s * 0.27], [-0.12, 0.2, s * 0.44], [-0.3, 0.26, s * 0.5], [-0.46, 0.35, s * 0.42], [-0.52, 0.43, s * 0.3]], 0.07, mTanduk, { sisi: [1, 0, 0], pipih: 0.75, pangkat: 0.7 }))
-        kg.add(...duaMata(0.022, 0.12, 0.05, 0.12, { kelopak: '#2A2828', serong: 0.9 }))
+        kg.add(...duaMata(0.022, 0.1, 0.05, 0.122, { kelopak: '#2A2828', serong: 0.9 }))
         for (const s of [1, -1]) { const t = telinga({ panjang: 0.15, lebar: 0.06, tebal: 0.014, m, mDalam: kulit('#6A5A56'), runcing: 1.2 }); t.position.set(-0.02, 0.02, s * 0.13); t.rotation.set(s * 1.45, 0, -0.25); kg.add(t) }
       },
     },
@@ -719,7 +739,7 @@ function kerbau(r) {
       depan: { hip: [0.3, 0.78, 0.22], a: 0.34, b: 0.24, c: 0.12, ra: 0.16, rb: 0.07, rc: 0.05, rk: 0.045, kaki: () => kuku(0.05, '#2A2622', true) },
       belakang: { hip: [-0.62, 0.8, 0.23], a: 0.35, b: 0.26, c: 0.12, ra: 0.19, rb: 0.07, rc: 0.05, rk: 0.045, kaki: () => kuku(0.05, '#2A2622', true) },
     },
-    gaya: { pola: 'jalan', duty: 0.66, langkah: 0.44, angkat: 0.08, bob: 0.014, angguk: 0.04, oleng: 0.025, angguk0: -0.08 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.66, langkah: 0.374, angkat: 0.08, bob: 0.014, angguk: 0.04, oleng: 0.025, angguk0: -0.08 },
     tambah: ({ tubuh }) => tubuh.add(bola(0.1, kulit('#9A948A'), [0.66, 0.6, 0], [0.5, 0.25, 1.1])), // garis pucat di leher bawah
   })
 }
@@ -822,11 +842,12 @@ function rakun(r) {
     badan: [[-0.42, 0.36, 0.03, 0.03], [-0.4, 0.38, 0.13, 0.13, 0.13], [-0.3, 0.42, 0.19, 0.18, 0.18], [-0.15, 0.42, 0.21, 0.19, 0.19], [0.02, 0.38, 0.2, 0.18, 0.18], [0.15, 0.34, 0.17, 0.16, 0.15], [0.24, 0.31, 0.12, 0.12, 0.11], [0.3, 0.3, 0.06, 0.06]],
     kepala: {
       pivot: [0.27, 0.31, 0], m: mWajah,
-      potongan: [[-0.06, 0.01, 0.1, 0.1, 0.09], [0.03, 0.01, 0.11, 0.1, 0.09], [0.1, -0.01, 0.085, 0.075, 0.07], [0.17, -0.04, 0.045, 0.04, 0.04], [0.22, -0.055, 0.022, 0.02, 0.02], [0.235, -0.06, 0.008, 0.008]],
+      // pipi lebar berbulu, moncong runcing tapi pendek (~30% panjang kepala)
+      potongan: [[-0.06, 0.01, 0.1, 0.1, 0.09], [0.02, 0.01, 0.12, 0.105, 0.095], [0.08, 0.0, 0.105, 0.085, 0.08], [0.13, -0.02, 0.065, 0.055, 0.05], [0.17, -0.035, 0.038, 0.035, 0.032], [0.19, -0.042, 0.018, 0.018, 0.017], [0.198, -0.044, 0.006, 0.006]],
       tambah: (kg) => {
-        kg.add(bola(0.017, bahan('#121010', { kasar: 0.2 }), [0.232, -0.058, 0]))
-        kg.add(...duaMata(0.019, 0.1, 0.03, 0.072, { iris: '#0A0808', serong: 0.75 }))
-        kg.add(kumis([0.2, -0.06, 0.025], 0.08, '#E8E4DE', 3))
+        kg.add(bola(0.018, bahan('#121010', { kasar: 0.2 }), [0.192, -0.042, 0]))
+        kg.add(...duaMata(0.019, 0.085, 0.03, 0.082, { iris: '#0A0808', serong: 0.65 }))
+        kg.add(kumis([0.165, -0.045, 0.026], 0.08, '#E8E4DE', 3))
         for (const s of [1, -1]) { const t = telinga({ panjang: 0.075, lebar: 0.045, tebal: 0.01, m: kulit('#F0ECE6'), mDalam: kulit('#4A4440'), runcing: 1.1 }); t.position.set(-0.02, 0.085, s * 0.065); t.rotation.set(s * 0.45, 0, -0.25); kg.add(t) }
       },
     },
@@ -835,7 +856,7 @@ function rakun(r) {
       depan: { hip: [0.14, 0.28, 0.1], a: 0.13, b: 0.12, ra: 0.06, rb: 0.04, rk: 0.035, kaki: () => telapak({ panjang: 0.07, lebar: 0.04, tebal: 0.02, m: mKaki, cakar: '#1A1614', pCakar: 0.015 }) },
       belakang: { hip: [-0.3, 0.36, 0.11], a: 0.18, b: 0.16, ra: 0.08, rb: 0.045, rk: 0.035, kaki: () => telapak({ panjang: 0.1, lebar: 0.04, tebal: 0.02, m: mKaki, cakar: '#1A1614', pCakar: 0.015, mundur: 0.45 }) },
     },
-    gaya: { pola: 'jalan', duty: 0.62, langkah: 0.18, angkat: 0.04, bob: 0.01, angguk: 0.05, oleng: 0.045 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.62, langkah: 0.162, angkat: 0.04, bob: 0.01, angguk: 0.05, oleng: 0.045 },
     gerak: (t, dt, { kepala }) => { kepala.rotation.y = sin(t * 1.3) * 0.15 },
   })
 }
@@ -867,7 +888,7 @@ function sigung(r) {
       depan: { hip: [0.12, 0.23, 0.1], a: 0.1, b: 0.1, ra: 0.05, rb: 0.035, rk: 0.03, kaki: () => telapak({ panjang: 0.06, lebar: 0.035, tebal: 0.018, m: mEkor, cakar: '#D8D0C4', pCakar: 0.025 }) },
       belakang: { hip: [-0.26, 0.27, 0.1], a: 0.12, b: 0.11, ra: 0.07, rb: 0.035, rk: 0.03, kaki: () => telapak({ panjang: 0.08, lebar: 0.035, tebal: 0.018, m: mEkor, cakar: '#B8B0A4', pCakar: 0.015, mundur: 0.45 }) },
     },
-    gaya: { pola: 'jalan', duty: 0.62, langkah: 0.14, angkat: 0.035, bob: 0.008, angguk: 0.05, oleng: 0.06 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.62, langkah: 0.115, angkat: 0.035, bob: 0.008, angguk: 0.05, oleng: 0.06 },
   })
 }
 
@@ -894,7 +915,7 @@ function pudel(r) {
       depan: { hip: [0.18, 0.56, 0.09], a: 0.25, b: 0.21, c: 0.08, ra: 0.06, rb: 0.036, rc: 0.022, rk: 0.022, kaki: () => ({ g: grup(bola(0.032, mKulit, [0.02, -0.012, 0], [1.4, 0.6, 1])), tinggi: 0.02 }) },
       belakang: { hip: [-0.3, 0.6, 0.09], a: 0.26, b: 0.23, c: 0.1, ra: 0.08, rb: 0.036, rc: 0.022, rk: 0.022, kaki: () => ({ g: grup(bola(0.032, mKulit, [0.02, -0.012, 0], [1.4, 0.6, 1])), tinggi: 0.02 }) },
     },
-    gaya: { pola: 'trot', duty: 0.45, langkah: 0.3, angkat: 0.1, bob: 0.02, angguk: 0.03, oleng: 0.01, angguk0: 0.08, lipat: [1.3, 0.8] },
+    gaya: { tapak: true, pola: 'trot', duty: 0.45, langkah: 0.216, angkat: 0.1, bob: 0.02, angguk: 0.03, oleng: 0.01, angguk0: 0.08, lipat: [1.3, 0.8] },
     tambah: ({ tubuh, kaki }) => {
       // surai lebat menutupi dada dan bahu, dua roset di pinggul
       tubuh.add(jaring(loft([[-0.08, 0.66, 0.03, 0.03], [-0.04, 0.67, 0.16, 0.17, 0.18], [0.1, 0.7, 0.2, 0.21, 0.22], [0.24, 0.78, 0.17, 0.2, 0.2], [0.32, 0.88, 0.12, 0.13, 0.13], [0.36, 0.95, 0.04, 0.04]], { segU: 30, segV: 22 }), mPom))
@@ -931,7 +952,7 @@ function tupai(r) {
       depan: { hip: [0.1, 0.16, 0.055], a: 0.07, b: 0.065, ra: 0.03, rb: 0.02, rk: 0.016, kaki: () => telapak({ panjang: 0.04, lebar: 0.02, tebal: 0.012, m, cakar: '#2A1A14', nCakar: 4, pCakar: 0.01 }) },
       belakang: { hip: [-0.17, 0.17, 0.075], dx: 0.06, a: 0.08, b: 0.075, c: 0.085, psi0: 1.3, ra: 0.065, rb: 0.025, rc: 0.02, rk: 0.016, kaki: () => ({ g: grup(bola(0.022, m, [0.01, -0.008, 0], [1.3, 0.6, 1])), tinggi: 0.014 }) },
     },
-    gaya: { pola: [0.5, 0.54, 0, 0.03], duty: 0.3, langkah: 0.2, angkat: 0.05, bob: 0, angguk: 0.04, oleng: 0, lipat: [0.6, 0.5], lambung: (f) => { const s = (f - 0.26) / 0.32; return s > 0 && s < 1 ? [0.05 * sin(PI * s), 0.12 * sin(TAU * s)] : [0, 0] } },
+    gaya: { tapak: true, pola: [0.5, 0.54, 0, 0.03], duty: 0.3, langkah: 0.115, angkat: 0.05, bob: 0, angguk: 0.04, oleng: 0, lipat: [0.6, 0.5], lambung: (f) => { const s = (f - 0.26) / 0.32; return s > 0 && s < 1 ? [0.05 * sin(PI * s), 0.12 * sin(TAU * s)] : [0, 0] } },
     kecepatan: selang(r.laju, 2.2, 1.8),
     gerak: (t, dt, { ekor, kepala, gerakan }) => {
       const d = 1 - gerakan
@@ -966,7 +987,7 @@ function kambing(r) {
       depan: { hip: [0.18, 0.64, 0.1], a: 0.27, b: 0.22, c: 0.12, ra: 0.07, rb: 0.035, rc: 0.025, rk: 0.022, kaki: () => kuku(0.024, '#2A2420', true) },
       belakang: { hip: [-0.4, 0.66, 0.1], a: 0.28, b: 0.22, c: 0.13, ra: 0.1, rb: 0.035, rc: 0.025, rk: 0.022, kaki: () => kuku(0.024, '#2A2420', true) },
     },
-    gaya: { pola: 'jalan', duty: 0.62, langkah: 0.3, angkat: 0.07, bob: 0.012, angguk: 0.05, oleng: 0.02, lipat: [1.1, 0.6] },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.62, langkah: 0.3, angkat: 0.07, bob: 0.012, angguk: 0.05, oleng: 0.02, lipat: [1.1, 0.6] },
     kecepatan: selang(r.laju, 4, 2.6),
     gerak: (t, dt, { kepala, ekor, gerakan }) => { const d = 1 - gerakan; kepala.rotation.z += -0.8 * d + sin(t * 12) * 0.04 * d; ekor.rotation.z = 0.3 + sin(t * 8) * 0.25 }, // merumput sambil mengunyah, ekor bergoyang
   })
@@ -1003,7 +1024,7 @@ function mamut(r) {
       depan: { hip: [0.28, 1.0, 0.25], a: 0.48, b: 0.42, ra: 0.19, rb: 0.15, rk: 0.14, kaki: () => kakiTiang(0.14, m, '#3A3028', 4) },
       belakang: { hip: [-0.55, 0.98, 0.26], a: 0.46, b: 0.42, ra: 0.22, rb: 0.15, rk: 0.14, kaki: () => kakiTiang(0.14, m, '#3A3028', 4) },
     },
-    gaya: { pola: 'jalan', duty: 0.68, langkah: 0.5, angkat: 0.1, bob: 0.02, angguk: 0.04, oleng: 0.025 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.68, langkah: 0.425, angkat: 0.1, bob: 0.02, angguk: 0.04, oleng: 0.025 },
     tambah: ({ tubuh, badan }) => {
       // bulu panjang menjuntai seperti rok dari sisi dan perut
       tubuh.add(rumbai(jumbaiDi(badan.geometry, { n: 420, u: [0.08, 0.92], v: [0.18, 0.82], condong: [0, -2.2, 0], kuat: 0.5, warna: ['#5A3820', '#7A4E2C', '#4A2E18', '#8A5A34'], seed: 'mamut', s: [0.8, 1.3], tanam: 0.03 }).concat(jumbaiDi(badan.geometry, { n: 400, u: [0.1, 0.9], v: [0.25, 0.75], condong: [0, -2.5, 0], kuat: 0.4, warna: ['#6A4428', '#5A3820', '#7A4E2C'], seed: 'mamut2', s: [0.9, 1.3], tanam: 0.03 })), { r: 0.022, panjang: 0.3 }))
@@ -1088,7 +1109,7 @@ function kudaNil(r) {
       depan: { hip: [0.3, 0.38, 0.24], a: 0.18, b: 0.15, ra: 0.14, rb: 0.12, rk: 0.11, kaki: () => kakiTiang(0.11, m, '#5A4A4C', 4) },
       belakang: { hip: [-0.55, 0.4, 0.25], a: 0.2, b: 0.15, ra: 0.17, rb: 0.12, rk: 0.11, kaki: () => kakiTiang(0.11, m, '#5A4A4C', 4) },
     },
-    gaya: { pola: 'jalan', duty: 0.68, langkah: 0.3, angkat: 0.06, bob: 0.012, angguk: 0.03, oleng: 0.03 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.68, langkah: 0.255, angkat: 0.06, bob: 0.012, angguk: 0.03, oleng: 0.03 },
     kecepatan: selang(r.laju, 5, 3.6),
     gerak: (t, dt, { kepala }) => {
       // berhenti lalu menguap lebar memperlihatkan taring
@@ -1166,7 +1187,7 @@ function bison(r) {
       depan: { hip: [0.28, 0.78, 0.2], a: 0.33, b: 0.27, c: 0.12, ra: 0.15, rb: 0.07, rc: 0.05, rk: 0.045, kaki: () => kuku(0.05, '#1E1A16', true) },
       belakang: { hip: [-0.65, 0.82, 0.2], a: 0.35, b: 0.28, c: 0.14, ra: 0.17, rb: 0.065, rc: 0.045, rk: 0.042, kaki: () => kuku(0.048, '#1E1A16', true) },
     },
-    gaya: { pola: 'jalan', duty: 0.66, langkah: 0.45, angkat: 0.08, bob: 0.015, angguk: 0.05, oleng: 0.025, angguk0: -0.3 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.66, langkah: 0.405, angkat: 0.08, bob: 0.015, angguk: 0.05, oleng: 0.025, angguk0: -0.3 },
     tambah: ({ tubuh, badan, kaki }) => {
       // jubah wol di punuk, bahu dan lengan atas
       tubuh.add(rumbai(jumbaiDi(badan.geometry, { n: 520, u: [0.5, 0.97], v: [-0.42, 0.42], condong: [-0.6, -0.3, 0], kuat: 0.8, warna: ['#6E4A2A', '#5A3C22', '#7A5230', '#4E3420'], seed: 'bison', s: [0.8, 1.2], tanam: 0.03 }), { r: 0.028, panjang: 0.12 }))
@@ -1201,7 +1222,7 @@ function koala(r) {
       belakang: { hip: [-0.2, 0.22, 0.14], a: 0.13, b: 0.12, ra: 0.08, rb: 0.05, rk: 0.04, kaki: () => telapak({ panjang: 0.08, lebar: 0.05, tebal: 0.025, m: mKaki, cakar: '#2A2622', pCakar: 0.025 }) },
     },
     // memanjat: dua tangan meraih bersamaan, lalu dua kaki menyusul
-    gaya: { pola: [0.02, 0, 0.52, 0.5], duty: 0.55, langkah: 0.16, angkat: 0.05, bob: 0.015, angguk: 0.03, oleng: 0.02 },
+    gaya: { tapak: true, pola: [0.02, 0, 0.52, 0.5], duty: 0.55, langkah: 0.16, angkat: 0.05, bob: 0.015, angguk: 0.03, oleng: 0.02 },
     kecepatan: selang(r.laju, 2.6, 2.6),
     gerak: (t, dt, { kepala, gerakan }) => { kepala.rotation.y = -1.0 + sin(t * 0.8) * 0.25 * (1 - gerakan) }, // menoleh ke arah kita
   })
@@ -1263,7 +1284,7 @@ function kungkang(r) {
       depan: { hip: [0.12, 0.46, 0.15], a: 0.26, b: 0.24, ra: 0.06, rb: 0.045, rk: 0.035, kaki: cakarKait },
       belakang: { hip: [-0.24, 0.46, 0.15], a: 0.24, b: 0.22, ra: 0.07, rb: 0.045, rk: 0.035, kaki: cakarKait },
     },
-    gaya: { pola: 'jalan', duty: 0.75, langkah: 0.22, angkat: 0.06, bob: 0.01, angguk: 0.02, oleng: 0.03 },
+    gaya: { tapak: true, pola: 'jalan', duty: 0.75, langkah: 0.22, angkat: 0.06, bob: 0.01, angguk: 0.02, oleng: 0.03 },
     tambah: ({ tubuh, badan, kaki }) => {
       // bulu kusut panjang (di dunia: menjuntai ke bawah karena tubuh terbalik)
       tubuh.add(rumbai(jumbaiDi(badan.geometry, { n: 320, u: [0.05, 0.95], v: [-0.42, 0.42], condong: [-0.4, 1.2, 0], kuat: 0.8, warna: ['#8A7C64', '#7A7058', '#9A8C6E', '#6E7A58'], seed: 'kungkang', s: [0.8, 1.3], tanam: 0.02 }), { r: 0.024, panjang: 0.12 }))
@@ -1366,25 +1387,25 @@ export { berkaki4, mata, duaMata, lubangHidung, telinga, tanduk, kuku, telapak, 
   ekorLebat, eukaliptus, mDaun, kulit, jaring, resep, halus, lerp, sabana, hutanTropis, hutanGugur, taman }
 
 export const RESEP_MAMALIA = {
-  badak: resep(badak, { dunia: sabana, laju: 0.5, siap: kameraRendah({ kabut: ['#E8E0C0', 10, 38] }) }),
-  unta: resep(unta, { dunia: gurun, laju: 0.8, siap: kameraRendah({ kabut: KABUT_GURUN, naik: 0.05 }) }),
-  landak: resep(landak, { dunia: kebun(1.6), laju: 0.45, siap: kameraRendah({ kabut: ['#DDEBC8', 9, 30], naik: 0.1 }) }),
-  hamster: resep(hamster, { dunia: kandang, laju: 0.4, siap: kameraRendah({ kabut: ['#F6E6C8', 9, 30], naik: 0.12 }) }),
-  beruang: resep(beruang, { dunia: hutanCemara, laju: 0.6, siap: kameraRendah({ kabut: ['#C8D8C0', 10, 40] }) }),
-  'babi hutan': resep(babiHutan, { dunia: hutanTropis, laju: 0.9, siap: kameraRendah({ kabut: ['#A8C898', 8, 30] }) }),
-  kelinci: resep(kelinci, { dunia: kebun(1), laju: 0.9, siap: kameraRendah({ kabut: ['#DDEBC8', 9, 30], naik: 0.08 }) }),
-  kerbau: resep(kerbau, { dunia: sawah, laju: 0.5, siap: kameraRendah({ kabut: ['#D8E8C8', 10, 40] }) }),
-  rakun: resep(rakun, { dunia: hutanGugur(1.2), laju: 0.45, siap: kameraRendah({ kabut: ['#E6D8B8', 9, 32] }) }),
-  sigung: resep(sigung, { dunia: hutanGugur(1.4), laju: 0.4, siap: kameraRendah({ kabut: ['#E6D8B8', 9, 32] }) }),
-  'anjing pudel': resep(pudel, { dunia: taman, laju: 0.95, siap: kameraRendah({ kabut: ['#D8ECC8', 10, 38], naik: 0.08 }) }),
-  tupai: resep(tupai, { dunia: hutanGugur(1.8), laju: 0.9, siap: kameraRendah({ kabut: ['#E6D8B8', 9, 32], naik: 0.08 }) }),
-  kambing: resep(kambing, { dunia: bukit, laju: 0.55, siap: kameraRendah({ kabut: ['#D2E6C0', 10, 40] }) }),
-  mamut: resep(mamut, { dunia: tundra, laju: 0.5, siap: kameraRendah({ kabut: ['#EEF2F6', 9, 36] }) }),
-  'kuda nil': resep(kudaNil, { dunia: sungai, laju: 0.35, siap: kameraRendah({ kabut: ['#D8D8B8', 10, 38], naik: 0.15 }) }),
+  badak: resep(badak, { dunia: sabana, laju: 0.425, siap: kameraRendah({ kabut: ['#E8E0C0', 10, 38] }) }),
+  unta: resep(unta, { dunia: gurun, laju: 0.656, siap: kameraRendah({ kabut: KABUT_GURUN, naik: 0.05 }) }),
+  landak: resep(landak, { dunia: kebun(1.6), laju: 0.7, siap: kameraRendah({ kabut: ['#DDEBC8', 9, 30], naik: 0.1 }) }),
+  hamster: resep(hamster, { dunia: kandang, laju: 0.8, siap: kameraRendah({ kabut: ['#F6E6C8', 9, 30], naik: 0.12 }) }),
+  beruang: resep(beruang, { dunia: hutanCemara, laju: 0.51, siap: kameraRendah({ kabut: ['#C8D8C0', 10, 40] }) }),
+  'babi hutan': resep(babiHutan, { dunia: hutanTropis, laju: 1.1, siap: kameraRendah({ kabut: ['#A8C898', 8, 30] }) }),
+  kelinci: resep(kelinci, { dunia: kebun(1), laju: 1.76, siap: kameraRendah({ kabut: ['#DDEBC8', 9, 30], naik: 0.08 }) }),
+  kerbau: resep(kerbau, { dunia: sawah, laju: 0.468, siap: kameraRendah({ kabut: ['#D8E8C8', 10, 40] }) }),
+  rakun: resep(rakun, { dunia: hutanGugur(1.2), laju: 0.585, siap: kameraRendah({ kabut: ['#E6D8B8', 9, 32] }) }),
+  sigung: resep(sigung, { dunia: hutanGugur(1.4), laju: 0.574, siap: kameraRendah({ kabut: ['#E6D8B8', 9, 32] }) }),
+  'anjing pudel': resep(pudel, { dunia: taman, laju: 1.62, siap: kameraRendah({ kabut: ['#D8ECC8', 10, 38], naik: 0.08 }) }),
+  tupai: resep(tupai, { dunia: hutanGugur(1.8), laju: 1.968, siap: kameraRendah({ kabut: ['#E6D8B8', 9, 32], naik: 0.08 }) }),
+  kambing: resep(kambing, { dunia: bukit, laju: 1.0, siap: kameraRendah({ kabut: ['#D2E6C0', 10, 40] }) }),
+  mamut: resep(mamut, { dunia: tundra, laju: 0.425, siap: kameraRendah({ kabut: ['#EEF2F6', 9, 36] }) }),
+  'kuda nil': resep(kudaNil, { dunia: sungai, laju: 0.357, siap: kameraRendah({ kabut: ['#D8D8B8', 10, 38], naik: 0.15 }) }),
   'berang-berang': resep(berangBerang, { dunia: laut, laju: 0.15, siap: kameraRendah({ kabut: ['#B8D4E0', 10, 36], naik: 0.35 }) }),
-  bison: resep(bison, { dunia: prairi, laju: 0.55, siap: kameraRendah({ kabut: ['#E8DCB0', 10, 40] }) }),
-  koala: resep(koala, { dunia: hutanEukaliptus, laju: 0.12, ukuran: 4.2, siap: kameraFokus({ arah: [0.35, 0.05, 1], jarak: 1.25, kabut: ['#E6DCB8', 10, 40] }) }),
-  kungkang: resep(kungkang, { dunia: hutanHujan, laju: 0.05, ukuran: 3.2, siap: kameraFokus({ arah: [0.25, -0.12, 1], jarak: 1.3 }) }),
+  bison: resep(bison, { dunia: prairi, laju: 0.558, siap: kameraRendah({ kabut: ['#E8DCB0', 10, 40] }) }),
+  koala: resep(koala, { dunia: hutanEukaliptus, laju: 0.26, ukuran: 4.2, siap: kameraFokus({ arah: [0.35, 0.05, 1], jarak: 1.25, kabut: ['#E6DCB8', 10, 40] }) }),
+  kungkang: resep(kungkang, { dunia: hutanHujan, laju: 0.06, ukuran: 3.2, siap: kameraFokus({ arah: [0.25, -0.12, 1], jarak: 1.3 }) }),
 }
 
 // 10 mamalia revisi lanjutan (luak, bever, kucing, beruang kutub, harimau, macan tutul, singa, panda, kanguru, tikus) dan sapi

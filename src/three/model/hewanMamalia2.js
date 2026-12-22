@@ -74,6 +74,9 @@ function wajahKucing(kg, o) {
 /* ---------- kucing besar: harimau, macan tutul, singa (punggung lurus, dada dalam, perut ramping, kaki digitigrad, ekor panjang) ---------- */
 const BADAN_KB = [[-0.82, 0.8, 0.03, 0.03], [-0.79, 0.8, 0.14, 0.15, 0.16], [-0.68, 0.8, 0.19, 0.18, 0.21], [-0.45, 0.79, 0.2, 0.17, 0.2], [-0.2, 0.8, 0.2, 0.17, 0.2], [0.05, 0.83, 0.21, 0.19, 0.27], [0.27, 0.87, 0.21, 0.2, 0.3], [0.43, 0.88, 0.18, 0.2, 0.27], [0.55, 0.9, 0.14, 0.16, 0.18], [0.65, 0.96, 0.1, 0.11, 0.11], [0.7, 0.99, 0.04, 0.04]]
 const KEPALA_KB = [[-0.09, 0.0, 0.1, 0.1, 0.1], [0.0, 0.015, 0.135, 0.125, 0.115], [0.09, 0.005, 0.13, 0.11, 0.105], [0.17, -0.025, 0.1, 0.075, 0.09], [0.23, -0.045, 0.085, 0.06, 0.075], [0.275, -0.055, 0.065, 0.045, 0.055], [0.295, -0.06, 0.03, 0.03]]
+// harimau: rostrum felid pendek, moncong tinggi dan lebar dengan bantal kumis besar, mata lebih ke depan
+const KEPALA_HARIMAU = [[-0.09, 0.0, 0.1, 0.1, 0.1], [0.0, 0.015, 0.14, 0.13, 0.12], [0.08, 0.01, 0.135, 0.115, 0.11], [0.145, -0.015, 0.11, 0.085, 0.1], [0.19, -0.03, 0.095, 0.07, 0.088], [0.225, -0.04, 0.075, 0.055, 0.07], [0.245, -0.045, 0.035, 0.035]]
+const WAJAH_HARIMAU = { hidung: [0.237, -0.018, 0], rH: 0.028, bantal: [0.215, -0.06, 0.04], rB: 0.043, dagu: [0.198, -0.1, 0], rD: 0.032, mata: [0.13, 0.045, 0.088], kumisP: [0.213, -0.058, 0.055], serong: 0.38 }
 const EKOR_KB = [[0, 0], [-0.1, -0.08], [-0.2, -0.25], [-0.27, -0.45], [-0.32, -0.6], [-0.42, -0.66], [-0.5, -0.6]]
 function kucingBesar(r, o) {
   const { kx = 1, ky = 1, kw = 1, kk = 1, kwk = kw, m, mKepala = m, mKaki = m, mEkor = m, mMoncong, iris = '#C8902A', gaya, ekorK = 1 } = o
@@ -83,10 +86,10 @@ function kucingBesar(r, o) {
     badan: skala(BADAN_KB, kx, ky, kw),
     kepala: {
       pivot: [0.66 * kx, 0.97 * ky, 0], m: mKepala,
-      potongan: skala(KEPALA_KB, kk, kk, kk),
+      potongan: skala(o.kepala ?? KEPALA_KB, kk, kk, kk),
       tambah: (kg, ctx) => {
         const g = grup(); g.scale.setScalar(kk); kg.add(g)
-        wajahKucing(g, { hidung: [0.287, -0.03, 0], rH: 0.026, bantal: [0.262, -0.072, 0.036], rB: 0.04, dagu: [0.245, -0.108, 0], rD: 0.03, mata: [0.165, 0.035, 0.083], rM: 0.024, iris, mMoncong, mTel: mKepala, mTelDalam: kulit(o.telingaDalam ?? '#3A2A20'), tel: { panjang: 0.075, lebar: 0.07, tebal: 0.014, bulat: true, p: [-0.03, 0.095, 0.085] }, kumisP: [0.26, -0.07, 0.05], kumisL: 0.16, serong: 0.3 })
+        wajahKucing(g, { hidung: [0.287, -0.03, 0], rH: 0.026, bantal: [0.262, -0.072, 0.036], rB: 0.04, dagu: [0.245, -0.108, 0], rD: 0.03, mata: [0.165, 0.035, 0.083], rM: 0.024, iris, mMoncong, mTel: mKepala, mTelDalam: kulit(o.telingaDalam ?? '#3A2A20'), tel: { panjang: 0.075, lebar: 0.07, tebal: 0.014, bulat: true, p: [-0.03, 0.095, 0.085] }, kumisP: [0.26, -0.07, 0.05], kumisL: 0.16, serong: 0.3, ...o.wajah })
         o.tambahKepala?.(g, ctx)
       },
     },
@@ -107,7 +110,7 @@ function harimau(r) {
   const mKaki = bahanBulu({ dasar: '#E58232', perut: '#F4EADA', lebarPerut: 0.18, serat: 0.8, lukis: loreng('#17110D', 7, { seed: 'kakiH', panjang: [0.14, 0.22], lebar: [3, 6], dari: 0.1, sampai: 0.7 }) })
   const mEkor = bahanBulu({ dasar: '#E07624', serat: 0.6, lukis: gabung(cincin('#17110D', 10, 0.35), petak('#17110D', 0.9, 1, 0, 1, 1)) })
   return kucingBesar(r, {
-    kx: 1.08, ky: 0.95, m, mKepala, mKaki, mEkor, mMoncong: bahanBulu({ dasar: '#F8F2E8', serat: 0.5 }), iris: '#D8A030', telingaDalam: '#F2E6D6',
+    kx: 1.08, ky: 0.95, m, mKepala, mKaki, mEkor, kepala: KEPALA_HARIMAU, wajah: WAJAH_HARIMAU, mMoncong: bahanBulu({ dasar: '#F8F2E8', serat: 0.5 }), iris: '#D8A030', telingaDalam: '#F2E6D6',
     tambahKepala: (g) => { for (const s of [1, -1]) g.add(bola(0.03, kulit('#F4F0E8'), [-0.05, 0.13, s * 0.105], [0.3, 1, 1])) }, // bintik putih di balik telinga
     gaya: { pola: 'jalan', duty: 0.62, langkah: 0.5, angkat: 0.1, bob: 0.012, angguk: 0.02, oleng: 0.02, angguk0: -0.12, lipat: [1.1, 0.7], tapak: true },
     gerak: (t, dt, { kepala, fase }) => { kepala.rotation.y = sin(fase * TAU) * 0.06 },
@@ -169,8 +172,9 @@ function kucing(r) {
     badan: [[-0.27, 0.27, 0.02, 0.02], [-0.25, 0.27, 0.062, 0.065, 0.07], [-0.2, 0.265, 0.082, 0.074, 0.084], [-0.1, 0.265, 0.08, 0.068, 0.072], [0.0, 0.27, 0.082, 0.07, 0.084], [0.09, 0.28, 0.08, 0.074, 0.092], [0.15, 0.29, 0.07, 0.068, 0.078], [0.2, 0.31, 0.055, 0.054, 0.055], [0.235, 0.34, 0.044, 0.044, 0.044], [0.25, 0.355, 0.02, 0.02]],
     kepala: {
       pivot: [0.245, 0.365, 0], m: mKepala,
-      potongan: [[-0.07, 0, 0.07, 0.07, 0.065], [-0.01, 0.008, 0.085, 0.08, 0.072], [0.05, 0.002, 0.085, 0.072, 0.068], [0.1, -0.015, 0.06, 0.047, 0.054], [0.135, -0.025, 0.044, 0.032, 0.04], [0.155, -0.03, 0.03, 0.022, 0.027], [0.163, -0.032, 0.012, 0.012]],
-      tambah: (kg) => wajahKucing(kg, { hidung: [0.158, -0.017, 0], rH: 0.012, bantal: [0.146, -0.039, 0.02], rB: 0.021, dagu: [0.133, -0.062, 0], rD: 0.016, mata: [0.092, 0.02, 0.05], rM: 0.022, iris: '#9CC23A', celah: true, kelopak: '#3A2A1E', serong: 0.45, warnaHidung: '#D98A86', mMoncong: mPutih, mTel: mKepala, mTelDalam: kulit('#F0B8A8'), tel: { panjang: 0.095, lebar: 0.062, tebal: 0.009, runcing: 1.25, p: [-0.015, 0.06, 0.048], rx: 0.25, ry: -0.35, rz: -0.12 }, kumisP: [0.145, -0.038, 0.028], kumisL: 0.085, warnaKumis: '#E8E0D4' }),
+      // kepala bulat sepanjang lebarnya, moncong sangat pendek: dahi turun hampir tegak ke hidung kecil
+      potongan: [[-0.06, 0, 0.068, 0.068, 0.064], [-0.01, 0.008, 0.086, 0.082, 0.075], [0.04, 0.004, 0.086, 0.076, 0.072], [0.075, -0.01, 0.066, 0.055, 0.06], [0.098, -0.02, 0.046, 0.036, 0.045], [0.112, -0.025, 0.03, 0.024, 0.03], [0.118, -0.027, 0.012, 0.012]],
+      tambah: (kg) => wajahKucing(kg, { hidung: [0.115, -0.012, 0], rH: 0.012, bantal: [0.104, -0.034, 0.019], rB: 0.02, dagu: [0.093, -0.056, 0], rD: 0.015, mata: [0.062, 0.022, 0.056], rM: 0.022, iris: '#9CC23A', celah: true, kelopak: '#3A2A1E', serong: 0.55, warnaHidung: '#D98A86', mMoncong: mPutih, mTel: mKepala, mTelDalam: kulit('#F0B8A8'), tel: { panjang: 0.095, lebar: 0.062, tebal: 0.009, runcing: 1.25, p: [-0.015, 0.06, 0.048], rx: 0.25, ry: -0.35, rz: -0.12 }, kumisP: [0.103, -0.033, 0.028], kumisL: 0.085, warnaKumis: '#E8E0D4' }),
     },
     ekor: { pivot: [-0.26, 0.28, 0], ayun: 0.3, ayunX: 0.12, buat: () => ekorTabung(ekor, 0.02, 0.013, mEkor) },
     kaki: {
@@ -266,11 +270,12 @@ function beruangKutub(r) {
     badan: [[-0.88, 0.88, 0.03, 0.03], [-0.85, 0.9, 0.2, 0.2, 0.22], [-0.72, 0.92, 0.29, 0.27, 0.3], [-0.48, 0.92, 0.33, 0.29, 0.33], [-0.2, 0.9, 0.33, 0.28, 0.32], [0.08, 0.88, 0.31, 0.28, 0.31], [0.3, 0.87, 0.27, 0.26, 0.27], [0.48, 0.85, 0.2, 0.2, 0.21], [0.62, 0.85, 0.15, 0.15, 0.16], [0.75, 0.86, 0.12, 0.12, 0.12], [0.83, 0.87, 0.05, 0.05]],
     kepala: {
       pivot: [0.79, 0.85, 0],
-      potongan: [[-0.06, 0.01, 0.11, 0.11, 0.1], [0.05, 0.02, 0.12, 0.11, 0.1], [0.14, 0.0, 0.1, 0.085, 0.085], [0.23, -0.03, 0.075, 0.065, 0.065], [0.31, -0.05, 0.06, 0.05, 0.05], [0.35, -0.055, 0.045, 0.04, 0.04], [0.37, -0.058, 0.02, 0.02]],
+      // kepala kecil dibanding tubuh, garis dahi ke hidung lurus sedikit cembung (hidung romawi), moncong tebal tidak meruncing tajam
+      potongan: [[-0.06, 0.01, 0.1, 0.11, 0.1], [0.04, 0.02, 0.11, 0.105, 0.1], [0.12, 0.005, 0.095, 0.1, 0.09], [0.2, -0.02, 0.075, 0.09, 0.075], [0.27, -0.04, 0.062, 0.075, 0.062], [0.31, -0.05, 0.052, 0.06, 0.052], [0.33, -0.053, 0.025, 0.025]],
       tambah: (kg) => {
-        kg.add(bola(0.035, bahan('#121010', { kasar: 0.2 }), [0.36, -0.04, 0], [0.75, 0.75, 1.15])) // hidung hitam
-        kg.add(kotak(0.1, 0.008, 0.08, kulit('#2A2422'), [0.31, -0.09, 0], [0, 0, -0.25], 0.004)) // bibir hitam
-        kg.add(...duaMata(0.016, 0.13, 0.04, 0.08, { iris: '#100C0A', serong: 0.6 }))
+        kg.add(bola(0.035, bahan('#121010', { kasar: 0.2 }), [0.323, -0.035, 0], [0.75, 0.75, 1.15])) // hidung hitam
+        for (const s of [1, -1]) { const b = bola(0.045, kulit('#2A2422'), [0.27, -0.083, s * 0.043], [1, 0.1, 0.22]); b.rotation.z = -0.22; kg.add(b) } // bibir hitam di kedua sisi
+        kg.add(...duaMata(0.016, 0.11, 0.045, 0.078, { iris: '#100C0A', serong: 0.6 }))
         for (const s of [1, -1]) { const t = telinga({ panjang: 0.055, lebar: 0.055, tebal: 0.014, m, mDalam: kulit('#8A8070'), bulat: true }); t.position.set(-0.03, 0.1, s * 0.085); t.rotation.set(s * 0.6, 0, -0.3); kg.add(t) }
       },
     },
@@ -435,7 +440,7 @@ function kanguru(r) {
       depan: { hip: [0.3, 0.5, 0.06], a: 0.1, b: 0.1, ra: 0.02, rb: 0.02, rk: 0.02, kaki: () => ({ g: grup(), tinggi: 0 }) },
       belakang: { hip: [0, 0.55, 0.11], a: 0.27, b: 0.32, c: 0.26, psi0: 1.42, ra: 0.145, rb: 0.05, rc: 0.032, rk: 0.026, kaki: () => ({ g: grup(bola(0.03, mTangan, [0.025, -0.01, 0], [1.6, 0.5, 0.9])), tinggi: 0.016 }) },
     },
-    gaya: { pola: [0.5, 0.5, 0, 0.01], duty: 0.36, langkah: 0.48, angkat: 0.05, bob: 0, angguk: 0.03, oleng: 0, lipat: [0.3, 0.35], tapak: true, miring: condong,
+    gaya: { turun: false, pola: [0.5, 0.5, 0, 0.01], duty: 0.36, langkah: 0.48, angkat: 0.05, bob: 0, angguk: 0.03, oleng: 0, lipat: [0.3, 0.35], tapak: true, miring: condong,
       lambung: (f) => { const s = (f - 0.36) / 0.64; return s > 0 ? [0.13 * sin(PI * s), -0.12 * sin(TAU * s)] : [0, 0.08 * sin(PI * f / 0.36)] } },
     kecepatan: (t) => (t % siklus < lompat ? r.laju : 0),
     tambah: ({ tubuh, kaki }) => {
