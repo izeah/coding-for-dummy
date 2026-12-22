@@ -43,15 +43,16 @@ function Nav({ route }) {
   const [muted, setMuted] = useState(sound.muted)
   return (
     <div className="mf-nav">
-      <nav className="mf-wrap mf-nav-in gap-2 sm:gap-4" aria-label="Utama">
+      {/* layar 320px (iPhone SE, Galaxy S9+): jarak dirapatkan supaya tombol suara tidak terpotong */}
+      <nav className="mf-wrap mf-nav-in gap-1.5 max-[379px]:px-3 min-[380px]:gap-2 sm:gap-4" aria-label="Utama">
         <a className="mf-brand" href="#/">
           <Bito size={30} />
           <span className="max-[479px]:hidden">coding for dummy</span>
         </a>
-        <ul className="mf-nav-links flex">
+        <ul className="mf-nav-links flex max-[379px]:gap-0">
           {LINKS.map(([to, label]) => (
             <li key={to}>
-              <a className="px-2.5 py-2.5 sm:px-3" href={`#${to}`} aria-current={(to === '/main' ? GAME_ROUTES.includes(route) || route.startsWith('/kata') : route.startsWith(to)) ? 'page' : undefined}>{label}</a>
+              <a className="min-w-11 justify-center px-1.5 py-2.5 min-[380px]:px-2.5 sm:px-3" href={`#${to}`} aria-current={(to === '/main' ? GAME_ROUTES.includes(route) || route.startsWith('/kata') : route.startsWith(to)) ? 'page' : undefined}>{label}</a>
             </li>
           ))}
         </ul>

@@ -12,7 +12,8 @@ import { extrude, outline } from './Kue3D.jsx'
    4. matang    : lampu padam, bintang "ting" muncul di atas oven
    Semua gerak dihitung dari satu garis waktu T (detik). Tiap tahap punya rentang di garis waktu; T berjalan sampai
    ujung tahap yang sedang aktif lalu menunggu, jadi gerakan selalu nyambung walau tahapnya berganti cepat.
-   Props: shape, coklat, tahap ('tuang' | 'siap' | 'panggang' | 'matang'),
+   Props: shape, coklat, warna (opsional { mentah, kulit, sisi } dari warnaMatang di kueData.js; menggantikan coklat),
+   tahap ('tuang' | 'siap' | 'panggang' | 'matang'),
    waktu (opsional: kunci garis waktu di detik tertentu, untuk pratinjau diam). */
 
 export const WAKTU = { tuang: [0, 3.4], siap: [3.4, 4.8], panggang: [4.8, 9.0], matang: [9.0, 10.2] }
@@ -39,7 +40,7 @@ function kotakBulat(x0, y0, x1, y1, r, path = new THREE.Shape()) {
   return path
 }
 
-export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 'tuang', waktu, className = '', fallback = null }) {
+export default function Panggang3D({ shape = 'bulat', coklat = false, warna = null, tahap = 'tuang', waktu, className = '', fallback = null }) {
   const box = useRef(null)
   const tahapRef = useRef(tahap)
   tahapRef.current = tahap
@@ -56,7 +57,7 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 't
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.domElement.className = 'block size-full'
+    renderer.domElement.className = 'block size-full touch-none'
     el.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
@@ -158,9 +159,10 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 't
     scene.add(loyang)
     add(extrude(scaled(garis, 1.12), 0.05), logam, 0, 0, 0, loyang)
     add(extrude(scaled(garis, 1.14), 0.42, 0.02, scaled(garis, 1.04)), logam, 0, 0, 0, loyang)
-    const mentah = new THREE.Color(coklat ? 0x8a5a3c : 0xf0cc6a)
-    const kulitC = new THREE.Color(coklat ? 0x4a2614 : 0xb8742e)
-    const sisiC = new THREE.Color(coklat ? 0x6b3e22 : 0xe8b05b)
+    // warna adonan resep (pandan hijau, red velvet merah, ...) bila ada; tanpa itu: polos atau coklat
+    const mentah = new THREE.Color(warna?.mentah ?? (coklat ? 0x8a5a3c : 0xf0cc6a))
+    const kulitC = new THREE.Color(warna?.kulit ?? (coklat ? 0x4a2614 : 0xb8742e))
+    const sisiC = new THREE.Color(warna?.sisi ?? (coklat ? 0x6b3e22 : 0xe8b05b))
     const atasM = std(mentah.clone(), { roughness: 0.28 })
     const sisiM = std(mentah.clone(), { roughness: 0.3 })
     const adonanG = new THREE.Group()
@@ -215,6 +217,20 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 't
     const camA = { t: new THREE.Vector3(-0.15, 0.6, PAN_Z), o: new THREE.Vector3(0.3, 2.1, 3.4) }
     const camB = { t: new THREE.Vector3(0.05, 0.85, 0.35), o: new THREE.Vector3(1.4, 2.1, 6.0) }
     const tgt = new THREE.Vector3(), off = new THREE.Vector3()
+    // geser jari / kursor: sudut pandang bisa digeser keliling (ke samping) dan naik-turun; dilepas ~2 dtk kembali ke semula
+    const bola = new THREE.Spherical()
+    let drag = null, gAz = 0, gEl = 0, lepas = 0
+    const down = (e) => { drag = { x: e.clientX, y: e.clientY, a: gAz, n: gEl }; renderer.domElement.setPointerCapture(e.pointerId) }
+    const move = (e) => {
+      if (!drag) return
+      gAz = Math.min(1.1, Math.max(-1.1, drag.a - (e.clientX - drag.x) * 0.01))
+      gEl = Math.min(0.55, Math.max(-0.3, drag.n + (e.clientY - drag.y) * 0.008))
+    }
+    const lepasJari = () => { drag = null; lepas = performance.now() }
+    renderer.domElement.addEventListener('pointerdown', down)
+    renderer.domElement.addEventListener('pointermove', move)
+    renderer.domElement.addEventListener('pointerup', lepasJari)
+    renderer.domElement.addEventListener('pointercancel', lepasJari)
     const resize = () => {
       const w = el.clientWidth || 1, h = el.clientHeight || 1
       renderer.setSize(w, h, false)
@@ -243,6 +259,8 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 't
       const jauh = Math.max(1, 1.25 / cam.aspect)
       tgt.lerpVectors(camA.t, camB.t, c)
       off.lerpVectors(camA.o, camB.o, c).multiplyScalar(jauh)
+      if (!drag && now - lepas > 2000) { gAz *= 0.95; gEl *= 0.95 }
+      if (gAz || gEl) { bola.setFromVector3(off); bola.theta += gAz; bola.phi = Math.min(1.5, Math.max(0.25, bola.phi - gEl)); off.setFromSpherical(bola) }
       cam.position.copy(tgt).add(off)
       cam.lookAt(tgt)
 
@@ -336,9 +354,10 @@ export default function Panggang3D({ shape = 'bulat', coklat = false, tahap = 't
       scene.environment?.dispose()
       scene.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x?.dispose?.()) })
       renderer.dispose()
+      renderer.forceContextLoss() // lepaskan konteks WebGL segera (tiap ronde membuat adegan baru; HP membatasi jumlahnya)
       renderer.domElement.remove()
     }
-  }, [shape, coklat])
+  }, [shape, coklat, warna?.mentah]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (gagal) return fallback
   return <div ref={box} className={className} />

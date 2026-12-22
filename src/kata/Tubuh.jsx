@@ -299,11 +299,23 @@ export default function Tubuh({ item, hidup = true, className = '' }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       {/* dibingkai lingkaran seperti kaca pembesar */}
-      <defs><clipPath id={`lensa-${id}`}><circle cx="50" cy="50" r="49" /></clipPath></defs>
+      <defs>
+        <clipPath id={`lensa-${id}`}><circle cx="50" cy="50" r="49" /></clipPath>
+        {/* sorotan: di luar bagian yang disebut dibuat gelap, bagian itu sendiri tetap terang (tepinya lembut) */}
+        <filter id={`lembut-${id}`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation={3 / skala} /></filter>
+        <mask id={`sorot-${id}`} maskUnits="userSpaceOnUse" x="-600" y="-600" width="1400" height="1600">
+          <rect x="-600" y="-600" width="1400" height="1600" fill="#fff" />
+          <g filter={`url(#lembut-${id})`}>{titik.map((x, i) => <ellipse key={i} cx={x} cy={t.y} rx={t.rx + 6} ry={t.ry + 6} fill="#000" />)}</g>
+        </mask>
+      </defs>
       <g clipPath={`url(#lensa-${id})`}>
       <circle cx="50" cy="50" r="49" fill="rgba(255,255,255,.28)" />
       <g style={{ transform: `translate(50px, 50px) scale(${skala}) translate(${-px}px, ${-py}px)`, transition: 'transform .9s cubic-bezier(.3,1.25,.5,1)' }}>
         {t.v === 'dalam' ? <Dalam organ={t.organ} hidup={hidup} /> : <Anak belakang={t.v === 'belakang'} kedip={hidup} />}
+        {hidup && (
+          <rect x="-600" y="-600" width="1400" height="1600" fill="#0B1030" mask={`url(#sorot-${id})`} pointerEvents="none"
+            style={{ opacity: dekat ? 0.62 : 0, transition: 'opacity .7s ease .35s' }} />
+        )}
         {titik.map((x, i) => (
           <motion.ellipse key={i} cx={x} cy={t.y} rx={t.rx + 3} ry={t.ry + 3} fill="none" stroke="#FFC93C" strokeWidth="3.5" vectorEffect="non-scaling-stroke"
             style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}

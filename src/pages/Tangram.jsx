@@ -1,14 +1,17 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Bito, Burst, GameShell, SPARK, pick, say, sfx, shuffle } from '../ui.jsx'
-import { FIGS } from './tangramData.js'
+import { tumpukan } from '../kata/util.js'
+import { Bito, Burst, GameShell, SPARK, pick, say, sfx, usePasLayar } from '../ui.jsx'
+import { FIGS, engselKaki, kotak, layout } from './tangramData.js'
+import HEWAN from './tangramHewan.js'
+import KATA_HEWAN from '../kata/hewan.js'
 import Latar from './tangramScene.jsx'
 
 /* Tangram: potongan berwarna (sudah menghadap benar, tanpa putar) diseret ke siluet gelap.
    Dilepas dekat tempatnya, potongan menempel sendiri. Semua digambar dalam satu SVG berukuran tetap
-   (koordinat 0–100 × 0–142), jadi tata letaknya sama di semua layar dan hanya diskalakan. */
+   (koordinat 0–100 × 0–142), jadi tata letaknya sama di semua layar dan hanya diskalakan.
+   Tiap mode punya 100 gambar (20 per level); ronde ke-n memakai level n dan memilih acak dari 20 gambar level itu. */
 const W = 100, H = 142
-const GAP = 6
 const K = '#3A3350'
 const CREAM = '#FFF3D6'
 const FB = { transformBox: 'fill-box', transformOrigin: 'center' }
@@ -17,77 +20,49 @@ const WARNA = {
   ungu: ['var(--mf-ungu)', 'ungu'], blush: ['var(--mf-blush)', 'merah muda'],
 }
 
+// benda tambahan boleh belum ada: import.meta.glob mengembalikan {} kalau filenya tidak ada, jadi permainan tetap jalan
+const BENDA = Object.values(import.meta.glob('./tangramBenda.js', { eager: true, import: 'default' }))[0] ?? []
+const SEMUA = { hewan: [...FIGS.hewan, ...HEWAN], benda: [...FIGS.benda, ...BENDA] }
+
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const str = (pts) => pts.map((q) => q.join(',')).join(' ')
 
-// nama bentuk untuk label aksesibilitas
-function bentuk(p) {
-  if (p.length === 3) return 'segitiga'
-  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
-  const dot = (a, b, c) => (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])
-  if (Math.abs(dot(p[0], p[1], p[2])) < 1e-6) return Math.abs(d(p[0], p[1]) - d(p[1], p[2])) < 1e-6 ? 'kotak' : 'persegi panjang'
-  return 'jajar genjang'
+// mode dev saja: ?fig=unta di alamat langsung membuka gambar itu (di mode mana pun)
+const DEV_FIG = import.meta.env.DEV ? new URLSearchParams(location.search).get('fig') : null
+
+/* Randomizer: gambar tiap level dikocok seperti tumpukan kartu (pola Kenal kata), jadi 20 gambar level itu keluar
+   semua sebelum ada yang terulang, dan posisinya disimpan di localStorage per mode + level. Hanya membaca kartu teratas;
+   tumpukan maju lewat maju() di efek (sekali per ronde, juga di StrictMode yang memanggil penginisialisasi dua kali). */
+const maju = (mode, round) => { const n = SEMUA[mode].filter((f) => f.lv === round + 1).length; if (n && !DEV_FIG) tumpukan(`tangram-${mode}-${round + 1}`, n).next() }
+function pilih(mode, round) {
+  if (DEV_FIG) {
+    const f = SEMUA[mode].find((g) => g.id === DEV_FIG) ?? [...SEMUA.hewan, ...SEMUA.benda].find((g) => g.id === DEV_FIG)
+    if (f) return f
+  }
+  const lv = round + 1
+  const pool = SEMUA[mode].filter((f) => f.lv === lv)
+  if (!pool.length) return SEMUA[mode][round % SEMUA[mode].length]
+  return pool[tumpukan(`tangram-${mode}-${lv}`, pool.length).now]
 }
 
-/* Susun: papan siluet setinggi gambarnya, sisa tinggi SVG jadi kotak potongan. Skala dicari yang terbesar
-   (maks 11 satuan per petak) sampai potongan acak muat di kotak; kalau tidak muat, skala dikecilkan sedikit demi sedikit. */
-function pack(order, ps, PACK) {
-  const box = (i) => ({ w: Math.max(ps[i].w, 14), h: Math.max(ps[i].h, 14) }) // potongan kecil diberi ruang selebar area ketuk
-  const rows = []
-  let cur = { items: [], w: 0, h: 0 }
-  for (const i of order) {
-    const b = box(i)
-    if (b.w > PACK.w) return null
-    if (cur.items.length && cur.w + GAP + b.w > PACK.w) { rows.push(cur); cur = { items: [], w: 0, h: 0 } }
-    cur.w += (cur.items.length ? GAP : 0) + b.w
-    cur.h = Math.max(cur.h, b.h)
-    cur.items.push(i)
-  }
-  rows.push(cur)
-  const total = rows.reduce((s, r) => s + r.h, 0) + GAP * (rows.length - 1)
-  if (total > PACK.h) return null
-  const pos = []
-  let y = PACK.y + (PACK.h - total) / 2
-  for (const r of rows) {
-    let x = PACK.x + (PACK.w - r.w) / 2
-    for (const i of r.items) {
-      const b = box(i)
-      pos[i] = [x + (b.w - ps[i].w) / 2, y + (r.h - ps[i].h) / 2]
-      x += b.w + GAP
-    }
-    y += r.h + GAP
-  }
-  return pos
+// suara nama gambar: 'kata:hewan-kuda' = rekaman Kenal kata, selain itu file di public/suara; belum ada = suara perangkat
+const suaraNama = (fig) => {
+  const s = fig.suara ?? `tangram-${fig.id}`
+  return { file: s.startsWith('kata:') ? `kata/suara/${s.slice(5)}` : `suara/${s}`, teks: `${fig.nama}!` }
 }
 
-function layout(fig) {
-  const all = fig.pieces.flatMap((p) => p.p)
-  const minx = Math.min(...all.map((q) => q[0])), maxx = Math.max(...all.map((q) => q[0]))
-  const miny = Math.min(...all.map((q) => q[1])), maxy = Math.max(...all.map((q) => q[1]))
-  const w = maxx - minx, h = maxy - miny
-  for (let s = Math.min(88 / w, 11); s > 3; s -= 0.25) {
-    const boardH = h * s + 12 // papan: y 0–boardH, gambar di tengahnya
-    const tray = { y: boardH + 2, h: H - 2 - (boardH + 2) } // kotak potongan di bawahnya
-    const area = { x: 6, y: tray.y + 4, w: 88, h: tray.h - 8 }
-    const ox = 50 - (minx + w / 2) * s, oy = boardH / 2 - (miny + h / 2) * s
-    const ps = fig.pieces.map(({ c, p }) => {
-      const pts = p.map(([x, y]) => [x * s + ox, y * s + oy])
-      const X = pts.map((q) => q[0]), Y = pts.map((q) => q[1])
-      const min = [Math.min(...X), Math.min(...Y)]
-      const gx = Math.min(...p.map((q) => q[0])), gy = Math.min(...p.map((q) => q[1]))
-      return {
-        c, pts, min, w: Math.max(...X) - min[0], h: Math.max(...Y) - min[1],
-        // potongan sebentuk (mis. dua atap menara) boleh saling bertukar tempat
-        sig: p.map((q) => `${q[0] - gx},${q[1] - gy}`).sort().join('|'),
-        label: `${bentuk(p)} ${WARNA[c][1]}`,
-      }
-    })
-    for (let t = 0; t < 12; t++) {
-      const pos = pack(shuffle(ps.map((_, i) => i)), ps, area)
-      if (pos) { ps.forEach((p, i) => { p.tray = [pos[i][0] - p.min[0], pos[i][1] - p.min[1]] }); return { s, ox, oy, ps, tray, gy: maxy * s + oy } }
-    }
-  }
-  throw new Error(`Tangram ${fig.id}: potongan tidak muat`)
+/* Gambar hewan jadi: tanpa pujian. "<Nama>! <deskripsi suaranya>" (suara/tangram-hewan-<id>), lalu suara asli hewan itu:
+   rekaman asli kata/suara-hewan/<kunci>, cadangannya efek suara buatan AI kata/suara-hewan-ai/<kunci>. Kunci diambil dari
+   kolom ke-4 src/kata/hewan.js (sama dengan Kenal kata). Klip deskripsi belum ada = nama saja seperti dulu. */
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const KUNCI = Object.fromEntries(KATA_HEWAN.map((h) => [slug(h.nama), h.suara]))
+const suaraHewan = (fig) => {
+  const nama = suaraNama(fig)
+  const k = KUNCI[fig.suara?.startsWith('kata:hewan-') ? fig.suara.slice(11) : fig.id]
+  return [
+    { file: `suara/tangram-hewan-${fig.id}`, cadangan: nama.file, teks: nama.teks },
+    ...(k ? [{ file: `kata/suara-hewan/${k}`, cadangan: `kata/suara-hewan-ai/${k}` }] : []),
+  ]
 }
 
 /* ---------- hiasan saat jadi (koordinat petak, bergaya Bito: mata bulat, pipi merah muda) ---------- */
@@ -212,12 +187,6 @@ const GERAK = {
   pesawat: { 3: { o: '50% 0%', animate: { scaleY: [1, 0.92, 1] }, transition: { duration: 1.2 } }, 4: { o: '50% 100%', animate: { scaleY: [1, 0.92, 1] }, transition: { duration: 1.2 } } },
   roket: { 2: { o: '100% 0%', animate: { rotate: [-3, 3, -3] }, transition: { duration: 0.3 } }, 3: { o: '0% 0%', animate: { rotate: [3, -3, 3] }, transition: { duration: 0.3 } } },
 }
-// kalimat di bawah papan setelah jadi
-const KALIMAT = {
-  kucing: 'kucing bermain di taman', ikan: 'ikan berenang di laut', bebek: 'bebek berjalan di tepi kolam',
-  kelinci: 'kelinci melompat di padang rumput', unta: 'unta berjalan di gurun pasir', rumah: 'pintu dan jendela rumah terbuka',
-  perahu: 'perahu berlayar di laut', pesawat: 'pesawat terbang di langit', roket: 'roket meluncur ke luar angkasa', istana: 'gerbang istana terbuka, ada kembang api',
-}
 const engsel = (o) => ({ transformBox: 'fill-box', transformOrigin: o })
 // pintu dan daun jendela yang membuka lalu menutup lagi
 const Buka = ({ o, d = 0, children }) => (
@@ -312,12 +281,137 @@ const HIDUP = {
   </>,
 }
 
-// mode dev saja: ?fig=unta di alamat langsung membuka gambar itu
-const DEV_FIG = import.meta.env.DEV ? new URLSearchParams(location.search).get('fig') : null
+/* ---------- gambar baru (tangramHewan.js, tangramBenda.js): hiasan, gerak, dan partikel umum dari datanya ----------
+   Koordinat petak, sama dengan DECO/HIDUP di atas. Gambar yang punya entri khusus di DECO/ALIVE/GERAK/HIDUP tetap memakai itu. */
+const WARNA_HIAS = { gelap: K, krim: CREAM, putih: '#fff' }
+const warnaHias = (c = 'gelap') => WARNA_HIAS[c] ?? WARNA[c]?.[0] ?? c
+
+// arah hadap: mata di separuh kanan = menghadap kanan (benda tanpa mata dianggap menghadap kanan)
+function hadap(fig) {
+  const { minx, maxx } = kotak(fig)
+  const m = fig.mata?.[0]
+  return m && m[0] < (minx + maxx) / 2 ? -1 : 1
+}
+
+// bintik, garis hias, pipi, lalu mata bergaya Bito
+function Hias({ fig }) {
+  const { minx, maxx } = kotak(fig)
+  const cx = (minx + maxx) / 2
+  const mata = fig.mata ?? []
+  const pipi = fig.pipi === false ? [] : fig.pipi
+    ?? mata.map(([x, y, r = 0.3]) => [x + (mata.length > 1 ? (x < cx ? -0.6 : 0.6) : x > cx ? -0.5 : 0.5), y + r * 3, 0.38])
+  return (
+    <>
+      {(fig.bintik ?? []).map(([x, y, r, c, ry], i) => <ellipse key={`b${i}`} cx={x} cy={y} rx={r} ry={ry ?? r} fill={warnaHias(c)} />)}
+      {(fig.hias ?? []).map((h, i) => {
+        const [d, c, t = 0.14] = typeof h === 'string' ? [h] : h
+        return t === 0 ? <path key={`h${i}`} d={d} fill={warnaHias(c)} /> : <path key={`h${i}`} d={d} {...line} stroke={warnaHias(c)} strokeWidth={t} />
+      })}
+      {pipi.map(([x, y, r], i) => <Cheek key={`p${i}`} x={x} y={y} r={r} />)}
+      {mata.map(([x, y, r], i) => <Eye key={`m${i}`} x={x} y={y} r={r} />)}
+    </>
+  )
+}
+
+// seluruh gambar bergerak sesuai `gerak` (latarnya ikut bergeser untuk jalan, lari, melaju, terbang, dll.)
+const GERAK_UMUM = {
+  jalan: { animate: { y: [0, -1, 0], rotate: [-1, 1, -1] }, transition: { duration: 0.7 } },
+  lari: { animate: { y: [0, -2.5, 0], rotate: [-2, 2, -2] }, transition: { duration: 0.45 } },
+  lompat: { animate: { y: [0, -14, 0, 0], scaleY: [1, 1.05, 0.92, 1] }, transition: { duration: 1, times: [0, 0.4, 0.75, 1] } },
+  renang: { animate: { x: [0, 6, 0, -6, 0], y: [0, -3, 0, 3, 0], rotate: [0, 3, 0, -3, 0] }, transition: { duration: 3 } },
+  terbang: { animate: { y: [0, -6, 0], x: [0, 2, 0], rotate: [-3, 3, -3] }, transition: { duration: 1.6 } },
+  merayap: { animate: { x: [0, 1.5, 0], scaleX: [1, 1.04, 1] }, transition: { duration: 1.6 } },
+  melata: { animate: { x: [-3, 3, -3], skewX: [-4, 4, -4] }, transition: { duration: 1.4 } },
+  goyang: { animate: { rotate: [0, -4, 4, -3, 0] }, transition: { duration: 1.6 } },
+  melaju: { animate: { y: [0, -0.7, 0] }, transition: { duration: 0.3 } },
+  berlayar: { animate: { rotate: [-4, 4, -4], y: [0, 2, 0] }, transition: { duration: 2 } },
+  meluncur: { animate: { y: [0, -1, 0, -12, -12, 0], x: [0, -0.8, 0.8, 0, 0, 0] }, transition: { duration: 2.4, times: [0, 0.1, 0.2, 0.5, 0.75, 1] } },
+  berputar: { animate: { scale: [1, 1.02, 1] }, transition: { duration: 2 } },
+  menyala: { animate: { scale: [1, 1.03, 1] }, transition: { duration: 1.2 } },
+  berbunyi: { animate: { rotate: [0, -3, 3, -3, 3, 0], y: [0, -2, 0, 0, 0, 0] }, transition: { duration: 1.2 } },
+  diam: { animate: { scale: [1, 1.015, 1] }, transition: { duration: 2.2 } },
+  mengembung: { animate: { scale: [1, 1.2, 1.2, 1] }, transition: { duration: 2.6, times: [0, 0.3, 0.7, 1] } },
+}
+
+/* potongan `kaki` bergerak sendiri: berayun/mengepak di engselnya (titik tengah sisi yang menempel ke badan),
+   roda dan baling-baling segi delapan berputar di tengahnya, nyala api berdenyut. urut = urutan di daftar kaki (selang-seling arah). */
+function gayaKaki(fig, i) {
+  const urut = (fig.kaki ?? []).indexOf(i)
+  if (urut < 0) return null
+  const g = fig.gerak, e = engselKaki(fig, i), sg = urut % 2 ? -1 : 1
+  const ayun = (a, d, extra = {}) => ({ o: e.o, animate: { rotate: [a * sg, -a * sg, a * sg] }, transition: { duration: d, ...extra } })
+  if (g === 'berputar') return { putar: true } // diputar bersama mengelilingi poros gabungan (lihat Susun)
+  const bulat = e.n >= 8 && e.w / e.h > 0.6 && e.w / e.h < 1.6 // roda, bola, baling-baling bundar
+  const putar = (d) => ({ o: '50% 50%', animate: { rotate: [0, 360] }, transition: { duration: d, ease: 'linear' } })
+  if (g === 'terbang' && e.datar && e.w > e.h * 2.5) return { o: e.o, animate: { scaleX: [1, -1, 1] }, transition: { duration: 0.25, ease: 'linear' } } // baling-baling tipis dilihat dari samping
+  if (bulat && g !== 'menyala') return putar(g === 'melaju' ? 0.6 : 0.35)
+  if (g === 'melaju') return ayun(6, 0.5)
+  switch (g) {
+    case 'menyala': return { o: e.o, animate: { scale: [1, 1.14, 0.94, 1], opacity: [1, 0.7, 1, 0.85, 1] }, transition: { duration: 0.7, delay: urut * 0.25 } }
+    case 'terbang':
+      return e.datar ? ayun(22, 0.4) : { o: e.o, animate: { scaleX: [1, 0.55, 1], rotate: [0, 6 * sg, 0] }, transition: { duration: 0.35 } }
+    case 'jalan': return ayun(14, 0.7)
+    case 'lari': return ayun(22, 0.45)
+    case 'merayap': return ayun(8, 1.6)
+    case 'lompat': return { o: e.o, animate: { rotate: [0, -20 * sg, 10 * sg, 0] }, transition: { duration: 1, times: [0, 0.4, 0.75, 1] } }
+    case 'renang': case 'mengembung': return ayun(14, 0.6)
+    case 'melata': return ayun(6, 1.4)
+    case 'berlayar': return { o: e.o, animate: { scaleX: [1, 1.08, 0.96, 1] }, transition: { duration: 1.2 } }
+    case 'berbunyi': return ayun(10, 0.25)
+    case 'meluncur': return { o: e.o, animate: { scaleY: [0.8, 1.2, 0.9, 1.1] }, transition: { duration: 0.3 } }
+    case 'diam': return ayun(4, 2.4)
+    default: return ayun(12, 1.4) // goyang
+  }
+}
+// poros putar gabungan untuk gerak 'berputar' (kincir, bianglala): rata-rata engsel semua potongan kaki, dalam petak
+function poros(fig) {
+  const es = (fig.kaki ?? []).map((i) => engselKaki(fig, i))
+  return es.length ? [es.reduce((a, e) => a + e.x, 0) / es.length, es.reduce((a, e) => a + e.y, 0) / es.length] : [0, 0]
+}
+
+const Kilau = ({ x, y, d }) => (
+  <motion.path d={`M${x} ${y - 0.7}L${x + 0.2} ${y - 0.2}L${x + 0.7} ${y}L${x + 0.2} ${y + 0.2}L${x} ${y + 0.7}L${x - 0.2} ${y + 0.2}L${x - 0.7} ${y}L${x - 0.2} ${y - 0.2}Z`}
+    fill="var(--mf-sun)" style={FB} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0], scale: [0.4, 1.3, 0.4], rotate: [0, 90] }}
+    transition={{ repeat: Infinity, duration: 1.4, delay: d }} />
+)
+// partikel umum setelah jadi: debu di kaki, gelembung, angin, nada, kilau, hati
+function HidupUmum({ fig, mode }) {
+  const { minx, maxx, miny, maxy } = kotak(fig)
+  const dir = hadap(fig), cx = (minx + maxx) / 2
+  const depan = dir > 0 ? maxx : minx, belakang = dir > 0 ? minx : maxx
+  const g = fig.gerak
+  if (['jalan', 'lari', 'merayap', 'melaju'].includes(g)) {
+    const lama = g === 'merayap' ? 2 : g === 'lari' ? 0.8 : 1.1
+    return <>{[0, 0.4, 0.8].map((d, i) => <Puff key={i} x={belakang + dir * 1.2} y={maxy - 0.3} dx={-dir * 2} dy={-0.7} r={0.35} d={d} dur={lama} />)}</>
+  }
+  if (g === 'lompat') return <>{[-1, 1].map((s, i) => <Puff key={i} x={cx} y={maxy} dx={s * 2} dy={-0.4} r={0.4} d={0.5} dur={1} />)}</>
+  if (g === 'renang' || g === 'mengembung') {
+    return <>{[0, 0.5, 1].map((d, i) => <motion.circle key={i} cx={depan + dir * 0.6} cy={(miny + maxy) / 2} r={0.22 + i * 0.06} fill="none" stroke="#fff" strokeWidth=".1"
+      initial={{ opacity: 0 }} animate={{ cy: [(miny + maxy) / 2, miny - 2], opacity: [0, 1, 0] }} transition={{ repeat: Infinity, duration: 1.5, delay: d }} />)}</>
+  }
+  if (g === 'terbang') {
+    return <>{[0.25, 0.55, 0.8].map((f, i) => <motion.path key={i} d={`M${belakang} ${miny + (maxy - miny) * f}h${-dir * 1.6}`} {...line} stroke="#fff" strokeWidth=".18"
+      initial={{ opacity: 0 }} animate={{ x: [0, -dir * 2.4], opacity: [0, 0.9, 0] }} transition={{ repeat: Infinity, duration: 0.9, delay: i * 0.3 }} />)}</>
+  }
+  if (g === 'berbunyi') return <>{[0, 0.6].map((d, i) => <Note key={i} x={depan - dir * 0.5} y={miny + 0.5} d={d} />)}</>
+  if (g === 'berlayar') {
+    return <>{[0.2, 0.5, 0.8].map((f, i) => <motion.path key={i} d={`M${minx + (maxx - minx) * f} ${maxy + 0.3}q.5 -.5 1 0`} fill="none" stroke={CREAM} strokeWidth=".16" strokeLinecap="round"
+      animate={{ opacity: [0, 1, 0], x: [0, -0.8] }} transition={loop({ duration: 1.4, delay: i * 0.4 })} />)}</>
+  }
+  if (g === 'meluncur') return <>{[0, 0.3, 0.6].map((d, i) => <Puff key={i} x={cx} y={maxy + 0.5} dx={(i - 1) * 1.6} dy={1.2} r={0.4} d={d} dur={1} />)}</>
+  if (mode === 'hewan' && !['menyala', 'berputar'].includes(g)) return <>{[0, 0.55, 1.1].map((d, i) => <Heart key={i} x={cx - 1 + i} y={miny - 0.2} d={d} />)}</>
+  return <>{[[minx - 0.5, miny + 0.5], [maxx + 0.5, miny + 1.5], [cx, miny - 0.8]].map(([x, y], i) => <Kilau key={i} x={x} y={y} d={i * 0.45} />)}</>
+}
 
 function Susun({ round, onWin, mode }) {
-  const fig = (DEV_FIG && FIGS[mode].find((f) => f.id === DEV_FIG)) || FIGS[mode][round]
-  const [L] = useState(() => layout(fig))
+  const [root, papan, kertas] = usePasLayar(300, 720) // papan (termasuk baki kepingan) setinggi sisa layar
+  const [{ fig, L, KK, PO }] = useState(() => {
+    const fig = pilih(mode, round)
+    const L = layout(fig)
+    const [px, py] = poros(fig)
+    return { fig, L, KK: fig.pieces.map((_, i) => GERAK[fig.id]?.[i] ?? gayaKaki(fig, i)), PO: [px * L.s + L.ox, py * L.s + L.oy] }
+  })
+  const hidup = ALIVE[fig.id] ?? GERAK_UMUM[fig.gerak] ?? GERAK_UMUM.diam
   const n = L.ps.length
   const SNAP = clamp(L.s * 0.9, 8, 12) // jarak tempel (satuan SVG, ±30–40 px di HP)
   const svg = useRef(null)
@@ -333,9 +427,18 @@ function Susun({ round, onWin, mode }) {
   const placed = slotOf.filter((j) => j >= 0).length
   const done = placed === n
 
+  const majuSekali = useRef(false)
+  useEffect(() => { if (!majuSekali.current) { majuSekali.current = true; maju(mode, round) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (round === 0) say(`tangram-${mode}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // mode dev saja: window.__tgJadi() memasang semua potongan (untuk cek tampilan akhir di browser tanpa menyeret)
-  useEffect(() => { if (import.meta.env.DEV) window.__tgJadi = () => { setOffs(L.ps.map(() => [0, 0])); setSlotOf(L.ps.map((_, i) => i)) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (import.meta.env.DEV) window.__tgJadi = () => { setOffs(L.ps.map(() => [0, 0])); setSlotOf(L.ps.map((_, i) => i)); jadi() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // semua potongan menempel. Hewan: nama + deskripsi suara + suara asli (rangkaian panjang sampai ±14 dtk, tunggu paling lama 16 dtk);
+  // benda: nama + pujian seperti biasa
+  const jadi = () => {
+    if (SEMUA.hewan.includes(fig)) { say(...suaraHewan(fig)); onWin(16000) }
+    else { say(suaraNama(fig), `benar-${pick(3)}`); onWin() }
+  }
 
   // anak diam lama: satu potongan berdenyut dan bayangannya menyala
   useEffect(() => {
@@ -400,7 +503,7 @@ function Susun({ round, onWin, mode }) {
     setHint(-1)
     const count = next.filter((j) => j >= 0).length
     sfx('benar', count - 1)
-    if (count === n) { say(`tangram-${fig.id}`, `benar-${pick(3)}`); onWin() }
+    if (count === n) jadi()
   }
 
   const tf = (i) => `translate(${offs[i][0]}px, ${offs[i][1]}px)`
@@ -410,11 +513,11 @@ function Susun({ round, onWin, mode }) {
   const hintSlot = hint < 0 || slotOf[hint] >= 0 ? -1 : free(hint) ? hint : L.ps.findIndex((_, j) => free(j))
 
   return (
-    <div className="grid gap-3 md:gap-4">
-      <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-1 px-3 pb-4 pt-5 text-center sm:px-6">
-        <span className="mf-kicker">geser potongannya ke bayangan</span>
-        <div className="flex items-center justify-center gap-3">
-          <h1 className="font-display text-[clamp(22px,4.6vw,34px)] font-bold leading-tight">
+    <div ref={root} className="grid gap-2.5 lega:gap-4">
+      <div ref={kertas} className="mf-paper mf-paper--tilt relative grid justify-items-center gap-1 px-3 pb-3 pt-2 text-center sm:px-6 lega:pb-4 lega:pt-5">
+        <span className="mf-kicker pendek:hidden">geser potongannya ke bayangan</span>
+        <div className="flex items-center justify-center gap-3 ringkas:[&_svg]:w-10">
+          <h1 className="font-display text-[clamp(20px,4.6vw,30px)] font-bold leading-tight lega:text-[clamp(22px,4.6vw,34px)]">
             {done ? <><span className="mf-hl">{fig.nama}</span>!</> : mode === 'hewan' ? <>Hewan apa <span className="mf-hl">ini</span>?</> : <>Benda apa <span className="mf-hl">ini</span>?</>}
           </h1>
           <motion.span className="block" animate={done ? { y: [0, -16, 0, -10, 0], rotate: [0, -8, 8, 0] } : { y: 0 }} transition={{ duration: 0.9 }}>
@@ -422,8 +525,10 @@ function Susun({ round, onWin, mode }) {
           </motion.span>
         </div>
 
-        {/* lebar dibatasi supaya kotaknya selalu pas 100:142; area sentuh di atas SVG berupa div (touch-action tidak berlaku di elemen SVG) */}
-        <div className="relative mx-auto w-full" style={{ maxWidth: 'calc(min(74dvh, 720px) * 100 / 142)', aspectRatio: `${W} / ${H}` }}>
+        {/* tinggi wadah diatur usePasLayar; papan selebar yang muat di wadah dengan rasio pas 100:142 (cqw/cqh), jadi baki kepingan
+            di bagian bawah papan langsung terlihat. Area sentuh di atas SVG berupa div (touch-action tidak berlaku di elemen SVG) */}
+        <div ref={papan} className="w-full [container-type:size]">
+        <div className="relative mx-auto" style={{ width: `min(100cqw, 100cqh * ${W} / ${H})`, aspectRatio: `${W} / ${H}` }}>
           <svg
             ref={svg}
             viewBox={`0 0 ${W} ${H}`}
@@ -431,7 +536,7 @@ function Susun({ round, onWin, mode }) {
             role="group"
             aria-label={`Papan tangram, ${n} potongan, ${placed} sudah menempel`}
           >
-            {done && <Latar id={fig.id} gy={L.gy} s={L.s} />}
+            {done && <Latar id={fig.id} latar={fig.latar} gerak={fig.gerak} gy={L.gy} s={L.s} />}
             <rect x="2" y={L.tray.y} width="96" height={L.tray.h} rx="5" fill="rgba(27,35,70,.07)" stroke="rgba(27,35,70,.28)" strokeWidth=".5" strokeDasharray="2 1.6" opacity={done ? 0 : 1} style={{ transition: 'opacity .3s' }} />
 
             {/* siluet gelap = bayangan tempat tiap potongan */}
@@ -457,8 +562,8 @@ function Susun({ round, onWin, mode }) {
             >
             <motion.g
               style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}
-              animate={done ? ALIVE[fig.id]?.animate ?? { y: [0, -4, 0] } : { x: 0, y: 0, rotate: 0, scale: 1, scaleY: 1 }}
-              transition={done ? loop(ALIVE[fig.id]?.transition ?? { duration: 1 }, { delay: 0.9 }) : { duration: 0.2 }}
+              animate={done ? hidup.animate : { x: 0, y: 0, rotate: 0, scale: 1, scaleX: 1, scaleY: 1, skewX: 0 }}
+              transition={done ? loop(hidup.transition, { delay: 0.9 }) : { duration: 0.2 }}
             >
             {vis.map((i) => {
               const p = L.ps[i], on = slotOf[i] >= 0
@@ -469,8 +574,14 @@ function Susun({ round, onWin, mode }) {
                     animate={grab === i ? { scale: 1.06 } : hint === i && !on ? { scale: [1, 1.16, 1] } : on ? { scale: [1.14, 1] } : { scale: 1 }}
                     transition={hint === i && !on && grab !== i ? { repeat: Infinity, duration: 1.1 } : { duration: 0.25 }}
                   >
-                    {done && GERAK[fig.id]?.[i] ? (
-                      <motion.g style={engsel(GERAK[fig.id][i].o)} animate={GERAK[fig.id][i].animate} transition={loop(GERAK[fig.id][i].transition, { delay: 0.9 })}>
+                    {done && KK[i]?.putar ? (
+                      // kincir/bianglala: semua potongan kaki diputar bersama mengelilingi satu poros (satuan SVG, dikurangi geser potongan)
+                      <g>
+                        <animateTransform attributeName="transform" type="rotate" from={`0 ${PO[0] - offs[i][0]} ${PO[1] - offs[i][1]}`} to={`360 ${PO[0] - offs[i][0]} ${PO[1] - offs[i][1]}`} dur="5s" repeatCount="indefinite" />
+                        <polygon points={str(p.pts)} style={{ fill: WARNA[p.c][0] }} stroke="var(--mf-ink)" strokeWidth=".4" strokeLinejoin="round" />
+                      </g>
+                    ) : done && KK[i] ? (
+                      <motion.g style={engsel(KK[i].o)} animate={KK[i].animate} transition={loop(KK[i].transition, { delay: 0.9 })}>
                         <polygon points={str(p.pts)} style={{ fill: WARNA[p.c][0] }} stroke="var(--mf-ink)" strokeWidth=".4" strokeLinejoin="round" />
                       </motion.g>
                     ) : <polygon points={str(p.pts)} style={{ fill: WARNA[p.c][0] }} stroke="var(--mf-ink)" strokeWidth=".4" strokeLinejoin="round" />}
@@ -492,8 +603,8 @@ function Susun({ round, onWin, mode }) {
                   </g>
                 </g>
                 <g transform={`translate(${L.ox} ${L.oy}) scale(${L.s})`} pointerEvents="none">
-                  <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }}>{DECO[fig.id]}</motion.g>
-                  <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.3 }}>{HIDUP[fig.id]}</motion.g>
+                  <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }}>{DECO[fig.id] ?? <Hias fig={fig} />}</motion.g>
+                  <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.3 }}>{HIDUP[fig.id] ?? <HidupUmum fig={fig} mode={mode} />}</motion.g>
                 </g>
               </>
             )}
@@ -528,9 +639,10 @@ function Susun({ round, onWin, mode }) {
           })}
           <Burst fire={done ? 1 : 0} count={14} radius={170} />
         </div>
+        </div>
       </div>
       <p className="text-center" aria-live="polite">
-        <span className="mf-note text-[20px]">{done ? `pas semua, hebat! ${KALIMAT[fig.id] ?? ''}` : placed === 0 ? 'ayo pasang potongannya' : `tinggal ${n - placed} potongan lagi`}</span>
+        <span className="mf-note max-w-[92%] text-[20px] leading-tight" style={{ whiteSpace: 'normal' }}>{done ? `pas semua, hebat! ${fig.kalimat ?? ''}` : placed === 0 ? 'ayo pasang potongannya' : `tinggal ${n - placed} potongan lagi`}</span>
       </p>
     </div>
   )

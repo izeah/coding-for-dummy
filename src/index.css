@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "./mf.css" layer(components);
 
+/* lega = layar lebar DAN tinggi (tablet tegak, desktop besar); ringkas = sisanya (HP, tablet rebah, laptop): kepala game dirapatkan.
+   pendek = tinggi layar <= 720px (HP kecil, tablet rebah 712px): teks petunjuk untuk orang tua disembunyikan di atas area main. */
+@custom-variant lega (@media (min-width: 768px) and (min-height: 901px));
+@custom-variant ringkas {
+  @media (max-width: 767px), (max-height: 900px) { @slot; }
+}
+@custom-variant pendek (@media (max-height: 720px));
+
 @theme inline {
   --color-navy: #141E42; --color-navy-2: #1E2C5E; --color-navy-3: #26356E; --color-panel: #18234F; --color-deep: #0D1533;
   --color-cream: #FFF3D6; --color-paper: #FFF7E6; --color-moon: #FBEAB8;

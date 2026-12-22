@@ -5,7 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 /* Kue 3D (Three.js) yang baru keluar dari oven: loyang logam berbentuk sesuai resep (bulat, kotak, hati, bintang, bunga),
    bolu dengan kulit atas kecokelatan dan sisi keemasan, uap panas, lalu krim (dengan lelehan di pinggir) dan hiasan 3D
    yang jatuh satu per satu. Kue berputar pelan di atas meja putar dan bisa diputar dengan jari.
-   Props: shape, coklat, krim (warna hex atau null), tops (daftar kunci hiasan), panas (tampilkan uap). */
+   Props: shape, coklat, warna (opsional { kulit, sisi } dari warnaMatang di kueData.js), krim (warna hex atau null), tops (daftar kunci hiasan), panas (tampilkan uap). */
 
 const TAU = Math.PI * 2
 
@@ -114,7 +114,7 @@ export function hiasan(t) {
 // letak hiasan di atas kue (sama dengan SLOT 2D: viewBox 100, pusat 50,54)
 const SLOT = [[40, 49], [60, 49], [50, 64], [50, 54], [34, 62], [66, 62], [50, 40]].map(([x, y]) => [(x - 50) / 40, (y - 54) / 40])
 
-export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, tops = [], panas = true, className = '', fallback = null }) {
+export default function Kue3D({ shape = 'bulat', coklat = false, warna = null, krim = null, tops = [], panas = true, className = '', fallback = null }) {
   const box = useRef(null)
   const api = useRef(null)
   const [gagal, setGagal] = useState(false)
@@ -174,8 +174,8 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
     kue.add(dinding)
 
     // bolu: grup material 0 = permukaan atas/bawah (kulit kecokelatan), 1 = sisi (keemasan)
-    const kulit = std(coklat ? 0x4a2614 : 0xb8742e, { roughness: 0.85 })
-    const sisi = std(coklat ? 0x6b3e22 : 0xe8b05b, { roughness: 0.9 })
+    const kulit = std(warna?.kulit ?? (coklat ? 0x4a2614 : 0xb8742e), { roughness: 0.85 })
+    const sisi = std(warna?.sisi ?? (coklat ? 0x6b3e22 : 0xe8b05b), { roughness: 0.9 })
     const bolu = new THREE.Mesh(extrude(scaled(garis, 0.92), 0.5, 0.1), [kulit, sisi])
     bolu.position.y = 0.05
     bolu.castShadow = true; bolu.receiveShadow = true
@@ -240,11 +240,17 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
     api.current.krim(krim)
     api.current.tops(tops)
 
-    // putar dengan jari / kursor
-    let drag = null, spin = 0.35, rot = -0.4
-    const down = (e) => { drag = { x: e.clientX, r: rot }; renderer.domElement.setPointerCapture(e.pointerId) }
-    const move = (e) => { if (drag) rot = drag.r + (e.clientX - drag.x) * 0.012 }
-    const up = () => { drag = null }
+    // putar dengan menggeser jari / kursor: ke samping memutar kue, atas-bawah melihat dari atas sampai sedikit dari bawah;
+    // dilepas ~2 dtk, sudut pandangnya kembali pelan ke semula
+    const EL0 = Math.atan2(3.2, 4.6)
+    let drag = null, spin = 0.35, rot = -0.4, naik = 0, lepas = 0, jauh = 1
+    const down = (e) => { drag = { x: e.clientX, y: e.clientY, r: rot, n: naik }; renderer.domElement.setPointerCapture(e.pointerId) }
+    const move = (e) => {
+      if (!drag) return
+      rot = drag.r + (e.clientX - drag.x) * 0.012
+      naik = Math.min(1.45 - EL0, Math.max(-0.35 - EL0, drag.n + (e.clientY - drag.y) * 0.008))
+    }
+    const up = () => { drag = null; lepas = performance.now() }
     renderer.domElement.addEventListener('pointerdown', down)
     renderer.domElement.addEventListener('pointermove', move)
     renderer.domElement.addEventListener('pointerup', up)
@@ -254,9 +260,7 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
       const w = el.clientWidth || 1, h = el.clientHeight || 1
       renderer.setSize(w, h, false)
       cam.aspect = w / h
-      const jauh = Math.max(1, 1.05 / cam.aspect)
-      cam.position.set(0, 3.2 * jauh, 4.6 * jauh)
-      cam.lookAt(target)
+      jauh = Math.max(1, 1.05 / cam.aspect)
       cam.updateProjectionMatrix()
     }
     resize()
@@ -277,6 +281,10 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
       kue.scale.setScalar(0.85 + 0.15 * bal)
       if (!drag) rot += spin * dt
       putar.rotation.y = rot
+      if (!drag && now - lepas > 2000) naik *= 0.95
+      const elv = EL0 + naik, r = Math.hypot(3.2, 4.6) * jauh
+      cam.position.set(0, target.y + r * Math.sin(elv) - 0.3, r * Math.cos(elv))
+      cam.lookAt(target)
       // uap: naik dan memudar selama 6 detik pertama
       const kuat = panas ? Math.max(0, 1 - age / 6) : 0
       for (const u of uap) {
@@ -307,9 +315,10 @@ export default function Kue3D({ shape = 'bulat', coklat = false, krim = null, to
       pantul.dispose()
       scene.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x?.dispose?.()) })
       renderer.dispose()
+      renderer.forceContextLoss() // lepaskan konteks WebGL segera (tiap ronde membuat adegan baru; HP membatasi jumlahnya)
       renderer.domElement.remove()
     }
-  }, [shape, coklat]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shape, coklat, warna?.kulit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { api.current?.krim(krim) }, [krim])
   useEffect(() => { api.current?.tops(tops) }, [tops])

@@ -195,7 +195,10 @@ function bangun(item) {
   return { sistem, putar, extra, kecepatan }
 }
 
-export default function Planet3D({ item, className = '', fallback = null }) {
+const batas = (v, a, b) => Math.min(b, Math.max(a, v))
+
+// besar: di popup Kenal kata planet juga bisa dimiringkan (geser atas-bawah) dan didekatkan (cubit atau roda mouse)
+export default function Planet3D({ item, className = '', fallback = null, besar = false }) {
   const ref = useRef(null)
   const [gagal, setGagal] = useState(false)
   useEffect(() => {
@@ -215,21 +218,45 @@ export default function Planet3D({ item, className = '', fallback = null }) {
     scene.add(sistem)
     const diam = matchMedia('(prefers-reduced-motion: reduce)').matches
     // geser dengan jari untuk memutar planet
-    let drag = null, ekstra = 0
-    const down = (e) => { drag = { x: e.clientX, r: ekstra }; renderer.domElement.setPointerCapture(e.pointerId) }
-    const move = (e) => { if (drag) ekstra = drag.r + (e.clientX - drag.x) * 0.012 }
-    const up = () => { drag = null }
+    let drag = null, ekstra = 0, naik = 0, zoom = 1, cubit = null
+    const miring0 = sistem.rotation.x
+    const jari = new Map()
+    const down = (e) => {
+      jari.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      renderer.domElement.setPointerCapture(e.pointerId)
+      if (!besar) { drag = { x: e.clientX, y: e.clientY, r: ekstra, n: naik }; return }
+      e.stopPropagation()
+      if (jari.size === 2) { const [a, b] = [...jari.values()]; cubit = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom }; drag = null; return }
+      drag = { x: e.clientX, y: e.clientY, r: ekstra, n: naik }
+    }
+    const move = (e) => {
+      if (!jari.has(e.pointerId)) return
+      jari.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (besar) e.stopPropagation()
+      if (cubit && jari.size >= 2) { const [a, b] = [...jari.values()]; zoom = batas((cubit.z * Math.hypot(a.x - b.x, a.y - b.y)) / cubit.d, 0.8, 2.4); return }
+      if (!drag) return
+      ekstra = drag.r + (e.clientX - drag.x) * 0.012
+      if (besar) naik = batas(drag.n + (e.clientY - drag.y) * 0.008, -0.9, 0.9)
+    }
+    const up = (e) => { jari.delete(e.pointerId); if (jari.size < 2) cubit = null; if (!jari.size) drag = null }
+    const roda = (e) => { e.preventDefault(); zoom = batas(zoom * Math.exp(-e.deltaY * 0.0015), 0.8, 2.4) }
+    if (besar) renderer.domElement.addEventListener('wheel', roda, { passive: false })
     renderer.domElement.addEventListener('pointerdown', down)
     renderer.domElement.addEventListener('pointermove', move)
     renderer.domElement.addEventListener('pointerup', up)
     renderer.domElement.addEventListener('pointercancel', up)
-    const resize = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
+    const resize = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? (2 * Math.atan(Math.tan((16 * Math.PI) / 180) / cam.aspect) * 180) / Math.PI : 32; cam.updateProjectionMatrix() }
     const ro = new ResizeObserver(resize); ro.observe(el); resize()
     const t0 = performance.now()
     renderer.setAnimationLoop(() => {
       const t = (performance.now() - t0) / 1000
       putar.rotation.y = t * kecepatan * (diam ? 0.3 : 1) + ekstra
       extra.forEach((f) => f(t))
+      if (besar) {
+        if (!drag) naik *= 0.97
+        sistem.rotation.x = miring0 + naik
+        if (cam.zoom !== zoom) { cam.zoom = zoom; cam.updateProjectionMatrix() }
+      }
       renderer.render(scene, cam)
     })
     return () => {
@@ -237,7 +264,7 @@ export default function Planet3D({ item, className = '', fallback = null }) {
       scene.traverse((o) => { o.geometry?.dispose(); const m = o.material; if (m) { m.map?.dispose(); m.dispose() } })
       renderer.dispose(); renderer.domElement.remove()
     }
-  }, [item])
+  }, [item, besar])
   if (gagal) return fallback
   return <div ref={ref} className={className} role="img" aria-label={item.nama} />
 }

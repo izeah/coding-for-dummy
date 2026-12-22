@@ -1,51 +1,55 @@
 import { motion, useAnimationFrame, useMotionValue, useTransform } from 'framer-motion'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Burst, GameShell, SHAKE, SPARK, idle, pick, preload, say, sfx, shuffle, teks } from '../ui.jsx'
+import { Burst, GameShell, SHAKE, SPARK, idle, pick, preload, say, sfx, shuffle, teks, usePasLayar } from '../ui.jsx'
 import { sleep } from './Robot.jsx'
+import { tumpukan } from '../kata/util.js'
+import { BAHAN, KUE, LEVEL, N_JENIS, N_TAKAR, inti, warnaAdonan, warnaMatang } from './kueData.js'
 
 const Kue3D = lazy(() => import('../three/Kue3D.jsx')) // kue 3D setelah keluar oven (Three.js dimuat terpisah)
 const Panggang3D = lazy(() => import('../three/Panggang3D.jsx')) // adonan dituang ke loyang, lalu loyang masuk oven (3D)
+const Adonan3D = lazy(() => import('../three/Adonan3D.jsx')) // mangkuk 3D: bahan masuk dan diaduk, kamera bisa diputar
 
 const INK = '#1B2346'
 const CREAM = '#FFF3D6'
 const FB = { transformBox: 'fill-box', transformOrigin: 'center' } // skala SVG dari titik tengahnya sendiri
 
-const ING = {
-  tepung: 'Tepung', mentega: 'Mentega', susu: 'Susu', gula: 'Gula', telur: 'Telur',
-  pengembang: 'Pengembang', vanili: 'Vanili', coklat: 'Coklat', garam: 'Garam',
-}
-// bahan baru belum punya rekaman ElevenLabs: diucapkan suara bawaan perangkat sampai file kue-<bahan>.mp3 dibuat
-teks({ 'kue-pengembang': 'Pengembang kue!', 'kue-vanili': 'Vanili!', 'kue-coklat': 'Coklat bubuk!', 'kue-garam': 'Garam, sedikit saja!', 'kue-beri': 'Beri!', 'kue-kiwi': 'Kiwi!', 'kue-permen': 'Permen!', 'kue-urut': 'Ikuti urutan di kartu, ya.' })
+// nama bahan di rak dan kartu dari kueData.js (44 bahan); ucapan cadangan bila rekaman kue-<bahan>.mp3 belum ada
+const ING = Object.fromEntries(Object.entries(BAHAN).map(([k, b]) => [k, b.nama]))
+teks({ ...Object.fromEntries(Object.entries(BAHAN).map(([k, b]) => [`kue-${k}`, b.ucap])), 'kue-beri': 'Beri!', 'kue-kiwi': 'Kiwi!', 'kue-permen': 'Permen!', 'kue-urut': 'Ikuti urutan di kartu, ya.' })
 const KRIM = { pink: ['#FF9EC4', 'merah muda'], putih: ['#FFFFFF', 'putih'], coklat: ['#8A5A3C', 'coklat'], mint: ['#8FE3C8', 'hijau muda'] }
 const TOP = { stroberi: 'Stroberi', ceri: 'Ceri', bintang: 'Bintang', beri: 'Beri', kiwi: 'Kiwi', permen: 'Permen' }
 const SHAPES = ['bulat', 'kotak', 'hati', 'bintang', 'bunga']
 
-/* Resep = langkah + masukan. Tiap ronde resepnya dibuat acak dari resep kue sungguhan:
-   jenis kue, bahan yang dipakai, takarannya, urutan memasukkan bahan, bentuk loyang, krim, dan hiasan.
-   Urutan mengikuti cara membuat kue yang benar per kelompok (kocok telur + gula/mentega → bahan kering → bahan basah);
-   di dalam satu kelompok urutannya diacak, jadi tiap main urutannya bisa berbeda tapi tetap masuk akal.
+/* Resep = langkah + masukan. Tiap ronde memakai satu dari 100 kue sungguhan di kueData.js (bolu pandan, nastar,
+   brownies, red velvet, ...). Kue tiap level diambil dari kumpulan level itu seperti setumpuk kartu yang dikocok
+   (tersimpan di localStorage): semua kue di level itu keluar dulu sebelum ada yang terulang.
+   Bahan, takaran, dan urutan memasukkan bahan diacak tiap main tapi tetap mengikuti kelompok resep aslinya
+   (kocok telur + gula/mentega → bahan kering → bahan basah → potongan buah/keju); bahan khas kue selalu ada.
    Makin ke belakang bahannya makin banyak (3 → 6 jenis, total 3 → 7 takaran). */
-const JENIS = [
-  { nama: 'bolu vanila', grup: [['telur', 'gula'], ['tepung', 'pengembang'], ['susu', 'mentega', 'vanili']] },
-  { nama: 'bolu coklat', grup: [['telur', 'gula'], ['tepung', 'coklat', 'pengembang'], ['susu', 'mentega']], wajib: ['coklat'] },
-  { nama: 'kue mentega', grup: [['mentega', 'gula'], ['telur'], ['tepung', 'garam'], ['vanili', 'susu']], wajib: ['mentega'] },
-  { nama: 'kue susu', grup: [['telur', 'gula'], ['tepung', 'garam', 'pengembang'], ['susu', 'mentega']], wajib: ['susu'] },
-]
-const MAKS = { telur: 3, gula: 2, tepung: 3, mentega: 2, susu: 2, coklat: 2, pengembang: 1, vanili: 1, garam: 1 }
 const URUT = true // bahan wajib dimasukkan sesuai urutan kartu (seperti resep sungguhan)
-function buatResep(round) {
-  const nJenis = [3, 3, 4, 5, 6][round], total = [3, 4, 5, 6, 7][round]
-  const j = JENIS[pick(JENIS.length) - 1]
-  const semua = j.grup.flat()
-  // bahan utama selalu ada (telur/mentega pembuka + tepung + bahan khas jenisnya), sisanya acak
-  const inti = [...new Set([j.grup[0][0], 'tepung', ...(j.wajib ?? [])])].filter((k) => semua.includes(k))
-  const pilih = new Set([...inti, ...shuffle(semua.filter((k) => !inti.includes(k)))].slice(0, Math.max(nJenis, inti.length)))
-  const urut = j.grup.flatMap((g) => shuffle(g)).filter((k) => pilih.has(k))
+function buatResep(round, bebas) {
+  const nJenis = N_JENIS[round]
+  let kue = KUE[pick(KUE.length) - 1] // hias bebas: kuenya hanya untuk bentuk dan warna
+  if (!bebas) {
+    const tum = tumpukan(`kue-level-${round + 1}`, LEVEL[round].length)
+    kue = KUE[LEVEL[round][tum.now]]
+    tum.next() // ronde berikutnya di level ini memakai kue lain
+  }
+  const semua = kue.grup.flat()
+  const wajib = inti(kue)
+  // sisa jatah bahan diisi acak, telur lalu gula didahulukan (hampir semua kue memakainya)
+  const mutu = (k) => (k === 'telur' ? 2 : k === 'gula' ? 1 : 0)
+  const lain = shuffle(semua.filter((k) => !wajib.includes(k))).sort((x, y) => mutu(y) - mutu(x))
+  const pilih = new Set([...wajib, ...lain].slice(0, Math.max(nJenis, wajib.length)))
+  const urut = kue.grup.flatMap((g) => shuffle(g)).filter((k) => pilih.has(k))
+  const total = Math.max(N_TAKAR[round], urut.length)
   const need = Object.fromEntries(urut.map((k) => [k, 1]))
   let sisa = total - urut.length
-  for (let t = 0; sisa > 0 && t < 50; t++) { const k = urut[pick(urut.length) - 1]; if (need[k] < MAKS[k]) { need[k]++; sisa-- } }
+  for (let t = 0; sisa > 0 && t < 60; t++) { const k = urut[pick(urut.length) - 1]; if (need[k] < BAHAN[k].maks) { need[k]++; sisa-- } }
+  const mentah = warnaAdonan(need)
   return {
-    nama: j.nama, need, urut,
+    id: kue.id, nama: kue.nama, need, urut,
+    warna: warnaMatang(mentah), // warna adonan, kulit, dan sisi kue matang (pandan hijau, red velvet merah, ...)
     shape: SHAPES[pick(SHAPES.length) - 1],
     krim: Object.keys(KRIM)[pick(4) - 1],
     top: Object.keys(TOP)[pick(6) - 1],
@@ -60,6 +64,9 @@ const FXS = {
   telur: ['kue-telur-pecah', 550], tepung: ['kue-tepung', 500], susu: ['kue-tuang', 600], mentega: ['kue-mentega', 450], gula: ['kue-gula', 500],
   pengembang: ['kue-tepung', 500], coklat: ['kue-tepung', 500], garam: ['kue-gula', 500], vanili: ['kue-tuang', 650],
 }
+// bahan baru memakai efek sesuai cara masuknya
+const FXJ = { telur: ['kue-telur-pecah', 550], bubuk: ['kue-tepung', 500], cair: ['kue-tuang', 600], padat: ['kue-mentega', 450], butir: ['kue-gula', 500] }
+const fxOf = (k) => FXS[k] ?? FXJ[BAHAN[k]?.jenis] ?? FXJ.bubuk
 const FX = ['kue-telur-pecah', 'kue-tepung', 'kue-tuang', 'kue-mentega', 'kue-gula', 'kue-aduk', 'kue-oven-nyala', 'kue-oven-ting', 'kue-krim', 'kue-topping', 'kue-tarik-loyang']
 const STIR_SEC = 3.2 // lama mengaduk sampai rata (detik)
 
@@ -85,8 +92,325 @@ function Sh({ s, scale = 1, fill }) {
   return <g transform={`translate(50 54) scale(${scale}) translate(-50 -54)`}>{body}</g>
 }
 
+/* bahan baru (revisi Desember): gambar datar bergaya sama, viewBox 100 */
+const Botol = ({ c, tutup = '#1B2346', label = '#FFF3D6', children }) => (
+  <>
+    <rect x="43" y="12" width="14" height="14" rx="3" fill={tutup} />
+    <path d="M36 34Q36 26 44 26H56Q64 26 64 34V86Q64 92 58 92H42Q36 92 36 86Z" fill={c} />
+    <rect x="36" y="50" width="28" height="24" fill={label} />
+    {children}
+  </>
+)
+const Kantong = ({ c, lipat, children }) => (
+  <>
+    <path d="M26 34Q22 70 26 86Q28 92 36 92H64Q72 92 74 86Q78 70 74 34Z" fill={c} />
+    <path d="M30 34Q50 44 70 34L68 24Q50 32 32 24Z" fill={lipat} />
+    {children}
+  </>
+)
+const Kaleng = ({ c, tutup, label = '#FFF3D6', children }) => (
+  <>
+    <rect x="24" y="32" width="52" height="58" rx="8" fill={c} />
+    <ellipse cx="50" cy="32" rx="26" ry="8" fill={tutup} />
+    <rect x="24" y="50" width="52" height="24" fill={label} />
+    {children}
+  </>
+)
+const BARU = {
+  pandan: <Botol c="#2E8B3E" tutup="#1B2346"><path d="M42 70Q46 54 58 52Q56 66 42 70Z" fill="#3FA34D" /><path d="M43 69L56 54" stroke="#1F6B2C" strokeWidth="1.6" /></Botol>,
+  minyak: <Botol c="#FFE27A" tutup="#FF8A2A"><path d="M50 54Q57 64 50 70Q43 64 50 54Z" fill="#FFC23A" /></Botol>,
+  pewarna: (
+    <>
+      <path d="M44 14Q44 8 50 8Q56 8 56 14V30H44Z" fill="#1B2346" />
+      <rect x="40" y="28" width="20" height="8" rx="3" fill="#FFF3D6" />
+      <path d="M34 42Q34 36 40 36H60Q66 36 66 42V86Q66 92 60 92H40Q34 92 34 86Z" fill="#D7263D" />
+      <rect x="34" y="56" width="32" height="18" fill="#FFF3D6" />
+      <path d="M50 58Q55 65 50 70Q45 65 50 58Z" fill="#D7263D" />
+    </>
+  ),
+  santan: (
+    <>
+      <path d="M28 38L38 16H62L72 38Z" fill="#C6E9C9" />
+      <rect x="28" y="34" width="44" height="58" rx="6" fill="#fff" />
+      <rect x="28" y="50" width="44" height="28" fill="#5BBF6A" />
+      <circle cx="50" cy="64" r="10" fill="#8A5A3C" /><circle cx="50" cy="64" r="6.5" fill="#fff" />
+    </>
+  ),
+  skm: (
+    <Kaleng c="#6EC6FF" tutup="#DCE3F5" label="#fff">
+      <path d="M50 54Q57 63 50 70Q43 63 50 54Z" fill="#FFF6DC" stroke="#E8D7A8" strokeWidth="2" />
+      <ellipse cx="50" cy="32" rx="16" ry="4" fill="#B9C0D9" />
+    </Kaleng>
+  ),
+  yogurt: (
+    <>
+      <path d="M26 34H74L68 88Q67 92 62 92H38Q33 92 32 88Z" fill="#fff" stroke="#EAD8F0" strokeWidth="2" />
+      <rect x="23" y="26" width="54" height="10" rx="4" fill="#FF9EC4" />
+      <path d="M30 54H70L68 74H32Z" fill="#FF9EC4" />
+      <circle cx="44" cy="64" r="4" fill="#fff" /><circle cx="56" cy="62" r="3" fill="#fff" />
+    </>
+  ),
+  madu: (
+    <>
+      <path d="M28 40Q28 32 36 32H64Q72 32 72 40V84Q72 92 64 92H36Q28 92 28 84Z" fill="#F2A51A" />
+      <rect x="26" y="24" width="48" height="12" rx="5" fill="#8A5A3C" />
+      <path d="M34 52Q50 46 66 52V66Q50 72 34 66Z" fill="#FFF3D6" />
+      <path d="M44 59l3-3h6l3 3-3 3h-6z" fill="#F2A51A" />
+      <path d="M70 26L84 10" stroke="#C98A4B" strokeWidth="4" strokeLinecap="round" />
+      <ellipse cx="68" cy="30" rx="5" ry="7" fill="#C98A4B" transform="rotate(40 68 30)" />
+    </>
+  ),
+  kopi: (
+    <>
+      <path d="M40 24Q36 16 42 10M52 24Q48 16 54 10" fill="none" stroke="#C9BB95" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M22 34H70V74Q70 90 54 90H38Q22 90 22 74Z" fill="#fff" stroke="#DCE3F5" strokeWidth="3" />
+      <ellipse cx="46" cy="36" rx="22" ry="5" fill="#4A2A18" />
+      <path d="M70 44Q84 44 84 56Q84 68 68 68" fill="none" stroke="#fff" strokeWidth="7" />
+      <path d="M70 44Q84 44 84 56Q84 68 68 68" fill="none" stroke="#DCE3F5" strokeWidth="2" />
+      <rect x="22" y="52" width="48" height="8" fill="#FF6B57" />
+    </>
+  ),
+  lemon: (
+    <>
+      <path d="M14 56Q20 30 50 28Q80 30 86 56Q80 80 50 82Q20 80 14 56Z" fill="#FFE34A" />
+      <circle cx="14" cy="56" r="4" fill="#FFE34A" /><circle cx="86" cy="56" r="4" fill="#E8C82A" />
+      <path d="M50 28Q58 14 72 16Q66 30 50 28Z" fill="#5BBF6A" />
+      <path d="M28 46Q34 38 44 36" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".7" />
+    </>
+  ),
+  jeruk: (
+    <>
+      <circle cx="50" cy="58" r="32" fill="#FFA41C" />
+      <path d="M50 26Q56 12 70 14Q66 28 50 26Z" fill="#5BBF6A" />
+      <circle cx="50" cy="28" r="3" fill="#8A5A3C" />
+      <path d="M30 48Q34 38 44 34" fill="none" stroke="#FFD08A" strokeWidth="4" strokeLinecap="round" />
+      {[[60, 62], [40, 70], [66, 44]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.6" fill="#E8861A" />)}
+    </>
+  ),
+  apel: (
+    <>
+      <path d="M50 34Q36 24 26 34Q14 48 22 70Q30 90 44 88Q50 86 56 88Q70 90 78 70Q86 48 74 34Q64 24 50 34Z" fill="#FF4F5E" />
+      <path d="M50 34Q50 22 54 14" fill="none" stroke="#6B3E22" strokeWidth="4" strokeLinecap="round" />
+      <path d="M54 22Q64 12 74 18Q64 28 54 22Z" fill="#5BBF6A" />
+      <path d="M30 46Q32 38 40 36" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".7" />
+    </>
+  ),
+  nanas: (
+    <>
+      <path d="M50 30L40 8L48 20L50 4L52 20L60 8Z" fill="#3FA34D" />
+      <path d="M34 30Q30 24 40 26L50 34L60 26Q70 24 66 30Z" fill="#2E8B3E" />
+      <ellipse cx="50" cy="62" rx="24" ry="30" fill="#FFC23A" />
+      <path d="M30 46L66 82M34 76L70 40M28 62L52 88M48 34L72 58M28 54L56 32M44 90L72 66" stroke="#D9902A" strokeWidth="2.5" />
+    </>
+  ),
+  pisang: (
+    <>
+      <path d="M22 28Q24 74 70 82Q82 82 84 74Q44 70 34 26Z" fill="#FFD84A" />
+      <path d="M22 28Q24 74 70 82" fill="none" stroke="#E8B82A" strokeWidth="3" />
+      <path d="M22 28L34 26L30 18Z" fill="#6B3E22" />
+      <circle cx="84" cy="74" r="3" fill="#6B3E22" />
+    </>
+  ),
+  keju: (
+    <>
+      <path d="M14 68L84 50V80L14 88Z" fill="#F2B22A" />
+      <path d="M14 68L58 30L84 50Z" fill="#FFD45C" />
+      <circle cx="56" cy="44" r="5" fill="#F2B22A" /><circle cx="42" cy="78" r="5" fill="#D9902A" /><circle cx="68" cy="70" r="4" fill="#D9902A" />
+    </>
+  ),
+  krimkeju: (
+    <>
+      <rect x="16" y="40" width="68" height="44" rx="8" fill="#DCE3F5" />
+      <rect x="16" y="40" width="68" height="14" rx="7" fill="#C6CEE6" />
+      <rect x="28" y="58" width="44" height="18" rx="4" fill="#6EC6FF" />
+      <path d="M38 66Q50 58 62 66" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+    </>
+  ),
+  wortel: (
+    <>
+      <path d="M36 30Q44 24 56 30L52 88Q50 92 48 88Z" fill="#FF8A2A" transform="rotate(-25 48 60)" />
+      <path d="M38 44H48M42 58H50M40 72H48" stroke="#E86A1A" strokeWidth="3" strokeLinecap="round" transform="rotate(-25 48 60)" />
+      <path d="M52 26Q50 10 58 6Q58 18 56 26M56 26Q66 12 74 14Q66 24 58 28M50 28Q40 16 42 8Q50 18 54 26" fill="#3FA34D" transform="rotate(-25 48 60)" />
+    </>
+  ),
+  kayumanis: (
+    <>
+      {[[30, '#9A5B2E'], [46, '#B26E3A'], [62, '#8A4A22']].map(([x, c]) => (
+        <g key={x} transform={`rotate(-12 ${x + 6} 56)`}>
+          <rect x={x} y="18" width="14" height="72" rx="7" fill={c} />
+          <path d={`M${x + 7} 22V86`} stroke="#6B3418" strokeWidth="2" opacity=".6" />
+          <ellipse cx={x + 7} cy="20" rx="7" ry="3" fill="#C98A4B" />
+        </g>
+      ))}
+    </>
+  ),
+  jahe: (
+    <>
+      <path d="M20 62Q18 46 32 46Q34 34 46 36Q52 26 62 32Q74 30 76 44Q88 50 82 64Q78 76 62 74Q50 82 38 76Q22 76 20 62Z" fill="#D9B26A" />
+      <path d="M32 50Q38 56 46 54M56 42Q60 50 68 50M40 68Q50 64 60 68" fill="none" stroke="#B88E44" strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  ),
+  kacang: (
+    <>
+      {[[34, 46, -30], [62, 58, 20], [40, 74, 60]].map(([x, y, r]) => (
+        <g key={x} transform={`translate(${x} ${y}) rotate(${r})`}>
+          <path d="M-14 0Q-14 -11 -5 -9Q0 -4 5 -9Q14 -11 14 0Q14 11 5 9Q0 4 -5 9Q-14 11 -14 0Z" fill="#E2B27A" />
+          <path d="M-9 -2H-4M4 2H9" stroke="#B8834A" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      ))}
+    </>
+  ),
+  kismis: (
+    <>
+      {[[36, 54], [52, 48], [66, 56], [44, 66], [60, 70], [50, 80], [30, 70], [72, 72]].map(([x, y], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="7.5" ry="5.5" fill={i % 2 ? '#5A2E3A' : '#4A2230'} transform={`rotate(${i * 37} ${x} ${y})`} />
+      ))}
+      <circle cx="49" cy="47" r="1.6" fill="#fff" opacity=".5" />
+    </>
+  ),
+  bluberi: (
+    <>
+      {[[36, 60], [62, 58], [50, 76]].map(([x, y]) => (
+        <g key={x}>
+          <circle cx={x} cy={y} r="15" fill="#4B4FB8" />
+          <path d={`M${x - 4} ${y - 10}l4 4 4-4`} fill="none" stroke="#2A2C7A" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx={x - 6} cy={y + 2} r="3" fill="#8C8FE6" opacity=".6" />
+        </g>
+      ))}
+    </>
+  ),
+  stroberi: (
+    <>
+      <path d="M50 88Q20 66 22 44Q24 30 38 32Q44 34 50 36Q56 34 62 32Q76 30 78 44Q80 66 50 88Z" fill="#FF4F5E" />
+      <path d="M36 30L42 24L50 32L58 24L64 30L58 36L50 32L42 36Z" fill="#3FA34D" />
+      {[[38, 46], [50, 50], [62, 46], [44, 62], [56, 62], [50, 74], [34, 56], [66, 56]].map(([x, y]) => <ellipse key={x + y} cx={x} cy={y} rx="1.6" ry="2.4" fill="#FFE08A" />)}
+    </>
+  ),
+  labu: (
+    <>
+      <ellipse cx="50" cy="62" rx="36" ry="26" fill="#FFA22E" />
+      <path d="M38 38Q30 62 38 86M62 38Q70 62 62 86M50 36V88" fill="none" stroke="#E8821A" strokeWidth="4" />
+      <path d="M48 38Q46 26 54 20" fill="none" stroke="#5A7A2A" strokeWidth="6" strokeLinecap="round" />
+    </>
+  ),
+  kelapa: (
+    <>
+      <path d="M12 52Q12 86 50 88Q88 86 88 52Z" fill="#8A5A3C" />
+      <ellipse cx="50" cy="52" rx="38" ry="12" fill="#6B3E22" />
+      <ellipse cx="50" cy="52" rx="32" ry="9" fill="#FFFDF6" />
+      <path d="M30 40Q36 26 50 30Q62 22 70 38Q60 44 50 42Q40 46 30 40Z" fill="#fff" />
+      {[[40, 34], [54, 30], [62, 36], [46, 40]].map(([x, y]) => <path key={x} d={`M${x} ${y}l5 2`} stroke="#E4E8F0" strokeWidth="2" strokeLinecap="round" />)}
+    </>
+  ),
+  ubi: (
+    <>
+      <path d="M14 58Q20 36 52 38Q80 40 88 56Q82 76 50 76Q20 76 14 58Z" fill="#7B3FB5" />
+      <ellipse cx="78" cy="57" rx="8" ry="13" fill="#B98AE6" />
+      <ellipse cx="78" cy="57" rx="5" ry="9" fill="#9A5ED6" />
+      <path d="M30 50Q34 46 40 46M50 64H58" stroke="#5A2A8A" strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  ),
+  nangka: (
+    <>
+      {[[36, 54, -20], [60, 50, 15], [48, 74, 80]].map(([x, y, r]) => (
+        <g key={x} transform={`translate(${x} ${y}) rotate(${r})`}>
+          <path d="M-12 0Q-14 -16 0 -18Q14 -16 12 0Q14 16 0 18Q-14 16 -12 0Z" fill="#FFC23A" />
+          <path d="M-6 -6Q0 -12 6 -6" fill="none" stroke="#E8A21A" strokeWidth="2.5" strokeLinecap="round" />
+        </g>
+      ))}
+    </>
+  ),
+  gulamerah: (
+    <>
+      {[[50, 76], [34, 54], [66, 54]].map(([x, y]) => (
+        <g key={x + y}>
+          <path d={`M${x - 16} ${y - 6}V${y + 8}Q${x} ${y + 16} ${x + 16} ${y + 8}V${y - 6}Z`} fill="#6B3418" />
+          <ellipse cx={x} cy={y - 6} rx="16" ry="7" fill="#8A4A22" />
+          <ellipse cx={x - 4} cy={y - 7} rx="5" ry="2" fill="#B26E3A" />
+        </g>
+      ))}
+    </>
+  ),
+  kurma: (
+    <>
+      {[[34, 60, -30], [56, 52, 10], [52, 76, 70]].map(([x, y, r]) => (
+        <g key={x} transform={`translate(${x} ${y}) rotate(${r})`}>
+          <ellipse rx="18" ry="10" fill="#7A3E1E" />
+          <path d="M-12 -2Q0 -7 12 -2" fill="none" stroke="#5A2A12" strokeWidth="2" />
+          <ellipse cx="-6" cy="-4" rx="5" ry="2" fill="#A8603A" />
+        </g>
+      ))}
+    </>
+  ),
+  matcha: (
+    <Kaleng c="#5E9A3A" tutup="#7DB24A" label="#FFF3D6">
+      <path d="M40 68Q42 54 58 54Q56 68 40 68Z" fill="#7DB24A" /><path d="M41 67L55 56" stroke="#3E6E22" strokeWidth="1.6" />
+    </Kaleng>
+  ),
+  tapioka: (
+    <Kantong c="#F4F7FB" lipat="#B9C0D9">
+      <circle cx="50" cy="62" r="14" fill="#6EC6FF" />
+      <path d="M42 66Q50 50 58 58" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+    </Kantong>
+  ),
+  oat: (
+    <>
+      <path d="M14 52Q14 86 50 88Q86 86 86 52Z" fill="#FF6B57" />
+      <ellipse cx="50" cy="52" rx="36" ry="10" fill="#E8D3A2" />
+      {[[34, 46], [46, 42], [58, 46], [66, 50], [40, 52], [54, 52], [28, 52], [70, 44]].map(([x, y], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="5" ry="3" fill={i % 2 ? '#F4E2B8' : '#D9BE84'} transform={`rotate(${i * 30} ${x} ${y})`} />
+      ))}
+    </>
+  ),
+  ragi: (
+    <>
+      <rect x="26" y="24" width="48" height="66" rx="6" fill="#FFD45C" />
+      <path d="M26 30H74" stroke="#E8B82A" strokeWidth="4" strokeDasharray="4 3" />
+      <circle cx="50" cy="60" r="14" fill="#FFF3D6" />
+      {[[45, 56], [54, 58], [48, 65], [56, 66], [44, 62]].map(([x, y]) => <circle key={x + y} cx={x} cy={y} r="2.4" fill="#C9A86A" />)}
+    </>
+  ),
+  keping: (
+    <>
+      {[[30, 66], [50, 62], [70, 66], [40, 80], [60, 80], [50, 46], [36, 48], [64, 48]].map(([x, y], i) => (
+        <path key={i} d={`M${x - 9} ${y + 6}Q${x - 6} ${y - 8} ${x} ${y - 10}Q${x + 6} ${y - 8} ${x + 9} ${y + 6}Z`} fill={i % 2 ? '#4A2614' : '#5A3218'} />
+      ))}
+    </>
+  ),
+  kentang: (
+    <>
+      <path d="M16 56Q18 34 46 32Q78 30 84 52Q88 74 56 78Q20 82 16 56Z" fill="#D9B27A" />
+      {[[34, 46], [62, 44], [50, 62], [70, 62], [30, 64]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="2.6" ry="1.8" fill="#A8803E" />)}
+    </>
+  ),
+  rempah: (
+    <>
+      <rect x="30" y="30" width="40" height="62" rx="8" fill="#F4F7FB" stroke="#DCE3F5" strokeWidth="3" />
+      <rect x="28" y="20" width="44" height="14" rx="5" fill="#FF6B57" />
+      <rect x="32" y="50" width="36" height="38" rx="4" fill="#7A4A2A" />
+      {[[40, 60, '#C98A4B'], [52, 66, '#3A2A1C'], [60, 58, '#D9B26A'], [44, 76, '#8A4A22'], [58, 78, '#C98A4B']].map(([x, y, c]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="3" fill={c} />)}
+    </>
+  ),
+  tape: (
+    <>
+      <path d="M10 70Q30 40 70 44Q86 46 92 60Q60 84 10 70Z" fill="#3FA34D" />
+      <path d="M14 69Q50 62 90 58" fill="none" stroke="#2E8B3E" strokeWidth="2.5" />
+      {[[36, 56, -10], [58, 52, 8], [48, 66, -4]].map(([x, y, r]) => <rect key={x} x={x - 12} y={y - 6} width="24" height="12" rx="6" fill="#FFF3C4" stroke="#EAD08C" strokeWidth="2" transform={`rotate(${r} ${x} ${y})`} />)}
+    </>
+  ),
+  jagung: (
+    <>
+      <path d="M50 14Q68 20 66 54Q64 86 50 90Q36 86 34 54Q32 20 50 14Z" fill="#FFD33D" />
+      {[22, 32, 42, 52, 62, 72, 82].map((y) => <path key={y} d={`M38 ${y}H62`} stroke="#E8B82A" strokeWidth="2" />)}
+      {[42, 50, 58].map((x) => <path key={x} d={`M${x} 18V88`} stroke="#E8B82A" strokeWidth="2" />)}
+      <path d="M34 54Q22 70 30 92Q44 86 46 66ZM66 54Q78 70 70 92Q56 86 54 66Z" fill="#5BBF6A" />
+    </>
+  ),
+}
+
 /* ---------- gambar bahan (viewBox 100), bergaya Bito: warna datar, bulat ---------- */
 function IngArt({ k }) {
+  if (BARU[k]) return BARU[k]
   if (k === 'tepung') return (
     <>
       <path d="M26 34Q22 70 26 86Q28 92 36 92H64Q72 92 74 86Q78 70 74 34Z" fill="#F4EEDD" />
@@ -262,6 +586,9 @@ const BATTER = '#F2D88A' // warna adonan setelah rata
 const OFF = [[-26, -1], [24, 1], [0, 5], [-8, -6], [14, -7], [-32, 4], [32, 3]] // letak jejak bahan di permukaan (x, y)
 const PD = { telur: 1500, tepung: 1500, susu: 1600, mentega: 1000, gula: 1500, pengembang: 1500, coklat: 1500, garam: 1400, vanili: 1500 } // lama efek masuk (ms)
 const COKLAT = '#8A5A3C' // adonan dan kue coklat
+// gambar 2D cadangan (tanpa WebGL): bahan baru memakai gerak bahan lama yang cara masuknya sama
+const WAKIL = { telur: 'telur', bubuk: 'tepung', cair: 'susu', padat: 'mentega', butir: 'gula' }
+const wakil = (k) => (CLR[k] ? k : WAKIL[BAHAN[k]?.jenis] ?? 'tepung')
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 const hexOf = (v) => '#' + v.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
 const mixc = (a, b, t) => { const B = rgb(b); return hexOf(rgb(a).map((v, i) => v + (B[i] - v) * t)) }
@@ -452,13 +779,13 @@ function Pour({ k, ox, ly }) {
 
 const BUBBLES = [[-30, 1], [-10, 5], [14, -1], [34, 4], [2, -6]]
 
-function Bowl({ items, total, prog, stirring, spoon, fx }) {
+function Bowl({ items, total, prog, stirring, spoon, fx, akhir }) {
   const frac = Math.min(1, items.length / total)
   const sy = levelY(items.length, total)
-  const base = items.length ? hexOf(items.reduce((s, k) => s.map((v, i) => v + rgb(CLR[k])[i]), [0, 0, 0]).map((v) => v / items.length)) : '#F4ECD2'
-  const color = mixc(base, items.includes('coklat') ? COKLAT : BATTER, prog)
-  const white = items.some((k) => k === 'tepung' || k === 'susu' || k === 'gula')
-  const yel = items.some((k) => k === 'telur' || k === 'mentega')
+  const base = items.length ? hexOf(items.reduce((s, k) => s.map((v, i) => v + rgb(CLR[k] ?? BAHAN[k]?.warna ?? '#F4ECD2')[i]), [0, 0, 0]).map((v) => v / items.length)) : '#F4ECD2'
+  const color = mixc(base, akhir ?? (items.includes('coklat') ? COKLAT : BATTER), prog)
+  const white = items.some((k) => ['tepung', 'susu', 'gula'].includes(wakil(k)))
+  const yel = items.some((k) => ['telur', 'mentega'].includes(wakil(k)))
   const live = useRef(false)
   live.current = spoon && stirring
   const ang = useMotionValue(0)
@@ -487,7 +814,7 @@ function Bowl({ items, total, prog, stirring, spoon, fx }) {
             <ellipse cy="-2" rx={(56 + 20 * frac) * 0.6} ry={(13 + 4 * frac) * 0.45} fill="#fff" opacity=".16" />
             <motion.g initial={false} animate={{ opacity: 1 - prog }}>
               {items.map((k, i) => (
-                <g key={i} ref={(el) => { tr.current[i] = el }} transform={`translate(${tpos(i, ta.current).join(' ')})`}><Trace k={k} /></g>
+                <g key={i} ref={(el) => { tr.current[i] = el }} transform={`translate(${tpos(i, ta.current).join(' ')})`}><Trace k={wakil(k)} /></g>
               ))}
             </motion.g>
             <g transform="scale(1 .32)">
@@ -510,7 +837,7 @@ function Bowl({ items, total, prog, stirring, spoon, fx }) {
           </motion.g>
         </g>
       </g>
-      {fx.map((e) => <Pour key={e.id} k={e.k} ox={e.ox} ly={e.ly} />)}
+      {fx.map((e) => <Pour key={e.id} k={wakil(e.k)} ox={e.ox} ly={e.ly} />)}
       {spoon && (
         <g transform="translate(100 0)">
           <motion.g initial={false} animate={{ y: sy }} transition={lvl}>
@@ -612,7 +939,7 @@ function Tile({ label, glow, shake, dim, wide, onClick, children }) {
       initial={shake ? { opacity: 1, scale: 1 } : false}
       animate={shake ? SHAKE : glow ? { opacity: 1, scale: [1, 1.1, 1] } : { opacity: dim ? 0.5 : 1, scale: 1 }}
       transition={glow && !shake ? { repeat: Infinity, duration: 1 } : { duration: 0.45 }}
-      className={`grid ${wide ? 'w-[clamp(120px,36vw,170px)]' : 'w-[clamp(58px,16.4vw,96px)]'} cursor-pointer select-none justify-items-center gap-0.5 rounded-2xl p-1 pb-1.5 ${glow ? 'bg-[var(--mf-sun)] ring-4 ring-[var(--mf-sun)]/60' : 'bg-[var(--mf-cream)]'}`}
+      className={`grid ${wide ? 'w-[clamp(120px,36vw,170px)]' : 'w-[clamp(52px,15.4vw,96px)] pendek:[&>svg]:aspect-auto pendek:[&>svg]:h-[clamp(34px,10vw,64px)]'} cursor-pointer select-none justify-items-center gap-0.5 rounded-2xl p-1 pb-1.5 ${glow ? 'bg-[var(--mf-sun)] ring-4 ring-[var(--mf-sun)]/60' : 'bg-[var(--mf-cream)]'}`}
       style={{ boxShadow: '0 4px 0 rgba(3,5,18,.35)' }}
     >
       {children}
@@ -624,7 +951,8 @@ function Tile({ label, glow, shake, dim, wide, onClick, children }) {
 const others = (all, keep, n) => shuffle(all.filter((x) => x !== keep)).slice(0, n)
 
 function Kue({ round, onWin, bebas }) {
-  const [r] = useState(() => buatResep(round))
+  const [r] = useState(() => buatResep(round, bebas))
+  const [root, dapurRef, rak] = usePasLayar(110, 340) // dapur setinggi sisa layar, supaya rak bahan tetap terlihat
   const shape = r.shape
   const coklat = !!r.need.coklat
   const [phase, setPhase] = useState(bebas ? 'hias' : 'bahan') // bahan → aduk → loyang → oven → panggang → hias → done
@@ -663,7 +991,8 @@ function Kue({ round, onWin, bebas }) {
   useEffect(() => {
     alive.current = true
     preload(FX)
-    say(bebas ? 'kue-hias' : 'kue-resep')
+    if (bebas) say('kue-hias')
+    else say(`kue-resep-${r.id}`, 'kue-urut') // "Ayo bikin bolu pandan!" lalu "Ikuti urutan di kartu, ya."
     return () => { alive.current = false; timers.current.forEach(clearTimeout); stirSnd.current?.stop(0.05); ovenSnd.current?.stop(0.05) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -697,8 +1026,8 @@ function Kue({ round, onWin, bebas }) {
     const i = bowl.length, e = { id: Math.random(), k, ox: OFF[i][0], ly: levelY(i + 1, total) + OFF[i][1] }
     setBowl((b) => [...b, k])
     setFx((a) => [...a.slice(-2), e])
-    later(() => setFx((a) => a.filter((x) => x.id !== e.id)), PD[k] + 100)
-    later(() => sfx(FXS[k][0]), FXS[k][1])
+    later(() => setFx((a) => a.filter((x) => x.id !== e.id)), PD[wakil(k)] + 100)
+    later(() => sfx(fxOf(k)[0]), fxOf(k)[1])
     say(...(c === 0 ? [`kue-${k}`] : []), `angka-${c + 1}`)
     if (need.every(([i, n]) => (i === k ? c + 1 : count(i)) >= n)) go(() => { setPhase('aduk'); say('kue-aduk') }, 1900)
   }
@@ -776,12 +1105,13 @@ function Kue({ round, onWin, bebas }) {
   // setelah loyang dipilih, satu adegan 3D yang sama dipakai dari menuang adonan sampai kue matang di oven
   const scene = phase === 'hias' || done ? 'kue' : pan ? 'dapur' : 'mangkuk'
   const tahap = phase === 'loyang' ? 'tuang' : phase === 'oven' ? 'siap' : ting ? 'matang' : 'panggang'
+  const bowl2D = <div className="grid size-full place-items-center"><div className="w-[clamp(190px,50vw,270px)]"><Bowl items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} fx={fx} akhir={r.warna.mentah} /></div></div>
   const dapur2D = phase === 'loyang' ? <Cake shape={shape} coklat={coklat} /> : <Oven shape={shape} baking={phase === 'panggang'} coklat={coklat} />
   const title = bebas
     ? (done ? 'Kuenya cantik sekali!' : <>Hias <span className="mf-hl">kuemu</span> sesukamu!</>)
     : { bahan: <>Masukkan <span className="mf-hl">bahannya</span>!</>, aduk: <><span className="mf-hl">Aduk</span> adonannya!</>, loyang: pan ? <>Adonan masuk <span className="mf-hl">loyang</span>…</> : <>Pilih <span className="mf-hl">loyang</span>nya!</>, oven: <>Masuk <span className="mf-hl">oven</span>!</>, panggang: 'Tunggu sampai matang…', hias: <><span className="mf-hl">Hias</span> kuenya!</>, done: 'Kuenya sudah jadi!' }[phase]
   const line = done ? 'selamat makan!' : wrong ? (phase === 'bahan' ? 'lihat kartu resepnya ya' : 'cocokkan dengan kartu ya') : {
-    bahan: 'ketuk bahan sesuai kartu', aduk: stirring ? 'terus diaduk…' : 'ketuk atau putar pengaduknya', loyang: pan ? 'dituang pelan-pelan…' : 'loyang yang sama dengan kartu', oven: 'ketuk oven', panggang: 'hmm, harum…', hias: bebas ? 'ketuk krim dan hiasan sesukamu' : krim ? 'tambah hiasan sesuai kartu' : 'beri krim dulu',
+    bahan: 'ketuk bahan sesuai kartu', aduk: stirring ? 'terus diaduk…' : 'gosok di dalam mangkuknya', loyang: pan ? 'dituang pelan-pelan…' : 'loyang yang sama dengan kartu', oven: 'ketuk oven', panggang: 'hmm, harum…', hias: bebas ? 'ketuk krim dan hiasan sesukamu' : krim ? 'tambah hiasan sesuai kartu' : 'beri krim dulu',
   }[phase]
 
   // kartu resep: tiap baris = satu langkah + jumlahnya (masukan)
@@ -794,13 +1124,13 @@ function Kue({ round, onWin, bebas }) {
   ]
 
   return (
-    <div className="grid gap-4 md:gap-5">
-      <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-2 px-3 pb-4 pt-5 text-center sm:px-6">
-        <span className="mf-kicker">{bebas ? 'ketuk krim dan hiasannya, tanpa salah' : `resep ${r.nama} · ikuti langkah 1, 2, 3…`}</span>
-        <h1 className="font-display text-[clamp(22px,4.6vw,34px)] font-bold leading-tight">{title}</h1>
+    <div ref={root} className="grid gap-2.5 lega:gap-5">
+      <div className="mf-paper mf-paper--tilt relative grid justify-items-center gap-1.5 px-3 pb-2 pt-2 text-center sm:px-6 sm:pb-3 sm:pt-3 lega:gap-2 lega:pb-4 lega:pt-5">
+        <span className="mf-kicker pendek:hidden">{bebas ? 'ketuk krim dan hiasannya, tanpa salah' : `resep ${r.nama} · ikuti langkah 1, 2, 3…`}</span>
+        <h1 className="font-display text-[clamp(20px,4.6vw,30px)] font-bold leading-tight lega:text-[clamp(22px,4.6vw,34px)]">{title}</h1>
 
         {!bebas && (
-          <ol className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Kartu resep">
+          <ol className="flex flex-wrap items-center justify-center gap-1.5 pendek:gap-1 pendek:[&>li>svg]:size-6 pendek:[&>li]:py-0 pendek:[&>li]:pr-1.5" aria-label="Kartu resep">
             {chips.map(({ id, no, name, n, got, art }) => (
               <li key={id} aria-label={`${no ? `langkah ${no}, ` : ''}${n > 1 ? `${n} ` : ''}${name}`} className={`relative flex items-center gap-1 rounded-2xl border-2 py-1 pl-1 pr-2 ${got >= n ? 'border-transparent bg-[var(--mf-mint)]' : id === nextIng && phase === 'bahan' ? 'border-[var(--mf-sun)] bg-[var(--mf-cream)]' : 'border-dashed border-[var(--mf-ink)]/35 bg-[var(--mf-cream)]'}`}>
                 {no && <span aria-hidden="true" className="absolute -left-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[var(--mf-ink)] font-display text-[11px] font-bold leading-none text-[var(--mf-cream)]">{no}</span>}
@@ -814,18 +1144,26 @@ function Kue({ round, onWin, bebas }) {
         )}
 
         {/* dapur */}
+        {/* tinggi dapur diatur usePasLayar; kanvas 3D di dalamnya mengikuti tinggi dapur (cqh) */}
         <div
-          className="relative grid w-full max-w-[520px] place-items-center overflow-hidden rounded-3xl px-3 py-3"
+          ref={dapurRef}
+          className="relative grid w-full max-w-[520px] place-items-center overflow-hidden rounded-3xl px-3 py-3 [container-type:size]"
           onPointerDown={() => poke(300)}
           onPointerMove={(e) => (e.buttons || e.pointerType === 'touch') && poke(300)}
-          style={{ touchAction: phase === 'aduk' ? 'none' : undefined, backgroundColor: '#FFE9C7', backgroundImage: 'linear-gradient(rgba(255,107,87,.1) 2px, transparent 2px), linear-gradient(90deg, rgba(255,107,87,.1) 2px, transparent 2px)', backgroundSize: '36px 36px', minHeight: 'clamp(220px,56vw,300px)' }}
+          style={{ touchAction: phase === 'aduk' ? 'none' : undefined, backgroundColor: '#FFE9C7', backgroundImage: 'linear-gradient(rgba(255,107,87,.1) 2px, transparent 2px), linear-gradient(90deg, rgba(255,107,87,.1) 2px, transparent 2px)', backgroundSize: '36px 36px' }}
         >
           <motion.div key={scene} className="w-[clamp(190px,50vw,270px)]" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} role="img" aria-label={{ mangkuk: 'Mangkuk adonan', dapur: phase === 'loyang' ? 'Adonan dituang ke loyang' : 'Loyang masuk oven', kue: 'Kue' }[scene]}>
-            {scene === 'mangkuk' && <Bowl items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} fx={fx} />}
+            {scene === 'mangkuk' && (
+              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[calc(100cqh+24px)]">
+                <Suspense fallback={bowl2D}>
+                  <Adonan3D items={bowl} total={total} prog={prog} stirring={stirring} spoon={phase === 'aduk'} onAduk={poke} warna={r.warna.mentah} className="absolute inset-0" fallback={bowl2D} />
+                </Suspense>
+              </div>
+            )}
             {scene === 'dapur' && (
-              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
+              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[calc(100cqh+24px)]">
                 <Suspense fallback={dapur2D}>
-                  <Panggang3D shape={shape} coklat={coklat} tahap={tahap} className="absolute inset-0" fallback={dapur2D} />
+                  <Panggang3D shape={shape} coklat={coklat} warna={r.warna} tahap={tahap} className="absolute inset-0" fallback={dapur2D} />
                 </Suspense>
                 {ting && (
                   <motion.span className="pointer-events-none absolute right-[12%] top-1 font-display text-[clamp(20px,5vw,28px)] font-extrabold text-[var(--mf-ink)]" initial={{ opacity: 0, y: 10, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14 }}>
@@ -835,14 +1173,14 @@ function Kue({ round, onWin, bebas }) {
               </div>
             )}
             {scene === 'kue' && (
-              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[clamp(230px,58vw,320px)]">
+              <div className="relative -mx-[clamp(20px,8vw,90px)] -my-3 h-[calc(100cqh+24px)]">
                 <Suspense fallback={<Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />}>
-                  <Kue3D shape={shape} coklat={coklat} krim={krim && KRIM[krim][0]} tops={tops} panas={!bebas} className="absolute inset-0" fallback={<Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />} />
+                  <Kue3D shape={shape} coklat={coklat} warna={bebas ? null : r.warna} krim={krim && KRIM[krim][0]} tops={tops} panas={!bebas} className="absolute inset-0" fallback={<Cake shape={shape} baked krim={krim} tops={tops} coklat={coklat} />} />
                 </Suspense>
               </div>
             )}
           </motion.div>
-          <motion.div key={beat} className="absolute bottom-1 left-1 w-[clamp(60px,16vw,92px)]" style={{ aspectRatio: '120 / 138' }} animate={done ? { y: [0, -14, 0, -10, 0] } : { scale: [1, 1.1, 1] }} transition={{ duration: 0.5 }}>
+          <motion.div key={beat} className="absolute bottom-1 left-1 w-[min(clamp(60px,16vw,92px),34cqh)]" style={{ aspectRatio: '120 / 138' }} animate={done ? { y: [0, -14, 0, -10, 0] } : { scale: [1, 1.1, 1] }} transition={{ duration: 0.5 }}>
             <Koki happy={done || beat > 0} />
           </motion.div>
           {phase === 'aduk' && (
@@ -855,9 +1193,9 @@ function Kue({ round, onWin, bebas }) {
       </div>
 
       {/* rak: isinya berganti sesuai langkah */}
-      <div className="relative z-10 grid justify-items-center gap-2">
+      <div ref={rak} className="relative z-10 grid justify-items-center gap-2">
         {phase === 'bahan' && (
-          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-4">
+          <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 sm:gap-4">
             {opts.shelf.map((k) => (
               <Tile key={tk(k)} label={ING[k]} shake={shk(k)} glow={g(k === nextIng)} onClick={() => addIng(k)}>
                 <Ing k={k} className="pointer-events-none aspect-square w-full" />
@@ -871,7 +1209,7 @@ function Kue({ round, onWin, bebas }) {
           </Tile>
         )}
         {phase === 'loyang' && !pan && (
-          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-4">
+          <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 sm:gap-4">
             {opts.pans.map((s) => (
               <Tile key={tk(s)} label={`Loyang ${s}`} shake={shk(s)} glow={g(s === r.shape)} onClick={() => pickPan(s)}>
                 <PanIcon shape={s} className="pointer-events-none aspect-square w-full" />
@@ -886,19 +1224,22 @@ function Kue({ round, onWin, bebas }) {
         )}
         {phase === 'hias' && (
           <>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-4">
+            {/* HP: krim dan hiasan mengalir dalam satu kelompok (hemat satu baris rak); layar lebih besar: dua baris seperti biasa */}
+            <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 sm:contents">
+            <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 max-sm:contents sm:gap-4">
               {opts.krims.map((k) => (
                 <Tile key={tk(k)} label="Krim" shake={shk(k)} glow={g(!krim && k === r.krim)} dim={!bebas && !!krim && krim !== k} onClick={() => pickKrim(k)}>
                   <KrimIcon k={k} className="pointer-events-none aspect-square w-full" />
                 </Tile>
               ))}
             </div>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-4">
+            <div className="flex flex-wrap justify-center gap-1 min-[360px]:gap-1.5 max-sm:contents sm:gap-4">
               {opts.tops.map((t) => (
                 <Tile key={tk(t)} label={TOP[t]} shake={shk(t)} glow={g(!!krim && t === r.top)} onClick={() => addTop(t)}>
                   <Top t={t} className="pointer-events-none aspect-square w-full p-1" />
                 </Tile>
               ))}
+            </div>
             </div>
             {bebas && (
               <div className="flex justify-center gap-3">

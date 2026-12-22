@@ -7,16 +7,18 @@ import Warna from '../kata/Warna.jsx'
 import Buah from '../kata/Buah.jsx'
 import Kendaraan from '../kata/Kendaraan.jsx'
 import Tubuh from '../kata/Tubuh.jsx'
+import Popup from '../kata/Popup.jsx'
 
 const Planet3D = lazy(() => import('../three/Planet3D.jsx')) // Three.js dimuat hanya saat kartu planet besar tampil
 const Model3D = lazy(() => import('../three/Model3D.jsx')) // hewan, kendaraan, benda: model 3D beranimasi di kartu besar
-const ADA_3D = ['hewan', 'kendaraan', 'benda']
+const ADA_3D = ['hewan', 'kendaraan', 'benda', 'buah']
 // benda angkasa dengan adegan 3D sendiri (planet, bulan, bintang memakai Planet3D); nama harus sama dengan resep di three/model/angkasa.js
 const ANGKASA_3D = new Set(['Aurora', 'Bintang jatuh', 'Meteorit', 'Nebula', 'Satelit', 'Bima Sakti', 'Astronot', 'Meteor', 'Komet', 'Parabola', 'Stasiun luar angkasa', 'Observatorium', 'Modul pendarat', 'Piring terbang', 'Roket', 'Teleskop', 'Wahana antariksa',
   'Planet bercincin', 'Saturnus', 'Uranus', 'Penjelajah Mars', 'Andromeda', 'Lubang hitam', 'Bulan purnama', 'Bulan sabit', 'Galaksi', 'Pesawat ulang-alik', 'Asteroid', 'Bendera di Bulan', 'Sabuk asteroid', 'Alfa Centauri'])
 
 /* Kenal kata (#/kata): kosakata bergambar untuk si kecil 1–3 tahun.
-   Kenalan = satu gambar besar, diucapkan namanya (+ suara asli hewan), ketuk gambarnya untuk dengar lagi, geser/ketuk panah
+   Kenalan = satu gambar besar, diucapkan namanya (+ suara asli hewan); ketuk gambarnya = popup gambar jauh lebih besar
+   (model 3D bisa diputar, dimiringkan, di-zoom; panah pindah kata tanpa menutup popup), geser kartu/ketuk panah
    untuk kata berikutnya. Cari = dengar nama, lalu ketuk gambar yang benar dari 2–4 pilihan; 5 bintang = selesai.
    Randomizer: tumpukan kata dikocok (tidak terulang sebelum 100 kata keluar), gaya muncul, gerak saat diketuk,
    dan warna latar gambar juga diacak, jadi tiap kartu terasa baru. */
@@ -63,13 +65,20 @@ export function Gambar(props) {
   return <Aman item={props.item} className={props.className ?? ''}><GambarInti {...props} /></Aman>
 }
 
-function GambarInti({ item, hidup = true, tigaD = false, kat = null, className = '' }) {
+// kata ini tampil 3D di kartu besar dan popup? (model 3D atau planet/bulan/bintang yang berputar)
+const pakai3D = (item, kat) => {
+  const katId = item.kat?.id ?? kat
+  return ADA_3D.includes(katId) || (katId === 'angkasa' && (ANGKASA_3D.has(item.nama) || (!item.emoji && item.jenis === 'bola')))
+}
+
+// besar: tampil di popup (model bisa dimiringkan dan di-zoom, bingkainya persegi membulat)
+function GambarInti({ item, hidup = true, tigaD = false, besar = false, kat = null, className = '' }) {
   const [gagal, setGagal] = useState(false)
   // kartu besar hewan, kendaraan, dan benda: model 3D yang bergerak; gambar 2D tampil selama memuat dan kalau 3D gagal
   const katId = item.kat?.id ?? kat
   if (tigaD && (ADA_3D.includes(katId) || (katId === 'angkasa' && ANGKASA_3D.has(item.nama)))) {
     const datar = <Gambar item={item} hidup={hidup} className={className} />
-    return <Suspense fallback={datar}><Model3D item={item} kat={katId} className={className} fallback={datar} /></Suspense>
+    return <Suspense fallback={datar}><Model3D item={item} kat={katId} className={className} fallback={datar} besar={besar} bulat={!besar} /></Suspense>
   }
   if (item.warna) return <Warna item={item} hidup={hidup} className={className} />
   if (item.tubuh) return <Tubuh item={item} hidup={hidup} className={className} />
@@ -78,7 +87,7 @@ function GambarInti({ item, hidup = true, tigaD = false, kat = null, className =
   if (!item.emoji) {
     const svg = <Angkasa item={item} hidup={hidup} className={className} />
     // kartu besar: planet, bulan, dan bintang tampil 3D dan berputar; kartu kecil (pilihan Cari) tetap gambar datar
-    if (tigaD && item.jenis === 'bola') return <Suspense fallback={svg}><Planet3D item={item} className={className} fallback={svg} /></Suspense>
+    if (tigaD && item.jenis === 'bola') return <Suspense fallback={svg}><Planet3D item={item} className={className} fallback={svg} besar={besar} /></Suspense>
     return svg
   }
   if (gagal) return <span className={`grid place-items-center leading-none ${className}`} style={{ fontSize: 'min(30vw, 150px)' }} aria-hidden="true">{item.emoji}</span>
@@ -156,6 +165,8 @@ function Kenalan({ kat }) {
   const [n, setN] = useState(0) // naik tiap kartu berganti: memicu gaya muncul baru
   const [aksi, setAksi] = useState({ k: 0, g: GERAK[0] })
   const [bicara, setBicara] = useState(false)
+  const [besar, setBesar] = useState(false) // popup gambar besar terbuka
+  const tekan = useRef(null) // posisi awal tekan di gambar: geser untuk memutar model bukan ketukan
   const gaya = useMemo(() => ({ masuk: rnd(MASUK), warna: rnd(WARNA), tilt: rnd(TILTS) }), [n]) // eslint-disable-line react-hooks/exhaustive-deps
   const it = kat.items[i]
   const angkasa = isAngkasa(kat, it) // benda angkasa: latar langit gelap berbintang, bukan warna acak
@@ -171,6 +182,14 @@ function Kenalan({ kat }) {
 
   const ganti = (d) => { dir.current = d; sfx('pilih', d > 0 ? 2 : 0); setI(d > 0 ? deck.next() : deck.prev()); setN((x) => x + 1) }
   const kocok = () => { sfx('benar', 4); setI(deck.acak()); setN((x) => x + 1) }
+  // ketuk gambar = buka popup besar (dan ucapkan lagi); kalau jarinya bergeser, itu memutar model, bukan ketukan
+  const ketuk = (e) => {
+    const p = tekan.current
+    if (p && e.detail > 0 && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return
+    setBesar(true)
+    putar()
+  }
+  const tigaD = pakai3D(it, kat.id)
 
   return (
     <div className="mx-auto grid max-w-[560px] gap-4">
@@ -191,8 +210,10 @@ function Kenalan({ kat }) {
           <button
             type="button"
             className="relative grid aspect-square w-[min(72vw,340px)] cursor-pointer place-items-center rounded-full"
-            onClick={putar}
-            aria-label={`${cap(it.nama)}. Ketuk untuk dengar lagi`}
+            onPointerDownCapture={(e) => { tekan.current = { x: e.clientX, y: e.clientY } }}
+            onClick={ketuk}
+            aria-label={`${cap(it.nama)}. Ketuk untuk lihat lebih besar`}
+            aria-haspopup="dialog"
           >
             {/* lingkaran warna di belakang gambar, berdenyut saat bersuara */}
             <motion.span className={`absolute inset-[6%] rounded-full ${angkasa ? 'mf-angkasa' : ''}`} style={angkasa ? undefined : { background: gaya.warna, opacity: 0.85 }} animate={bicara ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ repeat: bicara ? Infinity : 0, duration: 0.6 }} aria-hidden="true" />
@@ -202,7 +223,8 @@ function Kenalan({ kat }) {
             <motion.span className="relative block size-[78%]" {...gaya.masuk}>
               <motion.span className="block size-full" animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}>
                 <motion.span key={aksi.k} className="block size-full" animate={aksi.k ? aksi.g : {}} transition={{ duration: 0.8 }}>
-                  <Gambar item={it} tigaD kat={kat.id} className="size-full drop-shadow-[0_8px_0_rgba(3,5,18,.18)]" />
+                  {/* selama popup terbuka kartu memakai gambar 2D: hanya satu adegan 3D yang hidup */}
+                  <Gambar item={it} tigaD={!besar} kat={kat.id} className="size-full drop-shadow-[0_8px_0_rgba(3,5,18,.18)]" />
                 </motion.span>
               </motion.span>
             </motion.span>
@@ -236,7 +258,46 @@ function Kenalan({ kat }) {
           →
         </motion.button>
       </div>
-      <p className="text-center"><span className="mf-note text-[20px]">kata ke-{deck.pos + 1} dari {kat.items.length} · geser atau ketuk →</span></p>
+      {/* boleh turun baris: di HP teks satu baris ini lebih lebar dari layar dan ikut melebarkan kartu di atasnya */}
+      <p className="text-center"><span className="mf-note max-w-[92%] text-[20px] leading-tight" style={{ whiteSpace: 'normal' }}>kata ke-{deck.pos + 1} dari {kat.items.length} · ketuk gambar biar besar</span></p>
+
+      <Popup
+        buka={besar}
+        onTutup={() => setBesar(false)}
+        label={`${cap(it.nama)}, gambar besar`}
+        judul={(
+          <div className="grid gap-1">
+            <h2 className="truncate font-display text-[clamp(28px,6vw,46px)] font-bold leading-none"><span className="mf-hl">{cap(it.nama)}</span></h2>
+            <span className="text-[15px] text-ink/65">{it.info ?? `kata ke-${deck.pos + 1} dari ${kat.items.length}`}</span>
+          </div>
+        )}
+        bawah={(
+          <div className="grid gap-2">
+            <div className="flex items-center justify-center gap-3">
+              <motion.button whileTap={{ scale: 0.9 }} className="mf-btn mf-btn--ink min-h-14 min-w-16 text-2xl" type="button" onClick={() => ganti(-1)} aria-label="Kata sebelumnya" disabled={deck.pos === 0}>←</motion.button>
+              <motion.button whileTap={{ scale: 0.9 }} className="mf-btn mf-btn--ink min-h-14 min-w-16 text-2xl" type="button" onClick={putar} aria-label={`Dengar ${it.nama} lagi`}>🔊</motion.button>
+              <motion.button whileTap={{ scale: 0.9 }} className="mf-btn mf-btn--md min-h-14 min-w-20 text-2xl" type="button" onClick={() => ganti(1)} aria-label="Kata berikutnya">→</motion.button>
+            </div>
+            <p className="text-center text-[14px] text-ink/60">{tigaD ? 'geser untuk memutar · cubit untuk zoom' : 'geser gambarnya untuk kata lain'}</p>
+          </div>
+        )}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={n}
+            className={`absolute inset-0 grid place-items-center overflow-hidden rounded-[20px] ${isAngkasa(kat, it) ? 'mf-angkasa' : ''}`}
+            style={isAngkasa(kat, it) ? undefined : { background: gaya.warna }}
+            initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
+            // gambar 2D: geser kiri/kanan untuk kata lain; model 3D: geser memutar modelnya (ditangani kanvasnya)
+            drag={tigaD ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.5}
+            onDragEnd={(_, d) => { if (d.offset.x < -70) ganti(1); else if (d.offset.x > 70) ganti(-1) }}
+          >
+            {tigaD
+              ? <Gambar item={it} tigaD besar kat={kat.id} className="size-full" />
+              : <Gambar item={it} kat={kat.id} className="relative size-[min(82%,560px)] max-h-[82%] drop-shadow-[0_10px_0_rgba(3,5,18,.18)]" />}
+          </motion.div>
+        </AnimatePresence>
+      </Popup>
     </div>
   )
 }

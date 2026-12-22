@@ -27,7 +27,7 @@ export const KATEGORI = [
   },
   {
     id: 'buah', nama: 'Buah', ikon: '🍎', tone: 'mf-ic--coral', items: buah,
-    kalimat: (it) => `Ini ${buah_(it.nama)}! Nyam nyam!`,
+    kalimat: (it) => `Ini ${buah_(it.nama)}!`,
     tanya: (it) => `Mana ${buah_(it.nama)}?`,
     bunyi: () => null,
   },
