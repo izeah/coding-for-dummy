@@ -465,18 +465,18 @@ export function GameShell({ eyebrow, modes, note, goal = 5 }) {
     <div className="mf-wrap max-w-[860px] pb-5 pt-2 sm:pt-3 lega:py-12">
       {/* Layar pendek/sempit (HP, tablet rebah, laptop): kepala dirapatkan jadi 1-2 baris (keluar, bintang, tab) supaya area main
           langsung terlihat tanpa gulir. Judul usia pindah ke kartu "Buat ayah & bunda"; tombol musik sudah ada di navigasi atas. */}
-      <header className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-center lega:grid lega:justify-items-center lega:gap-4">
-        <a className="mf-btn mf-btn--sm mf-btn--dashed order-1 lega:absolute lega:left-0 lega:top-0" href="#/main">← keluar</a>
+      <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-2 text-center lega:grid-cols-1 lega:justify-items-center lega:gap-4">
+        <a className="mf-btn mf-btn--sm mf-btn--dashed col-start-1 row-start-1 justify-self-start whitespace-nowrap lega:absolute lega:left-0 lega:top-0" href="#/main">← keluar</a>
         <MusicButton className="hidden lega:absolute lega:right-0 lega:top-0 lega:inline-grid" />
-        <span className="mf-eyebrow mb-0 sr-only lega:not-sr-only lega:order-none">{eyebrow}</span>
-        <div className="mf-tabs order-3 basis-full gap-2 sm:order-2 sm:basis-auto lega:order-none ringkas:[&>[role=tab]]:px-4 ringkas:[&>[role=tab]]:py-2 ringkas:[&>[role=tab]]:text-[15px]" role="tablist" aria-label="Pilih permainan">
+        <span className="mf-eyebrow mb-0 sr-only lega:not-sr-only">{eyebrow}</span>
+        <div className="mf-tabs col-span-3 row-start-2 justify-self-center gap-2 flex-nowrap whitespace-nowrap md:col-span-1 md:col-start-3 md:row-start-1 md:justify-self-end lega:col-span-1 lega:col-start-auto lega:row-start-auto lega:justify-self-center ringkas:[&>[role=tab]]:px-4 ringkas:[&>[role=tab]]:py-2 ringkas:[&>[role=tab]]:text-[15px]" role="tablist" aria-label="Pilih permainan">
           {modes.map(([m, label]) => (
             <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => mode !== m && restart(m)}>
               {label}
             </button>
           ))}
         </div>
-        <Stars score={score} goal={goal} className="order-2 gap-1 sm:order-3 lega:order-none lega:gap-2 ringkas:[&_svg]:size-[22px] sm:ringkas:[&_svg]:size-7" />
+        <Stars score={score} goal={goal} className="col-start-2 row-start-1 justify-self-center gap-1 lega:col-start-auto lega:row-start-auto lega:gap-2 ringkas:[&_svg]:size-[22px] sm:ringkas:[&_svg]:size-7" />
       </header>
 
       <AnimatePresence mode="wait">
