@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { panggung } from './model/panggung.js'
+import { pengatur, rasioPiksel } from './hemat.js'
 
 /* Model 3D beranimasi untuk kartu besar Kenal kata (hewan, kendaraan, benda di rumah).
    Tiap kata punya resep di src/three/model/<kategori>.js: model dari paket (Kenney, CC0, file .glb di public/model)
@@ -68,7 +69,7 @@ export default function Model3D({ item, kat, className = '', fallback = null, be
     const el = ref.current
     let renderer, hidup = true
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }) } catch { setGagal(true); return undefined }
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
+    renderer.setPixelRatio(rasioPiksel()) // maks 1,5x: lihat hemat.js
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.05
@@ -93,6 +94,7 @@ export default function Model3D({ item, kat, className = '', fallback = null, be
 
     const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 80)
     // bingkai tegak (popup di HP): sudut pandang tegak dilebarkan supaya lebar model tetap muat
+    const hemat = pengatur(el) // 30 fps saat diam, 60 saat diputar, berhenti saat tak terlihat (hemat.js)
     const resize = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? (2 * Math.atan(Math.tan(Math.PI / 12) / cam.aspect) * 180) / Math.PI : 30; cam.updateProjectionMatrix() }
     const ro = new ResizeObserver(resize); ro.observe(el); resize()
 
@@ -169,6 +171,7 @@ export default function Model3D({ item, kat, className = '', fallback = null, be
       const t0 = performance.now()
       let last = t0
       renderer.setAnimationLoop((now) => {
+        if (!hemat.boleh(now)) return
         const t = Math.max(0, (now - t0) / 1000) * (diam ? 0.3 : 1), dt = Math.min(0.05, (now - last) / 1000)
         last = now
         // setelah dilepas, kembali pelan ke sudut semula; kalau resep minta, model berputar pelan di tempat
@@ -191,10 +194,10 @@ export default function Model3D({ item, kat, className = '', fallback = null, be
 
     return () => {
       hidup = false
-      renderer.setAnimationLoop(null); ro.disconnect()
+      renderer.setAnimationLoop(null); ro.disconnect(); hemat.lepas()
       scene.traverse((o) => { o.geometry?.dispose(); const m = o.material; if (m) [m].flat().forEach((x) => { if (x.map?.isCanvasTexture) x.map.dispose(); x.dispose() }) })
       env.dispose(); pmrem.dispose()
-      renderer.dispose(); renderer.domElement.remove()
+      renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove() // lepaskan konteks WebGL segera, tidak menunggu pembersih memori
     }
   }, [item, kat, besar])
   if (gagal) return fallback

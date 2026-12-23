@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { pengatur, rasioPiksel } from './hemat.js'
 
 /* Planet, bulan, dan bintang 3D (Three.js) untuk kartu Kenal kata angkasa.
    Permukaannya digambar di kanvas dari spesifikasi bola di src/kata/angkasa.js (warna, pita, kawah, bintik, kutub, benua,
@@ -205,7 +206,7 @@ export default function Planet3D({ item, className = '', fallback = null, besar 
     const el = ref.current
     let renderer
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }) } catch { setGagal(true); return undefined }
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
+    renderer.setPixelRatio(rasioPiksel()) // maks 1,5x: lihat hemat.js
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.domElement.className = 'block size-full touch-none'
     el.appendChild(renderer.domElement)
@@ -248,7 +249,9 @@ export default function Planet3D({ item, className = '', fallback = null, besar 
     const resize = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? (2 * Math.atan(Math.tan((16 * Math.PI) / 180) / cam.aspect) * 180) / Math.PI : 32; cam.updateProjectionMatrix() }
     const ro = new ResizeObserver(resize); ro.observe(el); resize()
     const t0 = performance.now()
-    renderer.setAnimationLoop(() => {
+    const hemat = pengatur(el) // 30 fps saat diam, berhenti saat tak terlihat (hemat.js)
+    renderer.setAnimationLoop((now) => {
+      if (!hemat.boleh(now)) return
       const t = (performance.now() - t0) / 1000
       putar.rotation.y = t * kecepatan * (diam ? 0.3 : 1) + ekstra
       extra.forEach((f) => f(t))
@@ -260,9 +263,9 @@ export default function Planet3D({ item, className = '', fallback = null, besar 
       renderer.render(scene, cam)
     })
     return () => {
-      renderer.setAnimationLoop(null); ro.disconnect()
+      renderer.setAnimationLoop(null); ro.disconnect(); hemat.lepas()
       scene.traverse((o) => { o.geometry?.dispose(); const m = o.material; if (m) { m.map?.dispose(); m.dispose() } })
-      renderer.dispose(); renderer.domElement.remove()
+      renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove() // forceContextLoss: lepaskan konteks WebGL segera
     }
   }, [item, besar])
   if (gagal) return fallback

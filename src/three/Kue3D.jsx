@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { pengatur, rasioPiksel } from './hemat.js'
 
 /* Kue 3D (Three.js) yang baru keluar dari oven: loyang logam berbentuk sesuai resep (bulat, kotak, hati, bintang, bunga),
    bolu dengan kulit atas kecokelatan dan sisi keemasan, uap panas, lalu krim (dengan lelehan di pinggir) dan hiasan 3D
@@ -123,7 +124,7 @@ export default function Kue3D({ shape = 'bulat', coklat = false, warna = null, k
     const el = box.current
     let renderer
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }) } catch { setGagal(true); return undefined }
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
+    renderer.setPixelRatio(rasioPiksel()) // maks 1,5x: lihat hemat.js
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -269,8 +270,10 @@ export default function Kue3D({ shape = 'bulat', coklat = false, warna = null, k
 
     const t0 = performance.now()
     let raf, last = t0
+    const hemat = pengatur(el) // 30 fps saat diam, berhenti saat tak terlihat (hemat.js)
     const loop = (now) => {
       raf = requestAnimationFrame(loop)
+      if (!hemat.boleh(now)) return
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const age = (now - t0) / 1000
@@ -309,7 +312,7 @@ export default function Kue3D({ shape = 'bulat', coklat = false, warna = null, k
     raf = requestAnimationFrame(loop)
 
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(raf); hemat.lepas()
       ro.disconnect()
       api.current = null
       pantul.dispose()
